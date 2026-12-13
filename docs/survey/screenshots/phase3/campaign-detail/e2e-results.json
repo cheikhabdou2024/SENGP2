@@ -1,0 +1,160 @@
+{
+  "total": 37,
+  "failed": 0,
+  "results": [
+    {
+      "name": "au moins une version de questionnaire publiée (prérequis)",
+      "ok": true
+    },
+    {
+      "name": "« Voir » est un lien vers le détail de CETTE campagne",
+      "ok": true,
+      "detail": "detail-campagne.html?id=06ed0b0f-f1e1-4d4d-9188-17039c30b2e1"
+    },
+    {
+      "name": "nom de la campagne affiché",
+      "ok": true
+    },
+    {
+      "name": "statut Brouillon",
+      "ok": true
+    },
+    {
+      "name": "dates en français",
+      "ok": true
+    },
+    {
+      "name": "entretiens soumis = 0 et suivi vide",
+      "ok": true
+    },
+    {
+      "name": "objectif 800 et progression 0 %",
+      "ok": true
+    },
+    {
+      "name": "version du questionnaire = celle associée",
+      "ok": true
+    },
+    {
+      "name": "aucune donnée de la maquette (campagne fictive)",
+      "ok": true
+    },
+    {
+      "name": "bouton « Modifier l’objectif » visible (brouillon)",
+      "ok": true
+    },
+    {
+      "name": "formulaire ouvert, valeur actuelle préremplie, focus dans le champ",
+      "ok": true
+    },
+    {
+      "name": "valeur invalide : message, rien d’envoyé",
+      "ok": true
+    },
+    {
+      "name": "objectif mis à jour sans rechargement",
+      "ok": true
+    },
+    {
+      "name": "objectif persistant après rechargement",
+      "ok": true
+    },
+    {
+      "name": "API : objectif = 1200",
+      "ok": true
+    },
+    {
+      "name": "objectif retiré : « Objectif non défini », aucune progression chiffrée",
+      "ok": true
+    },
+    {
+      "name": "retrait persistant après rechargement",
+      "ok": true
+    },
+    {
+      "name": "activation de la campagne de test (prérequis du verrouillage)",
+      "ok": true,
+      "detail": "{\"success\":true,\"data\":{\"id\":\"dfab0fdc-e97b-4d85-bf22-bb2610e29ca4\",\"name\":\"E2E Verrou mxg96amk\",\"description\":\"Campagne de test E2E\",\"status\":\"active\",\"starts_on\":\"2027-03-01\",\"ends_on\":\"2027-03-31\",\"created_at\":\"2026-12-09T14:58:30.098Z\",\"questionnaire_id\":\"40209847-18a9-4089-983f-d832395fc1cd\",\"questionnaire_version\":1,\"target_interviews\":500,\"interviews\":0,\"investigators\":0,\"supervisors\":0}}"
+    },
+    {
+      "name": "campagne active : objectif affiché en lecture seule",
+      "ok": true
+    },
+    {
+      "name": "campagne active : explication du verrouillage",
+      "ok": true
+    },
+    {
+      "name": "campagne active : le serveur refuse (409 TARGET_LOCKED)",
+      "ok": true,
+      "detail": "{\"status\":409,\"body\":{\"success\":false,\"message\":\"The collection target is locked once the campaign has started\",\"code\":\"TARGET_LOCKED\"}}"
+    },
+    {
+      "name": "campagne terminée : objectif toujours en lecture seule",
+      "ok": true
+    },
+    {
+      "name": "campagne terminée : le serveur refuse aussi le retrait (409)",
+      "ok": true
+    },
+    {
+      "name": "campagne introuvable : message clair, pas de données",
+      "ok": true
+    },
+    {
+      "name": "identifiant invalide : message, aucun appel de campagne",
+      "ok": true
+    },
+    {
+      "name": "aucune erreur JavaScript (administrateur)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[tablet820] aucun défilement horizontal",
+      "ok": true
+    },
+    {
+      "name": "[tablet820] bouton d’objectif atteignable",
+      "ok": true
+    },
+    {
+      "name": "[phone390] aucun défilement horizontal",
+      "ok": true
+    },
+    {
+      "name": "[phone390] bouton d’objectif atteignable",
+      "ok": true
+    },
+    {
+      "name": "sans session : renvoi à la connexion",
+      "ok": true
+    },
+    {
+      "name": "enquêteur : page de détail refusée (redirection)",
+      "ok": true,
+      "detail": "http://localhost:49289/enqueteur.html"
+    },
+    {
+      "name": "enquêteur : GET /campaigns/:id = 403",
+      "ok": true
+    },
+    {
+      "name": "enquêteur : PATCH objectif = 403",
+      "ok": true
+    },
+    {
+      "name": "superviseur : page de détail refusée (redirection)",
+      "ok": true,
+      "detail": "http://localhost:49289/supervision.html"
+    },
+    {
+      "name": "superviseur : GET /campaigns/:id = 403",
+      "ok": true
+    },
+    {
+      "name": "superviseur : PATCH objectif = 403",
+      "ok": true
+    }
+  ]
+}

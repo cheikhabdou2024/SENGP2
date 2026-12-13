@@ -1,0 +1,619 @@
+{
+  "total": 142,
+  "failed": 0,
+  "results": [
+    {
+      "name": "sans session : nouvelle-campagne.html renvoie à la connexion",
+      "ok": true
+    },
+    {
+      "name": "enquêteur : nouvelle-campagne.html est refusée (redirection)",
+      "ok": true,
+      "detail": "http://localhost:50097/enqueteur.html"
+    },
+    {
+      "name": "enquêteur : aucun formulaire affiché",
+      "ok": true
+    },
+    {
+      "name": "enquêteur : GET /questionnaires/published = 403",
+      "ok": true,
+      "detail": "403"
+    },
+    {
+      "name": "enquêteur : POST /campaigns = 403",
+      "ok": true,
+      "detail": "403"
+    },
+    {
+      "name": "superviseur : nouvelle-campagne.html est refusée (redirection)",
+      "ok": true,
+      "detail": "http://localhost:50097/supervision.html"
+    },
+    {
+      "name": "superviseur : aucun formulaire affiché",
+      "ok": true
+    },
+    {
+      "name": "superviseur : GET /questionnaires/published = 403",
+      "ok": true,
+      "detail": "403"
+    },
+    {
+      "name": "superviseur : POST /campaigns = 403",
+      "ok": true,
+      "detail": "403"
+    },
+    {
+      "name": "[desktop1440] titre, sous-titre et fil d'Ariane",
+      "ok": true
+    },
+    {
+      "name": "[desktop1440] menu : « Campagnes » sélectionné, logo officiel et « Survey »",
+      "ok": true
+    },
+    {
+      "name": "[desktop1440] quatre cartes dans l'ordre",
+      "ok": true,
+      "detail": "Informations générales|Période de collecte|Questionnaire|Objectif de collecte (facultatif)"
+    },
+    {
+      "name": "[desktop1440] libellés et placeholders de la maquette",
+      "ok": true
+    },
+    {
+      "name": "[desktop1440] quatre champs obligatoires marqués d'une étoile",
+      "ok": true
+    },
+    {
+      "name": "[desktop1440] champs de date de type date, objectif numérique",
+      "ok": true
+    },
+    {
+      "name": "[desktop1440] menu des versions = API (1)",
+      "ok": true
+    },
+    {
+      "name": "[desktop1440] une seule version : sélectionnée et badge V1",
+      "ok": true
+    },
+    {
+      "name": "[desktop1440] pied : information brouillon, « Annuler » et « Enregistrer comme brouillon »",
+      "ok": true
+    },
+    {
+      "name": "[desktop1440] bouton d'enregistrement actif quand une version est disponible",
+      "ok": true
+    },
+    {
+      "name": "[desktop1440] aucun défilement horizontal",
+      "ok": true,
+      "detail": "débord 0px"
+    },
+    {
+      "name": "[desktop1440] aucun élément rogné",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[desktop1440] cibles actives >= 44 px",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[desktop1440] police Inter",
+      "ok": true
+    },
+    {
+      "name": "[desktop1440] deux colonnes dans les cartes",
+      "ok": true,
+      "detail": "2"
+    },
+    {
+      "name": "[desktop1440] menu latéral visible",
+      "ok": true
+    },
+    {
+      "name": "[desktop1440] aucune erreur console",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[laptop1100] titre, sous-titre et fil d'Ariane",
+      "ok": true
+    },
+    {
+      "name": "[laptop1100] menu : « Campagnes » sélectionné, logo officiel et « Survey »",
+      "ok": true
+    },
+    {
+      "name": "[laptop1100] quatre cartes dans l'ordre",
+      "ok": true,
+      "detail": "Informations générales|Période de collecte|Questionnaire|Objectif de collecte (facultatif)"
+    },
+    {
+      "name": "[laptop1100] libellés et placeholders de la maquette",
+      "ok": true
+    },
+    {
+      "name": "[laptop1100] quatre champs obligatoires marqués d'une étoile",
+      "ok": true
+    },
+    {
+      "name": "[laptop1100] champs de date de type date, objectif numérique",
+      "ok": true
+    },
+    {
+      "name": "[laptop1100] menu des versions = API (1)",
+      "ok": true
+    },
+    {
+      "name": "[laptop1100] une seule version : sélectionnée et badge V1",
+      "ok": true
+    },
+    {
+      "name": "[laptop1100] pied : information brouillon, « Annuler » et « Enregistrer comme brouillon »",
+      "ok": true
+    },
+    {
+      "name": "[laptop1100] bouton d'enregistrement actif quand une version est disponible",
+      "ok": true
+    },
+    {
+      "name": "[laptop1100] aucun défilement horizontal",
+      "ok": true,
+      "detail": "débord 0px"
+    },
+    {
+      "name": "[laptop1100] aucun élément rogné",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[laptop1100] cibles actives >= 44 px",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[laptop1100] police Inter",
+      "ok": true
+    },
+    {
+      "name": "[laptop1100] deux colonnes dans les cartes",
+      "ok": true,
+      "detail": "2"
+    },
+    {
+      "name": "[laptop1100] menu latéral visible",
+      "ok": true
+    },
+    {
+      "name": "[laptop1100] aucune erreur console",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[tablet820] titre, sous-titre et fil d'Ariane",
+      "ok": true
+    },
+    {
+      "name": "[tablet820] menu : « Campagnes » sélectionné, logo officiel et « Survey »",
+      "ok": true
+    },
+    {
+      "name": "[tablet820] quatre cartes dans l'ordre",
+      "ok": true,
+      "detail": "Informations générales|Période de collecte|Questionnaire|Objectif de collecte (facultatif)"
+    },
+    {
+      "name": "[tablet820] libellés et placeholders de la maquette",
+      "ok": true
+    },
+    {
+      "name": "[tablet820] quatre champs obligatoires marqués d'une étoile",
+      "ok": true
+    },
+    {
+      "name": "[tablet820] champs de date de type date, objectif numérique",
+      "ok": true
+    },
+    {
+      "name": "[tablet820] menu des versions = API (1)",
+      "ok": true
+    },
+    {
+      "name": "[tablet820] une seule version : sélectionnée et badge V1",
+      "ok": true
+    },
+    {
+      "name": "[tablet820] pied : information brouillon, « Annuler » et « Enregistrer comme brouillon »",
+      "ok": true
+    },
+    {
+      "name": "[tablet820] bouton d'enregistrement actif quand une version est disponible",
+      "ok": true
+    },
+    {
+      "name": "[tablet820] aucun défilement horizontal",
+      "ok": true,
+      "detail": "débord 0px"
+    },
+    {
+      "name": "[tablet820] aucun élément rogné",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[tablet820] cibles actives >= 44 px",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[tablet820] police Inter",
+      "ok": true
+    },
+    {
+      "name": "[tablet820] une colonne dans les cartes",
+      "ok": true,
+      "detail": "1"
+    },
+    {
+      "name": "[tablet820] menu latéral escamoté",
+      "ok": true
+    },
+    {
+      "name": "[tablet820] aucune erreur console",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[phone390] titre, sous-titre et fil d'Ariane",
+      "ok": true
+    },
+    {
+      "name": "[phone390] menu : « Campagnes » sélectionné, logo officiel et « Survey »",
+      "ok": true
+    },
+    {
+      "name": "[phone390] quatre cartes dans l'ordre",
+      "ok": true,
+      "detail": "Informations générales|Période de collecte|Questionnaire|Objectif de collecte (facultatif)"
+    },
+    {
+      "name": "[phone390] libellés et placeholders de la maquette",
+      "ok": true
+    },
+    {
+      "name": "[phone390] quatre champs obligatoires marqués d'une étoile",
+      "ok": true
+    },
+    {
+      "name": "[phone390] champs de date de type date, objectif numérique",
+      "ok": true
+    },
+    {
+      "name": "[phone390] menu des versions = API (1)",
+      "ok": true
+    },
+    {
+      "name": "[phone390] une seule version : sélectionnée et badge V1",
+      "ok": true
+    },
+    {
+      "name": "[phone390] pied : information brouillon, « Annuler » et « Enregistrer comme brouillon »",
+      "ok": true
+    },
+    {
+      "name": "[phone390] bouton d'enregistrement actif quand une version est disponible",
+      "ok": true
+    },
+    {
+      "name": "[phone390] aucun défilement horizontal",
+      "ok": true,
+      "detail": "débord 0px"
+    },
+    {
+      "name": "[phone390] aucun élément rogné",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[phone390] cibles actives >= 44 px",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[phone390] police Inter",
+      "ok": true
+    },
+    {
+      "name": "[phone390] une colonne dans les cartes",
+      "ok": true,
+      "detail": "1"
+    },
+    {
+      "name": "[phone390] menu latéral escamoté",
+      "ok": true
+    },
+    {
+      "name": "[phone390] aucune erreur console",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[phone360] titre, sous-titre et fil d'Ariane",
+      "ok": true
+    },
+    {
+      "name": "[phone360] menu : « Campagnes » sélectionné, logo officiel et « Survey »",
+      "ok": true
+    },
+    {
+      "name": "[phone360] quatre cartes dans l'ordre",
+      "ok": true,
+      "detail": "Informations générales|Période de collecte|Questionnaire|Objectif de collecte (facultatif)"
+    },
+    {
+      "name": "[phone360] libellés et placeholders de la maquette",
+      "ok": true
+    },
+    {
+      "name": "[phone360] quatre champs obligatoires marqués d'une étoile",
+      "ok": true
+    },
+    {
+      "name": "[phone360] champs de date de type date, objectif numérique",
+      "ok": true
+    },
+    {
+      "name": "[phone360] menu des versions = API (1)",
+      "ok": true
+    },
+    {
+      "name": "[phone360] une seule version : sélectionnée et badge V1",
+      "ok": true
+    },
+    {
+      "name": "[phone360] pied : information brouillon, « Annuler » et « Enregistrer comme brouillon »",
+      "ok": true
+    },
+    {
+      "name": "[phone360] bouton d'enregistrement actif quand une version est disponible",
+      "ok": true
+    },
+    {
+      "name": "[phone360] aucun défilement horizontal",
+      "ok": true,
+      "detail": "débord 0px"
+    },
+    {
+      "name": "[phone360] aucun élément rogné",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[phone360] cibles actives >= 44 px",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[phone360] police Inter",
+      "ok": true
+    },
+    {
+      "name": "[phone360] une colonne dans les cartes",
+      "ok": true,
+      "detail": "1"
+    },
+    {
+      "name": "[phone360] menu latéral escamoté",
+      "ok": true
+    },
+    {
+      "name": "[phone360] aucune erreur console",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "vide : erreurs sur le nom et les deux dates, rien n'est envoyé",
+      "ok": true
+    },
+    {
+      "name": "vide : bandeau d'alerte et focus sur le premier champ en erreur",
+      "ok": true
+    },
+    {
+      "name": "vide : champs marqués aria-invalid",
+      "ok": true
+    },
+    {
+      "name": "saisie : l'erreur du champ disparaît",
+      "ok": true
+    },
+    {
+      "name": "nom trop court : message précis",
+      "ok": true
+    },
+    {
+      "name": "date de fin avant le début : message précis",
+      "ok": true
+    },
+    {
+      "name": "objectif « 0 » refusé",
+      "ok": true
+    },
+    {
+      "name": "objectif « -5 » refusé",
+      "ok": true
+    },
+    {
+      "name": "objectif « 1.5 » refusé",
+      "ok": true
+    },
+    {
+      "name": "objectif « 1e3 » refusé",
+      "ok": true
+    },
+    {
+      "name": "objectif illisible (saisie « e ») : signalé, rien envoyé",
+      "ok": true
+    },
+    {
+      "name": "description : champ limité à 400 caractères",
+      "ok": true
+    },
+    {
+      "name": "description de plus de 300 caractères refusée",
+      "ok": true
+    },
+    {
+      "name": "succès : exactement une requête de création",
+      "ok": true,
+      "detail": "1"
+    },
+    {
+      "name": "succès : charge utile = saisie nettoyée, sans statut ni version",
+      "ok": true,
+      "detail": "{\"name\":\"Étude Été Café mxi9cfxm\",\"starts_on\":\"2027-03-01\",\"ends_on\":\"2027-03-31\",\"questionnaire_id\":\"3d264e4a-93b7-4b28-a85d-c8ab2467f3c4\",\"description\":\"Périmètre : Dakar et régions\",\"target_interviews\":2000}"
+    },
+    {
+      "name": "succès : confirmation claire (nom, brouillon, version)",
+      "ok": true
+    },
+    {
+      "name": "serveur : campagne en brouillon, version exacte, objectif, dates",
+      "ok": true,
+      "detail": "{\"id\":\"c77ca515-76d7-46ab-851d-03c58f9313ca\",\"name\":\"Étude Été Café mxi9cfxm\",\"description\":\"Périmètre : Dakar et régions\",\"status\":\"draft\",\"starts_on\":\"2027-03-01\",\"ends_on\":\"2027-03-31\",\"created_at\":\"2026-12-11T00:40:28.735Z\",\"questionnaire_id\":\"3d264e4a-93b7-4b28-a85d-c8ab2467f3c4\",\"questionnaire_version\":1,\"target_interviews\":2000,\"interviews\":0,\"investigators\":0,\"supervisors\":0}"
+    },
+    {
+      "name": "serveur : une campagne de plus, les autres inchangées",
+      "ok": true
+    },
+    {
+      "name": "serveur : la campagne en cours est toujours la même, aucune activation",
+      "ok": true
+    },
+    {
+      "name": "liste : la campagne créée apparaît en tête avec le statut « Brouillon »",
+      "ok": true
+    },
+    {
+      "name": "doublon : message NAME_TAKEN compréhensible sous le champ nom",
+      "ok": true
+    },
+    {
+      "name": "doublon : la saisie est conservée et le formulaire reste modifiable",
+      "ok": true
+    },
+    {
+      "name": "doublon : une seule requête, aucune campagne créée",
+      "ok": true
+    },
+    {
+      "name": "doublon : aucune erreur console inattendue",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "« Annuler » revient à la liste des campagnes",
+      "ok": true
+    },
+    {
+      "name": "fil d'Ariane : « Campagnes » revient à la liste",
+      "ok": true
+    },
+    {
+      "name": "la liste mène au formulaire par « Nouvelle campagne »",
+      "ok": true
+    },
+    {
+      "name": "double soumission : pendant l'envoi, bouton désactivé et libellé « Enregistrement… »",
+      "ok": true
+    },
+    {
+      "name": "double soumission : une seule requête de création",
+      "ok": true,
+      "detail": "1"
+    },
+    {
+      "name": "aucune version publiée : état explicite",
+      "ok": true
+    },
+    {
+      "name": "aucune version publiée : liste désactivée, enregistrement impossible",
+      "ok": true
+    },
+    {
+      "name": "aucune version publiée : même en forçant l'envoi, rien ne part",
+      "ok": true
+    },
+    {
+      "name": "chargement des versions en échec : message et « Réessayer », enregistrement impossible",
+      "ok": true
+    },
+    {
+      "name": "« Réessayer » recharge les versions et réactive l'enregistrement",
+      "ok": true
+    },
+    {
+      "name": "plusieurs versions : aucune présélectionnée, invitation à choisir",
+      "ok": true
+    },
+    {
+      "name": "plusieurs versions : titre et version affichés pour chacune",
+      "ok": true,
+      "detail": "Sélectionnez une version publiée|Questionnaire simulé — Version 1|Questionnaire simulé — Version 2|Questionnaire simulé — Version 3"
+    },
+    {
+      "name": "plusieurs versions : sans choix, enregistrement refusé avec message",
+      "ok": true
+    },
+    {
+      "name": "plusieurs versions : badge de la version choisie (V2), erreur effacée",
+      "ok": true
+    },
+    {
+      "name": "plusieurs versions : la version CHOISIE (pas la plus récente) est envoyée",
+      "ok": true,
+      "detail": "{\"name\":\"Choix précis\",\"starts_on\":\"2027-03-01\",\"ends_on\":\"2027-03-31\",\"questionnaire_id\":\"00000000-0000-4000-8000-000000000002\"}"
+    },
+    {
+      "name": "erreur serveur 500 : message, rien de perdu, bouton de nouveau actif",
+      "ok": true
+    },
+    {
+      "name": "réseau indisponible : message qui invite à vérifier la liste avant de réessayer",
+      "ok": true
+    },
+    {
+      "name": "accès refusé (403) : message dédié",
+      "ok": true
+    },
+    {
+      "name": "dates refusées par le serveur : message sous la date de fin",
+      "ok": true
+    },
+    {
+      "name": "version refusée par le serveur : message sous le questionnaire, liste rechargée",
+      "ok": true,
+      "detail": "gets=2"
+    },
+    {
+      "name": "après les erreurs, un nouvel essai aboutit (6 requêtes au total)",
+      "ok": true,
+      "detail": "6"
+    },
+    {
+      "name": "« Créer une autre campagne » : formulaire vidé et de nouveau utilisable",
+      "ok": true
+    },
+    {
+      "name": "session expirée (401) : retour à la connexion avec message",
+      "ok": true
+    },
+    {
+      "name": "[phone360] erreurs visibles sans défilement horizontal",
+      "ok": true
+    }
+  ]
+}

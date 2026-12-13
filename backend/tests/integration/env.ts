@@ -26,3 +26,5 @@ process.env.BCRYPT_ROUNDS = '4';
 process.env.WAVE_API_SECRET = 'whsec_integration_test';
 process.env.RATE_LIMIT_MAX_REQUESTS = '100000';
 process.env.RATE_LIMIT_AUTH_MAX = '100000';
+// Secret du module Enquête : volontairement différent de JWT_SECRET (sinon le module se désactive).
+process.env.SURVEY_JWT_SECRET = 'survey-integration-test-secret-0123456789';

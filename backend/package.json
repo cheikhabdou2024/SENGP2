@@ -17,7 +17,15 @@
     "lint": "eslint src tests --ext .ts",
     "typecheck": "tsc --noEmit",
     "format": "prettier --write \"src/**/*.ts\"",
-    "test:integration": "jest --config jest.integration.config.js --runInBand"
+    "test:integration": "jest --config jest.integration.config.js --runInBand",
+    "survey:migrate": "ts-node src/survey/cli/migrate.ts",
+    "survey:check-isolation": "ts-node src/survey/cli/check-isolation.ts",
+    "survey:create-admin": "ts-node src/survey/cli/create-admin.ts",
+    "survey:seed-questionnaire": "ts-node src/survey/cli/seed-questionnaire.ts",
+    "survey:seed-questionnaire:prod": "node dist/survey/cli/seed-questionnaire.js",
+    "survey:migrate:prod": "node dist/survey/cli/migrate.js",
+    "survey:check-isolation:prod": "node dist/survey/cli/check-isolation.js",
+    "survey:create-admin:prod": "node dist/survey/cli/create-admin.js"
   },
   "keywords": [
     "sengp",

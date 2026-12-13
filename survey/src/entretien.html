@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="fr" data-roles="investigator">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0b1730">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Entretien · SEN GP Enquête</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="preload" href="fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="css/survey.css">
+</head>
+<body class="interview">
+  <header class="ivbar">
+    <button id="quit" class="ghost" type="button" aria-label="Quitter l'entretien">‹ Quitter</button>
+    <div id="steplabel" class="steplabel" aria-live="polite"></div>
+  </header>
+  <div class="iv-progress"><progress id="bar" max="100" value="0" aria-label="Progression de l'entretien"></progress></div>
+
+  <main id="stage" class="stage" tabindex="-1">
+    <p>Chargement du questionnaire…</p>
+  </main>
+
+  <footer class="ivnav">
+    <div class="inner">
+      <button id="prev" class="secondary" type="button">Retour</button>
+      <button id="next" type="button">Suivant</button>
+    </div>
+  </footer>
+
+  <div id="modal" class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title" hidden>
+    <div class="sheet">
+      <h2 id="modal-title"></h2>
+      <p id="modal-text"></p>
+      <div class="row">
+        <button id="modal-cancel" class="secondary" type="button"></button>
+        <button id="modal-ok" type="button"></button>
+      </div>
+    </div>
+  </div>
+
+  <noscript><p>JavaScript est nécessaire pour utiliser cette application.</p></noscript>
+  <script src="js/config.js"></script>
+  <script src="js/session.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/guard.js"></script>
+  <script src="js/engine.js"></script>
+  <script src="js/flow.js"></script>
+  <script src="js/entretien.js"></script>
+</body>
+</html>

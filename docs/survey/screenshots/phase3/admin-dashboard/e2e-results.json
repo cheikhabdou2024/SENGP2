@@ -1,0 +1,685 @@
+{
+  "total": 154,
+  "failed": 0,
+  "results": [
+    {
+      "name": "sans session : admin.html renvoie à la connexion",
+      "ok": true
+    },
+    {
+      "name": "enquêteur : arrive dans son espace",
+      "ok": true,
+      "detail": "http://localhost:62701/enqueteur.html"
+    },
+    {
+      "name": "enquêteur : admin.html est refusée (redirection vers son espace)",
+      "ok": true,
+      "detail": "http://localhost:62701/enqueteur.html"
+    },
+    {
+      "name": "enquêteur : aucune interface administrateur affichée",
+      "ok": true
+    },
+    {
+      "name": "enquêteur : comptes.html est refusée",
+      "ok": true,
+      "detail": "http://localhost:62701/enqueteur.html"
+    },
+    {
+      "name": "superviseur : arrive dans son espace",
+      "ok": true,
+      "detail": "http://localhost:62701/supervision.html"
+    },
+    {
+      "name": "superviseur : admin.html est refusée (redirection vers son espace)",
+      "ok": true,
+      "detail": "http://localhost:62701/supervision.html"
+    },
+    {
+      "name": "superviseur : aucune interface administrateur affichée",
+      "ok": true
+    },
+    {
+      "name": "superviseur : comptes.html est refusée",
+      "ok": true,
+      "detail": "http://localhost:62701/supervision.html"
+    },
+    {
+      "name": "[desktop1440] administrateur : arrive sur le tableau de bord",
+      "ok": true,
+      "detail": "http://localhost:62701/admin.html"
+    },
+    {
+      "name": "[desktop1440] logo officiel chargé, proportions respectées (220x147)",
+      "ok": true,
+      "detail": "{\"ok\":true,\"nw\":1000,\"nh\":667,\"w\":220,\"h\":146.734375}"
+    },
+    {
+      "name": "[desktop1440] libellé « Survey » conservé",
+      "ok": true
+    },
+    {
+      "name": "[desktop1440] carte « Entretiens soumis » (pas « finalisés »)",
+      "ok": true
+    },
+    {
+      "name": "[desktop1440] titre et sous-titre",
+      "ok": true
+    },
+    {
+      "name": "[desktop1440] répondants = données de l'API (11)",
+      "ok": true,
+      "detail": "11"
+    },
+    {
+      "name": "[desktop1440] enquêteurs actifs = 2 / 2",
+      "ok": true,
+      "detail": "2 / 2"
+    },
+    {
+      "name": "[desktop1440] 4 cartes d'indicateurs",
+      "ok": true
+    },
+    {
+      "name": "[desktop1440] voyageurs fréquents et intérêt : « Données indisponibles »",
+      "ok": true
+    },
+    {
+      "name": "[desktop1440] graphiques sans API : état « Données indisponibles »",
+      "ok": true
+    },
+    {
+      "name": "[desktop1440] objectif non défini, aucune barre inventée",
+      "ok": true
+    },
+    {
+      "name": "[desktop1440] tableau des équipes rempli",
+      "ok": true,
+      "detail": "1"
+    },
+    {
+      "name": "[desktop1440] aucune valeur de la maquette (1 248 / 2 000 / Aéroport)",
+      "ok": true
+    },
+    {
+      "name": "[desktop1440] lien actif « Tableau de bord »",
+      "ok": true
+    },
+    {
+      "name": "[desktop1440] : aucun défilement horizontal",
+      "ok": true,
+      "detail": "débord 0px"
+    },
+    {
+      "name": "[desktop1440] : aucune carte rognée",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[desktop1440] : cibles actives >= 44 px",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[desktop1440] : police Inter",
+      "ok": true
+    },
+    {
+      "name": "[desktop1440] menu latéral visible en permanence",
+      "ok": true
+    },
+    {
+      "name": "[desktop1440] menu du compte ouvert",
+      "ok": true
+    },
+    {
+      "name": "[desktop1440] déconnexion",
+      "ok": true
+    },
+    {
+      "name": "[desktop1440] aucune erreur console",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[laptop1100] administrateur : arrive sur le tableau de bord",
+      "ok": true,
+      "detail": "http://localhost:62701/admin.html"
+    },
+    {
+      "name": "[laptop1100] logo officiel chargé, proportions respectées (220x147)",
+      "ok": true,
+      "detail": "{\"ok\":true,\"nw\":1000,\"nh\":667,\"w\":220,\"h\":146.734375}"
+    },
+    {
+      "name": "[laptop1100] libellé « Survey » conservé",
+      "ok": true
+    },
+    {
+      "name": "[laptop1100] carte « Entretiens soumis » (pas « finalisés »)",
+      "ok": true
+    },
+    {
+      "name": "[laptop1100] titre et sous-titre",
+      "ok": true
+    },
+    {
+      "name": "[laptop1100] répondants = données de l'API (11)",
+      "ok": true,
+      "detail": "11"
+    },
+    {
+      "name": "[laptop1100] enquêteurs actifs = 2 / 2",
+      "ok": true,
+      "detail": "2 / 2"
+    },
+    {
+      "name": "[laptop1100] 4 cartes d'indicateurs",
+      "ok": true
+    },
+    {
+      "name": "[laptop1100] voyageurs fréquents et intérêt : « Données indisponibles »",
+      "ok": true
+    },
+    {
+      "name": "[laptop1100] graphiques sans API : état « Données indisponibles »",
+      "ok": true
+    },
+    {
+      "name": "[laptop1100] objectif non défini, aucune barre inventée",
+      "ok": true
+    },
+    {
+      "name": "[laptop1100] tableau des équipes rempli",
+      "ok": true,
+      "detail": "1"
+    },
+    {
+      "name": "[laptop1100] aucune valeur de la maquette (1 248 / 2 000 / Aéroport)",
+      "ok": true
+    },
+    {
+      "name": "[laptop1100] lien actif « Tableau de bord »",
+      "ok": true
+    },
+    {
+      "name": "[laptop1100] : aucun défilement horizontal",
+      "ok": true,
+      "detail": "débord 0px"
+    },
+    {
+      "name": "[laptop1100] : aucune carte rognée",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[laptop1100] : cibles actives >= 44 px",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[laptop1100] : police Inter",
+      "ok": true
+    },
+    {
+      "name": "[laptop1100] menu latéral visible en permanence",
+      "ok": true
+    },
+    {
+      "name": "[laptop1100] menu du compte ouvert",
+      "ok": true
+    },
+    {
+      "name": "[laptop1100] déconnexion",
+      "ok": true
+    },
+    {
+      "name": "[laptop1100] aucune erreur console",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[tablet820] administrateur : arrive sur le tableau de bord",
+      "ok": true,
+      "detail": "http://localhost:62701/admin.html"
+    },
+    {
+      "name": "[tablet820] logo officiel chargé, proportions respectées (220x147)",
+      "ok": true,
+      "detail": "{\"ok\":true,\"nw\":1000,\"nh\":667,\"w\":220,\"h\":146.734375}"
+    },
+    {
+      "name": "[tablet820] libellé « Survey » conservé",
+      "ok": true
+    },
+    {
+      "name": "[tablet820] carte « Entretiens soumis » (pas « finalisés »)",
+      "ok": true
+    },
+    {
+      "name": "[tablet820] titre et sous-titre",
+      "ok": true
+    },
+    {
+      "name": "[tablet820] répondants = données de l'API (11)",
+      "ok": true,
+      "detail": "11"
+    },
+    {
+      "name": "[tablet820] enquêteurs actifs = 2 / 2",
+      "ok": true,
+      "detail": "2 / 2"
+    },
+    {
+      "name": "[tablet820] 4 cartes d'indicateurs",
+      "ok": true
+    },
+    {
+      "name": "[tablet820] voyageurs fréquents et intérêt : « Données indisponibles »",
+      "ok": true
+    },
+    {
+      "name": "[tablet820] graphiques sans API : état « Données indisponibles »",
+      "ok": true
+    },
+    {
+      "name": "[tablet820] objectif non défini, aucune barre inventée",
+      "ok": true
+    },
+    {
+      "name": "[tablet820] tableau des équipes rempli",
+      "ok": true,
+      "detail": "1"
+    },
+    {
+      "name": "[tablet820] aucune valeur de la maquette (1 248 / 2 000 / Aéroport)",
+      "ok": true
+    },
+    {
+      "name": "[tablet820] lien actif « Tableau de bord »",
+      "ok": true
+    },
+    {
+      "name": "[tablet820] : aucun défilement horizontal",
+      "ok": true,
+      "detail": "débord 0px"
+    },
+    {
+      "name": "[tablet820] : aucune carte rognée",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[tablet820] : cibles actives >= 44 px",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[tablet820] : police Inter",
+      "ok": true
+    },
+    {
+      "name": "[tablet820] menu latéral escamoté par défaut",
+      "ok": true
+    },
+    {
+      "name": "[tablet820] le bouton ouvre le menu",
+      "ok": true
+    },
+    {
+      "name": "[tablet820] Échap ferme le menu",
+      "ok": true
+    },
+    {
+      "name": "[tablet820] menu du compte ouvert",
+      "ok": true
+    },
+    {
+      "name": "[tablet820] déconnexion",
+      "ok": true
+    },
+    {
+      "name": "[tablet820] aucune erreur console",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[phone390] administrateur : arrive sur le tableau de bord",
+      "ok": true,
+      "detail": "http://localhost:62701/admin.html"
+    },
+    {
+      "name": "[phone390] logo officiel chargé, proportions respectées (220x147)",
+      "ok": true,
+      "detail": "{\"ok\":true,\"nw\":1000,\"nh\":667,\"w\":220,\"h\":146.734375}"
+    },
+    {
+      "name": "[phone390] libellé « Survey » conservé",
+      "ok": true
+    },
+    {
+      "name": "[phone390] carte « Entretiens soumis » (pas « finalisés »)",
+      "ok": true
+    },
+    {
+      "name": "[phone390] titre et sous-titre",
+      "ok": true
+    },
+    {
+      "name": "[phone390] répondants = données de l'API (11)",
+      "ok": true,
+      "detail": "11"
+    },
+    {
+      "name": "[phone390] enquêteurs actifs = 2 / 2",
+      "ok": true,
+      "detail": "2 / 2"
+    },
+    {
+      "name": "[phone390] 4 cartes d'indicateurs",
+      "ok": true
+    },
+    {
+      "name": "[phone390] voyageurs fréquents et intérêt : « Données indisponibles »",
+      "ok": true
+    },
+    {
+      "name": "[phone390] graphiques sans API : état « Données indisponibles »",
+      "ok": true
+    },
+    {
+      "name": "[phone390] objectif non défini, aucune barre inventée",
+      "ok": true
+    },
+    {
+      "name": "[phone390] tableau des équipes rempli",
+      "ok": true,
+      "detail": "1"
+    },
+    {
+      "name": "[phone390] aucune valeur de la maquette (1 248 / 2 000 / Aéroport)",
+      "ok": true
+    },
+    {
+      "name": "[phone390] lien actif « Tableau de bord »",
+      "ok": true
+    },
+    {
+      "name": "[phone390] : aucun défilement horizontal",
+      "ok": true,
+      "detail": "débord 0px"
+    },
+    {
+      "name": "[phone390] : aucune carte rognée",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[phone390] : cibles actives >= 44 px",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[phone390] : police Inter",
+      "ok": true
+    },
+    {
+      "name": "[phone390] menu latéral escamoté par défaut",
+      "ok": true
+    },
+    {
+      "name": "[phone390] le bouton ouvre le menu",
+      "ok": true
+    },
+    {
+      "name": "[phone390] Échap ferme le menu",
+      "ok": true
+    },
+    {
+      "name": "[phone390] menu du compte ouvert",
+      "ok": true
+    },
+    {
+      "name": "[phone390] déconnexion",
+      "ok": true
+    },
+    {
+      "name": "[phone390] aucune erreur console",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[phone360] administrateur : arrive sur le tableau de bord",
+      "ok": true,
+      "detail": "http://localhost:62701/admin.html"
+    },
+    {
+      "name": "[phone360] logo officiel chargé, proportions respectées (220x147)",
+      "ok": true,
+      "detail": "{\"ok\":true,\"nw\":1000,\"nh\":667,\"w\":220,\"h\":146.734375}"
+    },
+    {
+      "name": "[phone360] libellé « Survey » conservé",
+      "ok": true
+    },
+    {
+      "name": "[phone360] carte « Entretiens soumis » (pas « finalisés »)",
+      "ok": true
+    },
+    {
+      "name": "[phone360] titre et sous-titre",
+      "ok": true
+    },
+    {
+      "name": "[phone360] répondants = données de l'API (11)",
+      "ok": true,
+      "detail": "11"
+    },
+    {
+      "name": "[phone360] enquêteurs actifs = 2 / 2",
+      "ok": true,
+      "detail": "2 / 2"
+    },
+    {
+      "name": "[phone360] 4 cartes d'indicateurs",
+      "ok": true
+    },
+    {
+      "name": "[phone360] voyageurs fréquents et intérêt : « Données indisponibles »",
+      "ok": true
+    },
+    {
+      "name": "[phone360] graphiques sans API : état « Données indisponibles »",
+      "ok": true
+    },
+    {
+      "name": "[phone360] objectif non défini, aucune barre inventée",
+      "ok": true
+    },
+    {
+      "name": "[phone360] tableau des équipes rempli",
+      "ok": true,
+      "detail": "1"
+    },
+    {
+      "name": "[phone360] aucune valeur de la maquette (1 248 / 2 000 / Aéroport)",
+      "ok": true
+    },
+    {
+      "name": "[phone360] lien actif « Tableau de bord »",
+      "ok": true
+    },
+    {
+      "name": "[phone360] : aucun défilement horizontal",
+      "ok": true,
+      "detail": "débord 0px"
+    },
+    {
+      "name": "[phone360] : aucune carte rognée",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[phone360] : cibles actives >= 44 px",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[phone360] : police Inter",
+      "ok": true
+    },
+    {
+      "name": "[phone360] menu latéral escamoté par défaut",
+      "ok": true
+    },
+    {
+      "name": "[phone360] le bouton ouvre le menu",
+      "ok": true
+    },
+    {
+      "name": "[phone360] Échap ferme le menu",
+      "ok": true
+    },
+    {
+      "name": "[phone360] menu du compte ouvert",
+      "ok": true
+    },
+    {
+      "name": "[phone360] déconnexion",
+      "ok": true
+    },
+    {
+      "name": "[phone360] aucune erreur console",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "chargement : message visible pendant la requête",
+      "ok": true
+    },
+    {
+      "name": "chargement : aucun faux chiffre affiché",
+      "ok": true
+    },
+    {
+      "name": "chargement : message retiré à la fin",
+      "ok": true
+    },
+    {
+      "name": "erreur : bandeau d'alerte visible",
+      "ok": true
+    },
+    {
+      "name": "erreur : message précis",
+      "ok": true
+    },
+    {
+      "name": "erreur : indicateurs « Données indisponibles », pas de zéro trompeur",
+      "ok": true
+    },
+    {
+      "name": "erreur : tableau des équipes indisponible",
+      "ok": true
+    },
+    {
+      "name": "erreur : « Réessayer » recharge et retire le bandeau",
+      "ok": true
+    },
+    {
+      "name": "vide : répondants = 0 et message",
+      "ok": true
+    },
+    {
+      "name": "vide : aucun enquêteur",
+      "ok": true
+    },
+    {
+      "name": "vide : tableau des équipes",
+      "ok": true
+    },
+    {
+      "name": "vide : pas de bandeau d'erreur",
+      "ok": true
+    },
+    {
+      "name": "simulé : 6 entretiens soumis",
+      "ok": true
+    },
+    {
+      "name": "simulé : 2 comptes activés sur 3, 2 ont réalisé des entretiens",
+      "ok": true,
+      "detail": "2 ont réalisé au moins un entretien"
+    },
+    {
+      "name": "simulé : période « toutes les dates » annoncée",
+      "ok": true
+    },
+    {
+      "name": "simulé : équipe « Zone test A » : 2 enquêteurs, 5 entretiens",
+      "ok": true,
+      "detail": "Zone test A 2 5 — Sans superviseur 1 1 —"
+    },
+    {
+      "name": "simulé : enquêteur sans superviseur regroupé à part",
+      "ok": true,
+      "detail": "Zone test A 2 5 — Sans superviseur 1 1 —"
+    },
+    {
+      "name": "période 7 jours : 4 répondants, variation calculée (4 contre 2 = +100 %)",
+      "ok": true,
+      "detail": "↑ +100 % vs. période préc."
+    },
+    {
+      "name": "période 7 jours : fenêtre affichée en heure de Dakar",
+      "ok": true,
+      "detail": "Du 22/11/2026 au 28/11/2026 (heure de Dakar)"
+    },
+    {
+      "name": "période 7 jours : enquêteurs avec entretien sur la période",
+      "ok": true,
+      "detail": "2 ont réalisé au moins un entretien sur la période"
+    },
+    {
+      "name": "période : le tableau suit le filtre",
+      "ok": true
+    },
+    {
+      "name": "partiel : bandeau « Données partielles » visible",
+      "ok": true
+    },
+    {
+      "name": "partiel : minimums, période non garantie",
+      "ok": true,
+      "detail": "Seuls les 2 000 entretiens les plus récents ont été lus (le plus ancien date du 22/11/2026). Les indicateurs calculés à partir des entretiens (entretiens soumis, périodes, équipes, enquêteurs ayant réalisé des entretiens) sont des minimums et ne couvrent pas nécessairement toute la période. Aucune variation n’est affichée."
+    },
+    {
+      "name": "partiel : 2 000 lus au plus (≥ 2 000)",
+      "ok": true,
+      "detail": "≥ 2 000"
+    },
+    {
+      "name": "partiel : aucune variation sur 30 jours",
+      "ok": true,
+      "detail": "Données partielles : variation non calculée"
+    },
+    {
+      "name": "partiel : enquêteurs « Au moins … (données partielles) »",
+      "ok": true,
+      "detail": "Au moins 2 ont réalisé un entretien sur la période (données partielles)"
+    },
+    {
+      "name": "partiel : équipes en minimum « ≥ »",
+      "ok": true,
+      "detail": "Zone test A 2 ≥ 2 000 — Sans superviseur 1 ≥ 0 —"
+    },
+    {
+      "name": "1 999 entretiens : pas de bandeau, nombre exact",
+      "ok": true,
+      "detail": "1 999"
+    },
+    {
+      "name": "1 999 entretiens : pas de mention « partielle »",
+      "ok": true
+    }
+  ]
+}

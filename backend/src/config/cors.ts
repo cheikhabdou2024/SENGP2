@@ -10,6 +10,9 @@ const PRODUCTION_DEFAULTS = [
   'https://sengp.vercel.app',
   'https://www.sengp.co',
   'https://sengp.co',
+  // SEN GP Survey (application d'enquête, déployée séparément)
+  'https://enquete.sengp.co',
+  'https://campagne.sengp.co',
 ];
 
 // Capacitor / Ionic webviews (Android uses https://localhost, iOS capacitor://localhost).

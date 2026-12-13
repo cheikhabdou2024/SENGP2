@@ -6,7 +6,43 @@ describe('resolveAllowedOrigins', () => {
     expect(allowed).not.toContain('*');
     expect(isOriginAllowed('https://sengp.vercel.app', allowed)).toBe(true);
     expect(isOriginAllowed('https://www.sengp.co', allowed)).toBe(true);
+    expect(isOriginAllowed('https://enquete.sengp.co', allowed)).toBe(true);
+    expect(isOriginAllowed('https://campagne.sengp.co', allowed)).toBe(true);
     expect(isOriginAllowed('https://evil.example', allowed)).toBe(false);
+  });
+
+  it('la liste par défaut de production est exactement celle attendue : aucune origine existante supprimée, une seule ajoutée (campagne.sengp.co)', () => {
+    expect(resolveAllowedOrigins(undefined, 'production')).toEqual([
+      'https://sengp.vercel.app',
+      'https://www.sengp.co',
+      'https://sengp.co',
+      'https://enquete.sengp.co',
+      'https://campagne.sengp.co',
+      'https://localhost',
+      'http://localhost',
+      'capacitor://localhost',
+      'ionic://localhost',
+    ]);
+  });
+
+  it('campagne.sengp.co : correspondance exacte seulement (pas de http, de suffixe, de sous-domaine ni de port)', () => {
+    const allowed = resolveAllowedOrigins(undefined, 'production');
+    for (const bad of [
+      'http://campagne.sengp.co',
+      'https://campagne.sengp.co.evil.example',
+      'https://evil.campagne.sengp.co',
+      'https://campagne.sengp.co:8443',
+      'https://xcampagne.sengp.co',
+      'https://campagne.sengp.com',
+    ]) {
+      expect(isOriginAllowed(bad, allowed)).toBe(false);
+    }
+  });
+
+  it('un autre sous-domaine de sengp.co n\'est pas autorisé implicitement (le joker DNS ne vaut pas autorisation CORS)', () => {
+    const allowed = resolveAllowedOrigins(undefined, 'production');
+    expect(isOriginAllowed('https://admin.sengp.co', allowed)).toBe(false);
+    expect(isOriginAllowed('https://autre.sengp.co', allowed)).toBe(false);
   });
 
   it('autorise toujours les webviews des applications natives', () => {

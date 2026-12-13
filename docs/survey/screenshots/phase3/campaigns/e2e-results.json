@@ -1,0 +1,638 @@
+{
+  "total": 142,
+  "failed": 0,
+  "results": [
+    {
+      "name": "sans session : campagnes.html renvoie à la connexion",
+      "ok": true
+    },
+    {
+      "name": "enquêteur : campagnes.html est refusée (redirection)",
+      "ok": true,
+      "detail": "http://localhost:62457/enqueteur.html"
+    },
+    {
+      "name": "enquêteur : aucune interface de campagnes affichée",
+      "ok": true
+    },
+    {
+      "name": "enquêteur : appel direct GET /campaigns = 403",
+      "ok": true,
+      "detail": "403"
+    },
+    {
+      "name": "enquêteur : appel direct POST /campaigns = 403",
+      "ok": true,
+      "detail": "403"
+    },
+    {
+      "name": "superviseur : campagnes.html est refusée (redirection)",
+      "ok": true,
+      "detail": "http://localhost:62457/supervision.html"
+    },
+    {
+      "name": "superviseur : aucune interface de campagnes affichée",
+      "ok": true
+    },
+    {
+      "name": "superviseur : appel direct GET /campaigns = 403",
+      "ok": true,
+      "detail": "403"
+    },
+    {
+      "name": "superviseur : appel direct POST /campaigns = 403",
+      "ok": true,
+      "detail": "403"
+    },
+    {
+      "name": "[desktop1440] titre, sous-titre et bouton « Nouvelle campagne »",
+      "ok": true
+    },
+    {
+      "name": "[desktop1440] entrée « Campagnes » sélectionnée dans le menu",
+      "ok": true
+    },
+    {
+      "name": "[desktop1440] logo officiel chargé, proportions respectées",
+      "ok": true,
+      "detail": "{\"ok\":true,\"r\":1.4993078479395165,\"nr\":1.4992503748125936}"
+    },
+    {
+      "name": "[desktop1440] quatre cartes = récapitulatif de l'API ({\"total\":4,\"active\":1,\"draft\":2,\"closed\":1})",
+      "ok": true,
+      "detail": "4,1,2,1"
+    },
+    {
+      "name": "[desktop1440] cartes cohérentes : en cours + brouillons + terminées = total",
+      "ok": true
+    },
+    {
+      "name": "[desktop1440] tableau = campagnes de l'API (4)",
+      "ok": true,
+      "detail": "4 / 4"
+    },
+    {
+      "name": "[desktop1440] les noms affichés sont ceux de l'API, dans le même ordre",
+      "ok": true
+    },
+    {
+      "name": "[desktop1440] « Enquête voyageurs et mobilisation des GP » : 8 entretiens, 2 enquêteurs, 1 superviseur(s)",
+      "ok": true,
+      "detail": "Enquête voyageurs et mobilisation des GP Enquête nationale sur les voyageurs et l’intérêt pour SEN GP 01 nov. 2026 – 31 déc. 2026 1 2 8 En cours Voir"
+    },
+    {
+      "name": "[desktop1440] campagne sans entretien ni équipe : « — — 0 », aucune valeur inventée",
+      "ok": true,
+      "detail": "—|—|0"
+    },
+    {
+      "name": "[desktop1440] période affichée en français (« Dates non définies »)",
+      "ok": true
+    },
+    {
+      "name": "[desktop1440] aucun défilement horizontal",
+      "ok": true,
+      "detail": "débord 0px"
+    },
+    {
+      "name": "[desktop1440] aucun élément rogné",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[desktop1440] cibles actives >= 44 px",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[desktop1440] police Inter",
+      "ok": true
+    },
+    {
+      "name": "[desktop1440] tableau selon la largeur",
+      "ok": true
+    },
+    {
+      "name": "[desktop1440] menu latéral visible",
+      "ok": true
+    },
+    {
+      "name": "[desktop1440] « Voir » : message d'indisponibilité, aucune navigation ni fenêtre",
+      "ok": true
+    },
+    {
+      "name": "[desktop1440] « Voir » et « ⋮ » : aucune requête d'écriture déclenchée",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[desktop1440] « Nouvelle campagne » est un lien vers le formulaire",
+      "ok": true
+    },
+    {
+      "name": "[desktop1440] « Nouvelle campagne » ouvre le formulaire de création",
+      "ok": true
+    },
+    {
+      "name": "[desktop1440] aucune erreur console",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[laptop1100] titre, sous-titre et bouton « Nouvelle campagne »",
+      "ok": true
+    },
+    {
+      "name": "[laptop1100] entrée « Campagnes » sélectionnée dans le menu",
+      "ok": true
+    },
+    {
+      "name": "[laptop1100] logo officiel chargé, proportions respectées",
+      "ok": true,
+      "detail": "{\"ok\":true,\"r\":1.4993078479395165,\"nr\":1.4992503748125936}"
+    },
+    {
+      "name": "[laptop1100] quatre cartes = récapitulatif de l'API ({\"total\":4,\"active\":1,\"draft\":2,\"closed\":1})",
+      "ok": true,
+      "detail": "4,1,2,1"
+    },
+    {
+      "name": "[laptop1100] cartes cohérentes : en cours + brouillons + terminées = total",
+      "ok": true
+    },
+    {
+      "name": "[laptop1100] tableau = campagnes de l'API (4)",
+      "ok": true,
+      "detail": "4 / 4"
+    },
+    {
+      "name": "[laptop1100] les noms affichés sont ceux de l'API, dans le même ordre",
+      "ok": true
+    },
+    {
+      "name": "[laptop1100] « Enquête voyageurs et mobilisation des GP » : 8 entretiens, 2 enquêteurs, 1 superviseur(s)",
+      "ok": true,
+      "detail": "Enquête voyageurs et mobilisation des GP Enquête nationale sur les voyageurs et l’intérêt pour SEN GP 01 nov. 2026 – 31 déc. 2026 1 2 8 En cours Voir"
+    },
+    {
+      "name": "[laptop1100] campagne sans entretien ni équipe : « — — 0 », aucune valeur inventée",
+      "ok": true,
+      "detail": "—|—|0"
+    },
+    {
+      "name": "[laptop1100] période affichée en français (« Dates non définies »)",
+      "ok": true
+    },
+    {
+      "name": "[laptop1100] aucun défilement horizontal",
+      "ok": true,
+      "detail": "débord 0px"
+    },
+    {
+      "name": "[laptop1100] aucun élément rogné",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[laptop1100] cibles actives >= 44 px",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[laptop1100] police Inter",
+      "ok": true
+    },
+    {
+      "name": "[laptop1100] liste de cartes selon la largeur",
+      "ok": true
+    },
+    {
+      "name": "[laptop1100] menu latéral visible",
+      "ok": true
+    },
+    {
+      "name": "[laptop1100] « Voir » : message d'indisponibilité, aucune navigation ni fenêtre",
+      "ok": true
+    },
+    {
+      "name": "[laptop1100] « Voir » et « ⋮ » : aucune requête d'écriture déclenchée",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[laptop1100] « Nouvelle campagne » est un lien vers le formulaire",
+      "ok": true
+    },
+    {
+      "name": "[laptop1100] « Nouvelle campagne » ouvre le formulaire de création",
+      "ok": true
+    },
+    {
+      "name": "[laptop1100] aucune erreur console",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[tablet820] titre, sous-titre et bouton « Nouvelle campagne »",
+      "ok": true
+    },
+    {
+      "name": "[tablet820] entrée « Campagnes » sélectionnée dans le menu",
+      "ok": true
+    },
+    {
+      "name": "[tablet820] logo officiel chargé, proportions respectées",
+      "ok": true,
+      "detail": "{\"ok\":true,\"r\":1.4993078479395165,\"nr\":1.4992503748125936}"
+    },
+    {
+      "name": "[tablet820] quatre cartes = récapitulatif de l'API ({\"total\":4,\"active\":1,\"draft\":2,\"closed\":1})",
+      "ok": true,
+      "detail": "4,1,2,1"
+    },
+    {
+      "name": "[tablet820] cartes cohérentes : en cours + brouillons + terminées = total",
+      "ok": true
+    },
+    {
+      "name": "[tablet820] tableau = campagnes de l'API (4)",
+      "ok": true,
+      "detail": "4 / 4"
+    },
+    {
+      "name": "[tablet820] les noms affichés sont ceux de l'API, dans le même ordre",
+      "ok": true
+    },
+    {
+      "name": "[tablet820] « Enquête voyageurs et mobilisation des GP » : 8 entretiens, 2 enquêteurs, 1 superviseur(s)",
+      "ok": true,
+      "detail": "Enquête voyageurs et mobilisation des GP Enquête nationale sur les voyageurs et l’intérêt pour SEN GP 01 nov. 2026 – 31 déc. 2026 1 2 8 En cours Voir"
+    },
+    {
+      "name": "[tablet820] campagne sans entretien ni équipe : « — — 0 », aucune valeur inventée",
+      "ok": true,
+      "detail": "—|—|0"
+    },
+    {
+      "name": "[tablet820] période affichée en français (« Dates non définies »)",
+      "ok": true
+    },
+    {
+      "name": "[tablet820] aucun défilement horizontal",
+      "ok": true,
+      "detail": "débord 0px"
+    },
+    {
+      "name": "[tablet820] aucun élément rogné",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[tablet820] cibles actives >= 44 px",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[tablet820] police Inter",
+      "ok": true
+    },
+    {
+      "name": "[tablet820] liste de cartes selon la largeur",
+      "ok": true
+    },
+    {
+      "name": "[tablet820] menu latéral escamoté",
+      "ok": true
+    },
+    {
+      "name": "[tablet820] « Voir » : message d'indisponibilité, aucune navigation ni fenêtre",
+      "ok": true
+    },
+    {
+      "name": "[tablet820] « Voir » et « ⋮ » : aucune requête d'écriture déclenchée",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[tablet820] « Nouvelle campagne » est un lien vers le formulaire",
+      "ok": true
+    },
+    {
+      "name": "[tablet820] « Nouvelle campagne » ouvre le formulaire de création",
+      "ok": true
+    },
+    {
+      "name": "[tablet820] aucune erreur console",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[phone390] titre, sous-titre et bouton « Nouvelle campagne »",
+      "ok": true
+    },
+    {
+      "name": "[phone390] entrée « Campagnes » sélectionnée dans le menu",
+      "ok": true
+    },
+    {
+      "name": "[phone390] logo officiel chargé, proportions respectées",
+      "ok": true,
+      "detail": "{\"ok\":true,\"r\":1.4993078479395165,\"nr\":1.4992503748125936}"
+    },
+    {
+      "name": "[phone390] quatre cartes = récapitulatif de l'API ({\"total\":4,\"active\":1,\"draft\":2,\"closed\":1})",
+      "ok": true,
+      "detail": "4,1,2,1"
+    },
+    {
+      "name": "[phone390] cartes cohérentes : en cours + brouillons + terminées = total",
+      "ok": true
+    },
+    {
+      "name": "[phone390] tableau = campagnes de l'API (4)",
+      "ok": true,
+      "detail": "4 / 4"
+    },
+    {
+      "name": "[phone390] les noms affichés sont ceux de l'API, dans le même ordre",
+      "ok": true
+    },
+    {
+      "name": "[phone390] « Enquête voyageurs et mobilisation des GP » : 8 entretiens, 2 enquêteurs, 1 superviseur(s)",
+      "ok": true,
+      "detail": "Enquête voyageurs et mobilisation des GP Enquête nationale sur les voyageurs et l’intérêt pour SEN GP 01 nov. 2026 – 31 déc. 2026 1 2 8 En cours Voir"
+    },
+    {
+      "name": "[phone390] campagne sans entretien ni équipe : « — — 0 », aucune valeur inventée",
+      "ok": true,
+      "detail": "—|—|0"
+    },
+    {
+      "name": "[phone390] période affichée en français (« Dates non définies »)",
+      "ok": true
+    },
+    {
+      "name": "[phone390] aucun défilement horizontal",
+      "ok": true,
+      "detail": "débord 0px"
+    },
+    {
+      "name": "[phone390] aucun élément rogné",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[phone390] cibles actives >= 44 px",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[phone390] police Inter",
+      "ok": true
+    },
+    {
+      "name": "[phone390] liste de cartes selon la largeur",
+      "ok": true
+    },
+    {
+      "name": "[phone390] menu latéral escamoté",
+      "ok": true
+    },
+    {
+      "name": "[phone390] « Voir » : message d'indisponibilité, aucune navigation ni fenêtre",
+      "ok": true
+    },
+    {
+      "name": "[phone390] « Voir » et « ⋮ » : aucune requête d'écriture déclenchée",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[phone390] « Nouvelle campagne » est un lien vers le formulaire",
+      "ok": true
+    },
+    {
+      "name": "[phone390] « Nouvelle campagne » ouvre le formulaire de création",
+      "ok": true
+    },
+    {
+      "name": "[phone390] aucune erreur console",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[phone360] titre, sous-titre et bouton « Nouvelle campagne »",
+      "ok": true
+    },
+    {
+      "name": "[phone360] entrée « Campagnes » sélectionnée dans le menu",
+      "ok": true
+    },
+    {
+      "name": "[phone360] logo officiel chargé, proportions respectées",
+      "ok": true,
+      "detail": "{\"ok\":true,\"r\":1.4993078479395165,\"nr\":1.4992503748125936}"
+    },
+    {
+      "name": "[phone360] quatre cartes = récapitulatif de l'API ({\"total\":4,\"active\":1,\"draft\":2,\"closed\":1})",
+      "ok": true,
+      "detail": "4,1,2,1"
+    },
+    {
+      "name": "[phone360] cartes cohérentes : en cours + brouillons + terminées = total",
+      "ok": true
+    },
+    {
+      "name": "[phone360] tableau = campagnes de l'API (4)",
+      "ok": true,
+      "detail": "4 / 4"
+    },
+    {
+      "name": "[phone360] les noms affichés sont ceux de l'API, dans le même ordre",
+      "ok": true
+    },
+    {
+      "name": "[phone360] « Enquête voyageurs et mobilisation des GP » : 8 entretiens, 2 enquêteurs, 1 superviseur(s)",
+      "ok": true,
+      "detail": "Enquête voyageurs et mobilisation des GP Enquête nationale sur les voyageurs et l’intérêt pour SEN GP 01 nov. 2026 – 31 déc. 2026 1 2 8 En cours Voir"
+    },
+    {
+      "name": "[phone360] campagne sans entretien ni équipe : « — — 0 », aucune valeur inventée",
+      "ok": true,
+      "detail": "—|—|0"
+    },
+    {
+      "name": "[phone360] période affichée en français (« Dates non définies »)",
+      "ok": true
+    },
+    {
+      "name": "[phone360] aucun défilement horizontal",
+      "ok": true,
+      "detail": "débord 0px"
+    },
+    {
+      "name": "[phone360] aucun élément rogné",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[phone360] cibles actives >= 44 px",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[phone360] police Inter",
+      "ok": true
+    },
+    {
+      "name": "[phone360] liste de cartes selon la largeur",
+      "ok": true
+    },
+    {
+      "name": "[phone360] menu latéral escamoté",
+      "ok": true
+    },
+    {
+      "name": "[phone360] « Voir » : message d'indisponibilité, aucune navigation ni fenêtre",
+      "ok": true
+    },
+    {
+      "name": "[phone360] « Voir » et « ⋮ » : aucune requête d'écriture déclenchée",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[phone360] « Nouvelle campagne » est un lien vers le formulaire",
+      "ok": true
+    },
+    {
+      "name": "[phone360] « Nouvelle campagne » ouvre le formulaire de création",
+      "ok": true
+    },
+    {
+      "name": "[phone360] aucune erreur console",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "recherche « dakar » : une seule campagne, insensible à la casse",
+      "ok": true
+    },
+    {
+      "name": "recherche : les cartes ne changent pas (toutes les campagnes)",
+      "ok": true
+    },
+    {
+      "name": "recherche sans résultat : message et bouton « Réinitialiser les filtres »",
+      "ok": true
+    },
+    {
+      "name": "réinitialisation : toutes les campagnes reviennent, champs vidés",
+      "ok": true
+    },
+    {
+      "name": "filtre « En cours » : 1 ligne(s), toutes au bon statut",
+      "ok": true,
+      "detail": "En cours"
+    },
+    {
+      "name": "filtre « Brouillon » : 2 ligne(s), toutes au bon statut",
+      "ok": true,
+      "detail": "Brouillon,Brouillon"
+    },
+    {
+      "name": "filtre « Terminée » : 1 ligne(s), toutes au bon statut",
+      "ok": true,
+      "detail": "Terminée"
+    },
+    {
+      "name": "filtre « 30 derniers jours » : même résultat que l'API pour la fenêtre calculée",
+      "ok": true,
+      "detail": "Enquête voyageurs et mobilisation des GP"
+    },
+    {
+      "name": "filtre de période : une campagne sans dates n'apparaît pas",
+      "ok": true
+    },
+    {
+      "name": "« Toutes les périodes » : la campagne sans dates réapparaît",
+      "ok": true
+    },
+    {
+      "name": "tri par nom croissant (aria-sort)",
+      "ok": true,
+      "detail": "Collecte Dakar et régions|Enquête voyageurs et mobilisation des GP|Idée sans dates|Pilote diaspora France"
+    },
+    {
+      "name": "second clic : tri décroissant",
+      "ok": true
+    },
+    {
+      "name": "chargement : message visible, aucun faux chiffre",
+      "ok": true
+    },
+    {
+      "name": "chargement : terminé, la ligne apparaît",
+      "ok": true
+    },
+    {
+      "name": "erreur : bandeau d'alerte et « Réessayer »",
+      "ok": true
+    },
+    {
+      "name": "erreur : cartes « — » et tableau « Données indisponibles », pas de zéro trompeur",
+      "ok": true
+    },
+    {
+      "name": "erreur : « Réessayer » recharge les campagnes",
+      "ok": true
+    },
+    {
+      "name": "aucune campagne : message dédié, cartes à 0, pas de pagination",
+      "ok": true
+    },
+    {
+      "name": "pagination : 10 lignes, « 1–10 sur 23 », Précédent désactivé",
+      "ok": true
+    },
+    {
+      "name": "pagination : dernière page « 21–23 sur 23 », 3 lignes, Suivant désactivé",
+      "ok": true
+    },
+    {
+      "name": "pagination : Précédent revient à la page 2",
+      "ok": true
+    },
+    {
+      "name": "un filtre ramène à la première page, total filtré",
+      "ok": true
+    },
+    {
+      "name": "cartes inchangées par le filtre (23 campagnes)",
+      "ok": true
+    },
+    {
+      "name": "requêtes concurrentes : le résultat affiché est celui de la dernière saisie",
+      "ok": true,
+      "detail": "Bravo rapide"
+    },
+    {
+      "name": "dates partielles et absentes : libellés explicites",
+      "ok": true,
+      "detail": "Un nom de campagne particulièrement long pour vérifier le retour à la ligne sans rogner la mise en page Une description tout aussi longue pour tester la largeur maximale accordée au texte secondaire dans le tableau. 01 mars 2026 – 31 mars 2026 1 1 1 En cours Voir Campagne simulée 02 Dates non définies — — 0 Brouillon Voir Campagne simulée 03 Description simulée Dès le 01 déc. 2025 Fin non définie 6 40 12 345 Terminée Voir Campagne simulée 04 Début non défini Jusqu’au 15 janv. 2026 — — 4 En cours Voir Campagne simulée 05 Description simulée 01 mars 2026 – 31 mars 2026 N/D 3 9 Terminée Voir"
+    },
+    {
+      "name": "effectif indisponible : « N/D » (et non 0), enquêteurs et entretiens conservés",
+      "ok": true,
+      "detail": "N/D"
+    },
+    {
+      "name": "grands nombres : séparateur de milliers (12 345)",
+      "ok": true
+    },
+    {
+      "name": "texte long : aucun débordement horizontal",
+      "ok": true
+    }
+  ]
+}

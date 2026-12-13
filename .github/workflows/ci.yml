@@ -77,3 +77,19 @@ jobs:
         run: npm test
       - name: Static build
         run: npm run build
+
+  # SEN GP Survey : application independante (survey/). Ne touche ni frontend/ ni website/.
+  survey:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: survey
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Survey tests (security headers, isolation, secrets, service worker)
+        run: npm test
+      - name: Survey static build
+        run: npm run build

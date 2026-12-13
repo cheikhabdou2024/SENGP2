@@ -1,0 +1,1004 @@
+[
+  {
+    "name": "[phone360] connexion : aucun défilement horizontal",
+    "ok": true,
+    "detail": "débord 0px"
+  },
+  {
+    "name": "[phone360] connexion : cibles tactiles >= 44 px",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "[phone360] connexion enquêteur -> tableau de bord",
+    "ok": true
+  },
+  {
+    "name": "[phone360] le tableau de bord affiche le nom de l'enquêteur connecté",
+    "ok": true
+  },
+  {
+    "name": "[phone360] tableau de bord : aucun défilement horizontal",
+    "ok": true,
+    "detail": "débord 0px"
+  },
+  {
+    "name": "[phone360] tableau de bord : cibles tactiles >= 44 px",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "[phone360] étape 1 : prénom et nom du répondant (champs distincts)",
+    "ok": true
+  },
+  {
+    "name": "[phone360] aucune saisie de l'identité de l'enquêteur",
+    "ok": true
+  },
+  {
+    "name": "[phone360] progression « Étape 1 sur 14 »",
+    "ok": true,
+    "detail": "Étape 1 sur 14"
+  },
+  {
+    "name": "[phone360] identité : aucun défilement horizontal",
+    "ok": true,
+    "detail": "débord 0px"
+  },
+  {
+    "name": "[phone360] identité : cibles tactiles >= 44 px",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "[phone360] identité : bouton Suivant visible sans défiler",
+    "ok": true
+  },
+  {
+    "name": "[phone360] identité vide : message en français",
+    "ok": true,
+    "detail": "RÉPONDANT Qui est la personne interrogée ? Ces deux informations sont enregistrées à part des réponses au questionnaire. Prénom Obligatoire Nom Obligatoire Le prénom du répondant est obligatoire. Le nom du répondant est obligatoire."
+  },
+  {
+    "name": "[phone360] étape 2 : consentement avec le texte lu à la personne",
+    "ok": true
+  },
+  {
+    "name": "[phone360] consentement : aucun défilement horizontal",
+    "ok": true,
+    "detail": "débord 0px"
+  },
+  {
+    "name": "[phone360] consentement : cibles tactiles >= 44 px",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "[phone360] consentement : bouton Suivant visible sans défiler",
+    "ok": true
+  },
+  {
+    "name": "[phone360] consentement refusé : on ne peut pas commencer",
+    "ok": true
+  },
+  {
+    "name": "[phone360] Q1 affichée en section A",
+    "ok": true,
+    "detail": "Quel âge avez-vous ?"
+  },
+  {
+    "name": "[phone360] Q1 est facultative (question sensible) et le bouton propose « Passer »",
+    "ok": true
+  },
+  {
+    "name": "[phone360] Q1 : aucun défilement horizontal",
+    "ok": true,
+    "detail": "débord 0px"
+  },
+  {
+    "name": "[phone360] Q1 : cibles tactiles >= 44 px",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "[phone360] Q1 : bouton Suivant visible sans défiler",
+    "ok": true
+  },
+  {
+    "name": "[phone360] le bouton passe de « Passer » à « Suivant » après une réponse",
+    "ok": true
+  },
+  {
+    "name": "[phone360] Q2 : « Autre pays » fait apparaître la précision (obligatoire)",
+    "ok": true
+  },
+  {
+    "name": "[phone360] Q2 : précision manquante signalée en français",
+    "ok": true,
+    "detail": "SECTION A · PROFIL DU RÉPONDANT Question 2 Facultative Votre résidence principale : Question sensible : la personne peut choisir de ne pas répondre. Sénégal Autre pays Autre pays : préciser Obligatoire Merci de renseigner : préciser."
+  },
+  {
+    "name": "[phone360] Q3 est obligatoire",
+    "ok": true
+  },
+  {
+    "name": "[phone360] Q3 sans réponse : message en français",
+    "ok": true
+  },
+  {
+    "name": "[phone360] Q3 (erreur) : aucun défilement horizontal",
+    "ok": true,
+    "detail": "débord 0px"
+  },
+  {
+    "name": "[phone360] Q3 (erreur) : cibles tactiles >= 44 px",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "[phone360] Q3 (erreur) : bouton Suivant visible sans défiler",
+    "ok": true
+  },
+  {
+    "name": "[phone360] Q5 en section B",
+    "ok": true
+  },
+  {
+    "name": "[phone360] Q5 = Oui : le parcours passe à 17 étapes (Q6 à Q8 ajoutées)",
+    "ok": true,
+    "detail": "Étape 7 sur 17"
+  },
+  {
+    "name": "[phone360] Q6 apparaît après Q5 = Oui",
+    "ok": true
+  },
+  {
+    "name": "[phone360] Q7 est à choix multiples",
+    "ok": true
+  },
+  {
+    "name": "[phone360] Q7 : plusieurs choix cochés en même temps",
+    "ok": true
+  },
+  {
+    "name": "[phone360] Q7 : aucun défilement horizontal",
+    "ok": true,
+    "detail": "débord 0px"
+  },
+  {
+    "name": "[phone360] Q7 : cibles tactiles >= 44 px",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "[phone360] Q7 : bouton Suivant visible sans défiler",
+    "ok": true
+  },
+  {
+    "name": "[phone360] Q9 en section C",
+    "ok": true
+  },
+  {
+    "name": "[phone360] Q10 sensible : facultative, on peut passer",
+    "ok": true
+  },
+  {
+    "name": "[phone360] Q11 : choix unique",
+    "ok": true
+  },
+  {
+    "name": "[phone360] Q12 : choix multiples",
+    "ok": true
+  },
+  {
+    "name": "[phone360] Q12 : aucun défilement horizontal",
+    "ok": true,
+    "detail": "débord 0px"
+  },
+  {
+    "name": "[phone360] Q12 : cibles tactiles >= 44 px",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "[phone360] Q12 : bouton Suivant visible sans défiler",
+    "ok": true
+  },
+  {
+    "name": "[phone360] Q14 : le champ de contact est caché tant que la réponse n'est pas Oui",
+    "ok": true
+  },
+  {
+    "name": "[phone360] Q14 = Non : toujours pas de champ de contact",
+    "ok": true
+  },
+  {
+    "name": "[phone360] Q14 = Oui : le champ de contact apparaît, facultatif",
+    "ok": true
+  },
+  {
+    "name": "[phone360] Q14 : aucun défilement horizontal",
+    "ok": true,
+    "detail": "débord 0px"
+  },
+  {
+    "name": "[phone360] Q14 : cibles tactiles >= 44 px",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "[phone360] Q14 : bouton Suivant visible sans défiler",
+    "ok": true
+  },
+  {
+    "name": "[phone360] Q14 : le champ de contact est visible au-dessus de la barre de navigation",
+    "ok": true,
+    "detail": "{\"x\":33,\"y\":450.75,\"width\":294,\"height\":56}"
+  },
+  {
+    "name": "[phone360] relecture : identité, consentement, 14 réponses et contact",
+    "ok": true
+  },
+  {
+    "name": "[phone360] relecture : la question facultative sautée est marquée « Non renseignée »",
+    "ok": true
+  },
+  {
+    "name": "[phone360] relecture : 14 boutons « Modifier » (une par question) + identité",
+    "ok": true
+  },
+  {
+    "name": "[phone360] le bouton principal propose d'envoyer l'entretien",
+    "ok": true
+  },
+  {
+    "name": "[phone360] relecture : aucun défilement horizontal",
+    "ok": true,
+    "detail": "débord 0px"
+  },
+  {
+    "name": "[phone360] relecture : cibles tactiles >= 44 px",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "[phone360] relecture : bouton Suivant visible sans défiler",
+    "ok": true
+  },
+  {
+    "name": "[phone360] modifier une réponse ramène directement à la relecture, avec la nouvelle valeur",
+    "ok": true
+  },
+  {
+    "name": "[phone360] confirmation avant l'envoi définitif",
+    "ok": true
+  },
+  {
+    "name": "[phone360] écran de confirmation après l'envoi",
+    "ok": true
+  },
+  {
+    "name": "[phone360] confirmation : aucun défilement horizontal",
+    "ok": true,
+    "detail": "débord 0px"
+  },
+  {
+    "name": "[phone360] confirmation : cibles tactiles >= 44 px",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "[phone360] confirmation : bouton Suivant visible sans défiler",
+    "ok": true
+  },
+  {
+    "name": "[phone360] serveur : réponse enregistrée avec la version 1 du questionnaire et le consentement",
+    "ok": true
+  },
+  {
+    "name": "[phone360] serveur : réponses fidèles (Q3 = Canada, Q5 = Oui, Q7 avec précision)",
+    "ok": true
+  },
+  {
+    "name": "[phone360] serveur : l'enquêteur attaché est celui du compte connecté",
+    "ok": true
+  },
+  {
+    "name": "[phone360] serveur : ni nom ni contact du répondant dans l'API",
+    "ok": true
+  },
+  {
+    "name": "[phone360] Q5 = Non : le parcours reste à 14 étapes",
+    "ok": true,
+    "detail": "Étape 7 sur 14"
+  },
+  {
+    "name": "[phone360] Q5 = Non : on passe directement de Q5 à Q9 (Q6 à Q8 masquées)",
+    "ok": true
+  },
+  {
+    "name": "[phone360] quitter en cours d'entretien demande confirmation",
+    "ok": true
+  },
+  {
+    "name": "[phone360] « Continuer l'entretien » ferme la confirmation",
+    "ok": true
+  },
+  {
+    "name": "[phone360] Retour ramène à Q5 en sautant Q6 à Q8",
+    "ok": true
+  },
+  {
+    "name": "[phone360] aucune erreur JavaScript dans la console",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "[phone412] connexion : aucun défilement horizontal",
+    "ok": true,
+    "detail": "débord 0px"
+  },
+  {
+    "name": "[phone412] connexion : cibles tactiles >= 44 px",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "[phone412] connexion enquêteur -> tableau de bord",
+    "ok": true
+  },
+  {
+    "name": "[phone412] le tableau de bord affiche le nom de l'enquêteur connecté",
+    "ok": true
+  },
+  {
+    "name": "[phone412] tableau de bord : aucun défilement horizontal",
+    "ok": true,
+    "detail": "débord 0px"
+  },
+  {
+    "name": "[phone412] tableau de bord : cibles tactiles >= 44 px",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "[phone412] étape 1 : prénom et nom du répondant (champs distincts)",
+    "ok": true
+  },
+  {
+    "name": "[phone412] aucune saisie de l'identité de l'enquêteur",
+    "ok": true
+  },
+  {
+    "name": "[phone412] progression « Étape 1 sur 14 »",
+    "ok": true,
+    "detail": "Étape 1 sur 14"
+  },
+  {
+    "name": "[phone412] identité : aucun défilement horizontal",
+    "ok": true,
+    "detail": "débord 0px"
+  },
+  {
+    "name": "[phone412] identité : cibles tactiles >= 44 px",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "[phone412] identité : bouton Suivant visible sans défiler",
+    "ok": true
+  },
+  {
+    "name": "[phone412] identité vide : message en français",
+    "ok": true,
+    "detail": "RÉPONDANT Qui est la personne interrogée ? Ces deux informations sont enregistrées à part des réponses au questionnaire. Prénom Obligatoire Nom Obligatoire Le prénom du répondant est obligatoire. Le nom du répondant est obligatoire."
+  },
+  {
+    "name": "[phone412] étape 2 : consentement avec le texte lu à la personne",
+    "ok": true
+  },
+  {
+    "name": "[phone412] consentement : aucun défilement horizontal",
+    "ok": true,
+    "detail": "débord 0px"
+  },
+  {
+    "name": "[phone412] consentement : cibles tactiles >= 44 px",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "[phone412] consentement : bouton Suivant visible sans défiler",
+    "ok": true
+  },
+  {
+    "name": "[phone412] consentement refusé : on ne peut pas commencer",
+    "ok": true
+  },
+  {
+    "name": "[phone412] Q1 affichée en section A",
+    "ok": true,
+    "detail": "Quel âge avez-vous ?"
+  },
+  {
+    "name": "[phone412] Q1 est facultative (question sensible) et le bouton propose « Passer »",
+    "ok": true
+  },
+  {
+    "name": "[phone412] Q1 : aucun défilement horizontal",
+    "ok": true,
+    "detail": "débord 0px"
+  },
+  {
+    "name": "[phone412] Q1 : cibles tactiles >= 44 px",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "[phone412] Q1 : bouton Suivant visible sans défiler",
+    "ok": true
+  },
+  {
+    "name": "[phone412] le bouton passe de « Passer » à « Suivant » après une réponse",
+    "ok": true
+  },
+  {
+    "name": "[phone412] Q2 : « Autre pays » fait apparaître la précision (obligatoire)",
+    "ok": true
+  },
+  {
+    "name": "[phone412] Q2 : précision manquante signalée en français",
+    "ok": true,
+    "detail": "SECTION A · PROFIL DU RÉPONDANT Question 2 Facultative Votre résidence principale : Question sensible : la personne peut choisir de ne pas répondre. Sénégal Autre pays Autre pays : préciser Obligatoire Merci de renseigner : préciser."
+  },
+  {
+    "name": "[phone412] Q3 est obligatoire",
+    "ok": true
+  },
+  {
+    "name": "[phone412] Q3 sans réponse : message en français",
+    "ok": true
+  },
+  {
+    "name": "[phone412] Q3 (erreur) : aucun défilement horizontal",
+    "ok": true,
+    "detail": "débord 0px"
+  },
+  {
+    "name": "[phone412] Q3 (erreur) : cibles tactiles >= 44 px",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "[phone412] Q3 (erreur) : bouton Suivant visible sans défiler",
+    "ok": true
+  },
+  {
+    "name": "[phone412] Q5 en section B",
+    "ok": true
+  },
+  {
+    "name": "[phone412] Q5 = Oui : le parcours passe à 17 étapes (Q6 à Q8 ajoutées)",
+    "ok": true,
+    "detail": "Étape 7 sur 17"
+  },
+  {
+    "name": "[phone412] Q6 apparaît après Q5 = Oui",
+    "ok": true
+  },
+  {
+    "name": "[phone412] Q7 est à choix multiples",
+    "ok": true
+  },
+  {
+    "name": "[phone412] Q7 : plusieurs choix cochés en même temps",
+    "ok": true
+  },
+  {
+    "name": "[phone412] Q7 : aucun défilement horizontal",
+    "ok": true,
+    "detail": "débord 0px"
+  },
+  {
+    "name": "[phone412] Q7 : cibles tactiles >= 44 px",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "[phone412] Q7 : bouton Suivant visible sans défiler",
+    "ok": true
+  },
+  {
+    "name": "[phone412] Q9 en section C",
+    "ok": true
+  },
+  {
+    "name": "[phone412] Q10 sensible : facultative, on peut passer",
+    "ok": true
+  },
+  {
+    "name": "[phone412] Q11 : choix unique",
+    "ok": true
+  },
+  {
+    "name": "[phone412] Q12 : choix multiples",
+    "ok": true
+  },
+  {
+    "name": "[phone412] Q12 : aucun défilement horizontal",
+    "ok": true,
+    "detail": "débord 0px"
+  },
+  {
+    "name": "[phone412] Q12 : cibles tactiles >= 44 px",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "[phone412] Q12 : bouton Suivant visible sans défiler",
+    "ok": true
+  },
+  {
+    "name": "[phone412] Q14 : le champ de contact est caché tant que la réponse n'est pas Oui",
+    "ok": true
+  },
+  {
+    "name": "[phone412] Q14 = Non : toujours pas de champ de contact",
+    "ok": true
+  },
+  {
+    "name": "[phone412] Q14 = Oui : le champ de contact apparaît, facultatif",
+    "ok": true
+  },
+  {
+    "name": "[phone412] Q14 : aucun défilement horizontal",
+    "ok": true,
+    "detail": "débord 0px"
+  },
+  {
+    "name": "[phone412] Q14 : cibles tactiles >= 44 px",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "[phone412] Q14 : bouton Suivant visible sans défiler",
+    "ok": true
+  },
+  {
+    "name": "[phone412] Q14 : le champ de contact est visible au-dessus de la barre de navigation",
+    "ok": true,
+    "detail": "{\"x\":33,\"y\":549,\"width\":346,\"height\":56}"
+  },
+  {
+    "name": "[phone412] relecture : identité, consentement, 14 réponses et contact",
+    "ok": true
+  },
+  {
+    "name": "[phone412] relecture : la question facultative sautée est marquée « Non renseignée »",
+    "ok": true
+  },
+  {
+    "name": "[phone412] relecture : 14 boutons « Modifier » (une par question) + identité",
+    "ok": true
+  },
+  {
+    "name": "[phone412] le bouton principal propose d'envoyer l'entretien",
+    "ok": true
+  },
+  {
+    "name": "[phone412] relecture : aucun défilement horizontal",
+    "ok": true,
+    "detail": "débord 0px"
+  },
+  {
+    "name": "[phone412] relecture : cibles tactiles >= 44 px",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "[phone412] relecture : bouton Suivant visible sans défiler",
+    "ok": true
+  },
+  {
+    "name": "[phone412] modifier une réponse ramène directement à la relecture, avec la nouvelle valeur",
+    "ok": true
+  },
+  {
+    "name": "[phone412] confirmation avant l'envoi définitif",
+    "ok": true
+  },
+  {
+    "name": "[phone412] écran de confirmation après l'envoi",
+    "ok": true
+  },
+  {
+    "name": "[phone412] confirmation : aucun défilement horizontal",
+    "ok": true,
+    "detail": "débord 0px"
+  },
+  {
+    "name": "[phone412] confirmation : cibles tactiles >= 44 px",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "[phone412] confirmation : bouton Suivant visible sans défiler",
+    "ok": true
+  },
+  {
+    "name": "[phone412] serveur : réponse enregistrée avec la version 1 du questionnaire et le consentement",
+    "ok": true
+  },
+  {
+    "name": "[phone412] serveur : réponses fidèles (Q3 = Canada, Q5 = Oui, Q7 avec précision)",
+    "ok": true
+  },
+  {
+    "name": "[phone412] serveur : l'enquêteur attaché est celui du compte connecté",
+    "ok": true
+  },
+  {
+    "name": "[phone412] serveur : ni nom ni contact du répondant dans l'API",
+    "ok": true
+  },
+  {
+    "name": "[phone412] Q5 = Non : le parcours reste à 14 étapes",
+    "ok": true,
+    "detail": "Étape 7 sur 14"
+  },
+  {
+    "name": "[phone412] Q5 = Non : on passe directement de Q5 à Q9 (Q6 à Q8 masquées)",
+    "ok": true
+  },
+  {
+    "name": "[phone412] quitter en cours d'entretien demande confirmation",
+    "ok": true
+  },
+  {
+    "name": "[phone412] « Continuer l'entretien » ferme la confirmation",
+    "ok": true
+  },
+  {
+    "name": "[phone412] Retour ramène à Q5 en sautant Q6 à Q8",
+    "ok": true
+  },
+  {
+    "name": "[phone412] aucune erreur JavaScript dans la console",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "[tablet820] connexion : aucun défilement horizontal",
+    "ok": true,
+    "detail": "débord 0px"
+  },
+  {
+    "name": "[tablet820] connexion : cibles tactiles >= 44 px",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "[tablet820] connexion enquêteur -> tableau de bord",
+    "ok": true
+  },
+  {
+    "name": "[tablet820] le tableau de bord affiche le nom de l'enquêteur connecté",
+    "ok": true
+  },
+  {
+    "name": "[tablet820] tableau de bord : aucun défilement horizontal",
+    "ok": true,
+    "detail": "débord 0px"
+  },
+  {
+    "name": "[tablet820] tableau de bord : cibles tactiles >= 44 px",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "[tablet820] étape 1 : prénom et nom du répondant (champs distincts)",
+    "ok": true
+  },
+  {
+    "name": "[tablet820] aucune saisie de l'identité de l'enquêteur",
+    "ok": true
+  },
+  {
+    "name": "[tablet820] progression « Étape 1 sur 14 »",
+    "ok": true,
+    "detail": "Étape 1 sur 14"
+  },
+  {
+    "name": "[tablet820] identité : aucun défilement horizontal",
+    "ok": true,
+    "detail": "débord 0px"
+  },
+  {
+    "name": "[tablet820] identité : cibles tactiles >= 44 px",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "[tablet820] identité : bouton Suivant visible sans défiler",
+    "ok": true
+  },
+  {
+    "name": "[tablet820] identité vide : message en français",
+    "ok": true,
+    "detail": "RÉPONDANT Qui est la personne interrogée ? Ces deux informations sont enregistrées à part des réponses au questionnaire. Prénom Obligatoire Nom Obligatoire Le prénom du répondant est obligatoire. Le nom du répondant est obligatoire."
+  },
+  {
+    "name": "[tablet820] étape 2 : consentement avec le texte lu à la personne",
+    "ok": true
+  },
+  {
+    "name": "[tablet820] consentement : aucun défilement horizontal",
+    "ok": true,
+    "detail": "débord 0px"
+  },
+  {
+    "name": "[tablet820] consentement : cibles tactiles >= 44 px",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "[tablet820] consentement : bouton Suivant visible sans défiler",
+    "ok": true
+  },
+  {
+    "name": "[tablet820] consentement refusé : on ne peut pas commencer",
+    "ok": true
+  },
+  {
+    "name": "[tablet820] Q1 affichée en section A",
+    "ok": true,
+    "detail": "Quel âge avez-vous ?"
+  },
+  {
+    "name": "[tablet820] Q1 est facultative (question sensible) et le bouton propose « Passer »",
+    "ok": true
+  },
+  {
+    "name": "[tablet820] Q1 : aucun défilement horizontal",
+    "ok": true,
+    "detail": "débord 0px"
+  },
+  {
+    "name": "[tablet820] Q1 : cibles tactiles >= 44 px",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "[tablet820] Q1 : bouton Suivant visible sans défiler",
+    "ok": true
+  },
+  {
+    "name": "[tablet820] le bouton passe de « Passer » à « Suivant » après une réponse",
+    "ok": true
+  },
+  {
+    "name": "[tablet820] Q2 : « Autre pays » fait apparaître la précision (obligatoire)",
+    "ok": true
+  },
+  {
+    "name": "[tablet820] Q2 : précision manquante signalée en français",
+    "ok": true,
+    "detail": "SECTION A · PROFIL DU RÉPONDANT Question 2 Facultative Votre résidence principale : Question sensible : la personne peut choisir de ne pas répondre. Sénégal Autre pays Autre pays : préciser Obligatoire Merci de renseigner : préciser."
+  },
+  {
+    "name": "[tablet820] Q3 est obligatoire",
+    "ok": true
+  },
+  {
+    "name": "[tablet820] Q3 sans réponse : message en français",
+    "ok": true
+  },
+  {
+    "name": "[tablet820] Q3 (erreur) : aucun défilement horizontal",
+    "ok": true,
+    "detail": "débord 0px"
+  },
+  {
+    "name": "[tablet820] Q3 (erreur) : cibles tactiles >= 44 px",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "[tablet820] Q3 (erreur) : bouton Suivant visible sans défiler",
+    "ok": true
+  },
+  {
+    "name": "[tablet820] Q5 en section B",
+    "ok": true
+  },
+  {
+    "name": "[tablet820] Q5 = Oui : le parcours passe à 17 étapes (Q6 à Q8 ajoutées)",
+    "ok": true,
+    "detail": "Étape 7 sur 17"
+  },
+  {
+    "name": "[tablet820] Q6 apparaît après Q5 = Oui",
+    "ok": true
+  },
+  {
+    "name": "[tablet820] Q7 est à choix multiples",
+    "ok": true
+  },
+  {
+    "name": "[tablet820] Q7 : plusieurs choix cochés en même temps",
+    "ok": true
+  },
+  {
+    "name": "[tablet820] Q7 : aucun défilement horizontal",
+    "ok": true,
+    "detail": "débord 0px"
+  },
+  {
+    "name": "[tablet820] Q7 : cibles tactiles >= 44 px",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "[tablet820] Q7 : bouton Suivant visible sans défiler",
+    "ok": true
+  },
+  {
+    "name": "[tablet820] Q9 en section C",
+    "ok": true
+  },
+  {
+    "name": "[tablet820] Q10 sensible : facultative, on peut passer",
+    "ok": true
+  },
+  {
+    "name": "[tablet820] Q11 : choix unique",
+    "ok": true
+  },
+  {
+    "name": "[tablet820] Q12 : choix multiples",
+    "ok": true
+  },
+  {
+    "name": "[tablet820] Q12 : aucun défilement horizontal",
+    "ok": true,
+    "detail": "débord 0px"
+  },
+  {
+    "name": "[tablet820] Q12 : cibles tactiles >= 44 px",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "[tablet820] Q12 : bouton Suivant visible sans défiler",
+    "ok": true
+  },
+  {
+    "name": "[tablet820] Q14 : le champ de contact est caché tant que la réponse n'est pas Oui",
+    "ok": true
+  },
+  {
+    "name": "[tablet820] Q14 = Non : toujours pas de champ de contact",
+    "ok": true
+  },
+  {
+    "name": "[tablet820] Q14 = Oui : le champ de contact apparaît, facultatif",
+    "ok": true
+  },
+  {
+    "name": "[tablet820] Q14 : aucun défilement horizontal",
+    "ok": true,
+    "detail": "débord 0px"
+  },
+  {
+    "name": "[tablet820] Q14 : cibles tactiles >= 44 px",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "[tablet820] Q14 : bouton Suivant visible sans défiler",
+    "ok": true
+  },
+  {
+    "name": "[tablet820] Q14 : le champ de contact est visible au-dessus de la barre de navigation",
+    "ok": true,
+    "detail": "{\"x\":63,\"y\":514.5,\"width\":694,\"height\":56}"
+  },
+  {
+    "name": "[tablet820] relecture : identité, consentement, 14 réponses et contact",
+    "ok": true
+  },
+  {
+    "name": "[tablet820] relecture : la question facultative sautée est marquée « Non renseignée »",
+    "ok": true
+  },
+  {
+    "name": "[tablet820] relecture : 14 boutons « Modifier » (une par question) + identité",
+    "ok": true
+  },
+  {
+    "name": "[tablet820] le bouton principal propose d'envoyer l'entretien",
+    "ok": true
+  },
+  {
+    "name": "[tablet820] relecture : aucun défilement horizontal",
+    "ok": true,
+    "detail": "débord 0px"
+  },
+  {
+    "name": "[tablet820] relecture : cibles tactiles >= 44 px",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "[tablet820] relecture : bouton Suivant visible sans défiler",
+    "ok": true
+  },
+  {
+    "name": "[tablet820] modifier une réponse ramène directement à la relecture, avec la nouvelle valeur",
+    "ok": true
+  },
+  {
+    "name": "[tablet820] confirmation avant l'envoi définitif",
+    "ok": true
+  },
+  {
+    "name": "[tablet820] écran de confirmation après l'envoi",
+    "ok": true
+  },
+  {
+    "name": "[tablet820] confirmation : aucun défilement horizontal",
+    "ok": true,
+    "detail": "débord 0px"
+  },
+  {
+    "name": "[tablet820] confirmation : cibles tactiles >= 44 px",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "[tablet820] confirmation : bouton Suivant visible sans défiler",
+    "ok": true
+  },
+  {
+    "name": "[tablet820] serveur : réponse enregistrée avec la version 1 du questionnaire et le consentement",
+    "ok": true
+  },
+  {
+    "name": "[tablet820] serveur : réponses fidèles (Q3 = Canada, Q5 = Oui, Q7 avec précision)",
+    "ok": true
+  },
+  {
+    "name": "[tablet820] serveur : l'enquêteur attaché est celui du compte connecté",
+    "ok": true
+  },
+  {
+    "name": "[tablet820] serveur : ni nom ni contact du répondant dans l'API",
+    "ok": true
+  },
+  {
+    "name": "[tablet820] Q5 = Non : le parcours reste à 14 étapes",
+    "ok": true,
+    "detail": "Étape 7 sur 14"
+  },
+  {
+    "name": "[tablet820] Q5 = Non : on passe directement de Q5 à Q9 (Q6 à Q8 masquées)",
+    "ok": true
+  },
+  {
+    "name": "[tablet820] quitter en cours d'entretien demande confirmation",
+    "ok": true
+  },
+  {
+    "name": "[tablet820] « Continuer l'entretien » ferme la confirmation",
+    "ok": true
+  },
+  {
+    "name": "[tablet820] Retour ramène à Q5 en sautant Q6 à Q8",
+    "ok": true
+  },
+  {
+    "name": "[tablet820] aucune erreur JavaScript dans la console",
+    "ok": true,
+    "detail": ""
+  }
+]

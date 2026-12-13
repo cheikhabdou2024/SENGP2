@@ -1,0 +1,331 @@
+{
+  "total": 78,
+  "failed": 0,
+  "results": [
+    {
+      "name": "préparation : superviseur de test créé (rôle imposé par le serveur)",
+      "ok": true,
+      "detail": "{\"status\":201,\"body\":{\"success\":true,\"message\":\"Resource created successfully\",\"data\":{\"id\":\"e2e51986-e899-42dd-9ec1-2e3e59adc620\",\"email\":\"sup.mxhti6my@e2e.invalide\",\"full_name\":\"Sup E2Emxhti6my\",\"phone\":null,\"role\":\"supervisor\",\"status\":\"active\",\"supervisor_id\":null,\"zone\":\"Zone SUP\",\"must_change_password\":true,\"last_login_at\":null,\"created_at\":\"2026-12-10T17:15:17.800Z\"}}}"
+    },
+    {
+      "name": "préparation : équipe de 3 enquêteurs rattachés",
+      "ok": true
+    },
+    {
+      "name": "liste : titre, bouton « Nouveau superviseur », menu « Superviseurs » actif",
+      "ok": true
+    },
+    {
+      "name": "liste : uniquement des superviseurs (ni administrateur ni enquêteurs de test)",
+      "ok": true
+    },
+    {
+      "name": "liste : aucun enquêteur de test dans les lignes",
+      "ok": true,
+      "detail": "Nouveau Supmxhtdgld Zone NEW nouveau.mxhtdgld@e2e.invalide 0 Actif Nouveau Supmxhtfjj0 Zone NEW nouveau.mxhtfjj0@e2e.invalide 0 Actif Sup Demo — sup@demo.enquete 1 dont 1 actif Actif Sup E2Emxhtdgld bis Zone SUP bis sup.mxhtdgld@e2e.invalide 3 dont 2 actifs, 1 suspendu Suspendu Sup E2Emxhtfjj0 bis Zone SUP bis sup.mxhtfjj0@e2e.invalide 3 dont 2 actifs, 1 suspendu Actif Sup E2Emxhti6my Zone SUP sup.mxhti6my@e2e.invalide 3 dont 2 actifs, 1 suspendu Actif"
+    },
+    {
+      "name": "liste : indicateurs = agrégats serveur sur tous les superviseurs",
+      "ok": true,
+      "detail": "[[6,5,1,0],{\"total\":6,\"active\":5,\"suspended\":1,\"disabled\":0}]"
+    },
+    {
+      "name": "recherche par nom/e-mail : une seule ligne",
+      "ok": true
+    },
+    {
+      "name": "liste : effectif d’équipe réel (3) et répartition",
+      "ok": true,
+      "detail": "3 dont 2 actifs, 1 suspendu"
+    },
+    {
+      "name": "recherche insensible à la casse",
+      "ok": true
+    },
+    {
+      "name": "filtre statut « Suspendus » : le superviseur actif disparaît",
+      "ok": true
+    },
+    {
+      "name": "filtre zone : zones réellement utilisées par des superviseurs (pas celle des enquêteurs)",
+      "ok": true
+    },
+    {
+      "name": "fiche : champs préremplis avec les données réelles, statut actif",
+      "ok": true
+    },
+    {
+      "name": "fiche : rôle « Superviseur » non modifiable, aucun champ de rôle ni de rattachement",
+      "ok": true
+    },
+    {
+      "name": "fiche : équipe rattachée = 3 enquêteurs réels (nom, zone, statut), dont un suspendu",
+      "ok": true,
+      "detail": "Alpha E2Emxhti6my Zone EQ Actif Bravo E2Emxhti6my Zone EQ Actif Charlie E2Emxhti6my Zone EQ Suspendu"
+    },
+    {
+      "name": "fiche : équipe en lecture seule (aucun bouton ni champ dans le bloc)",
+      "ok": true
+    },
+    {
+      "name": "fiche : le nom d’un enquêteur mène à sa fiche (rubrique Enquêteurs)",
+      "ok": true
+    },
+    {
+      "name": "fiche : nom vide → message, rien d’envoyé",
+      "ok": true
+    },
+    {
+      "name": "fiche : modification persistante après rechargement, équipe inchangée",
+      "ok": true
+    },
+    {
+      "name": "API : rôle et rattachement refusés depuis le flux superviseur (400)",
+      "ok": true
+    },
+    {
+      "name": "API : rôle resté « supervisor », supervisor_id nul",
+      "ok": true
+    },
+    {
+      "name": "retour à la liste",
+      "ok": true
+    },
+    {
+      "name": "création : un seul champ « nom complet », aucun rattachement hiérarchique",
+      "ok": true
+    },
+    {
+      "name": "création : champs requis → messages, rien d’envoyé",
+      "ok": true
+    },
+    {
+      "name": "création : mot de passe trop court refusé",
+      "ok": true
+    },
+    {
+      "name": "création : mot de passe affichable",
+      "ok": true
+    },
+    {
+      "name": "création : un seul envoi malgré le double clic, sans rôle ni rattachement",
+      "ok": true,
+      "detail": "[\"{\\\"email\\\":\\\"nouveau.mxhti6my@e2e.invalide\\\",\\\"full_name\\\":\\\"Nouveau Supmxhti6my\\\",\\\"password\\\":\\\"Provisoire-2026\\\",\\\"zone\\\":\\\"Zone NEW\\\"}\"]"
+    },
+    {
+      "name": "création : confirmation sans faux envoi de message, mot de passe effacé",
+      "ok": true
+    },
+    {
+      "name": "création : e-mail déjà utilisé → message sous le champ",
+      "ok": true
+    },
+    {
+      "name": "API : le nouveau compte a le rôle « supervisor », aucun superviseur rattaché, changement de mot de passe exigé",
+      "ok": true
+    },
+    {
+      "name": "fiche sans équipe : état vide explicite",
+      "ok": true
+    },
+    {
+      "name": "avant suspension : le superviseur peut se connecter",
+      "ok": true
+    },
+    {
+      "name": "suspension : confirmation demandée, rappel que l’équipe est conservée",
+      "ok": true
+    },
+    {
+      "name": "suspension annulée : statut inchangé",
+      "ok": true
+    },
+    {
+      "name": "suspension : statut « Suspendu » et bouton « Réactiver »",
+      "ok": true
+    },
+    {
+      "name": "suspension : l’équipe est toujours affichée (3 enquêteurs)",
+      "ok": true
+    },
+    {
+      "name": "suspension : connexion du superviseur refusée (403) et sa session ouverte coupée (401)",
+      "ok": true
+    },
+    {
+      "name": "suspension : AUCUN enquêteur modifié (statuts et rattachements identiques)",
+      "ok": true
+    },
+    {
+      "name": "suspension : les enquêteurs rattachés peuvent toujours se connecter",
+      "ok": true
+    },
+    {
+      "name": "liste : le suspendu garde son effectif d’équipe (3)",
+      "ok": true
+    },
+    {
+      "name": "liste : confirmation avant réactivation",
+      "ok": true
+    },
+    {
+      "name": "liste : réactivé, statut « Actif », effectif inchangé",
+      "ok": true
+    },
+    {
+      "name": "réactivation : le superviseur peut se reconnecter et l’équipe n’a pas changé",
+      "ok": true
+    },
+    {
+      "name": "réinitialisation : le lien « #mot-de-passe » ouvre le formulaire",
+      "ok": true
+    },
+    {
+      "name": "réinitialisation : mot de passe invalide refusé",
+      "ok": true
+    },
+    {
+      "name": "réinitialisation : confirmation sans faux envoi, mot de passe effacé et non affiché",
+      "ok": true
+    },
+    {
+      "name": "réinitialisation : ancien mot de passe refusé (401), nouveau accepté",
+      "ok": true
+    },
+    {
+      "name": "réinitialisation : changement de mot de passe exigé à la prochaine connexion",
+      "ok": true
+    },
+    {
+      "name": "fiche inconnue : message clair, aucune donnée",
+      "ok": true
+    },
+    {
+      "name": "fiche d’un enquêteur : traitée comme introuvable (pas un superviseur)",
+      "ok": true
+    },
+    {
+      "name": "fiche enquêteur d’un superviseur : introuvable (écrans séparés)",
+      "ok": true
+    },
+    {
+      "name": "identifiant invalide : message",
+      "ok": true
+    },
+    {
+      "name": "séparation : aucun superviseur dans la liste des enquêteurs",
+      "ok": true
+    },
+    {
+      "name": "aucune erreur JavaScript (administrateur)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "simulé : liste vide → message et indicateurs à 0",
+      "ok": true
+    },
+    {
+      "name": "simulé : erreur serveur → bandeau, indicateurs « — », bouton Réessayer",
+      "ok": true
+    },
+    {
+      "name": "simulé : session expirée (401) → retour à la connexion",
+      "ok": true
+    },
+    {
+      "name": "[tablet820] liste : aucun défilement horizontal",
+      "ok": true
+    },
+    {
+      "name": "[tablet820] creation : aucun défilement horizontal",
+      "ok": true
+    },
+    {
+      "name": "[tablet820] profil : aucun défilement horizontal",
+      "ok": true
+    },
+    {
+      "name": "[phone390] liste : aucun défilement horizontal",
+      "ok": true
+    },
+    {
+      "name": "[phone390] creation : aucun défilement horizontal",
+      "ok": true
+    },
+    {
+      "name": "[phone390] profil : aucun défilement horizontal",
+      "ok": true
+    },
+    {
+      "name": "sans session : superviseurs.html renvoie à la connexion",
+      "ok": true
+    },
+    {
+      "name": "sans session : nouveau-superviseur.html renvoie à la connexion",
+      "ok": true
+    },
+    {
+      "name": "sans session : profil-superviseur.html renvoie à la connexion",
+      "ok": true
+    },
+    {
+      "name": "enquêteur : superviseurs.html refusée (redirection)",
+      "ok": true,
+      "detail": "http://localhost:58239/enqueteur.html"
+    },
+    {
+      "name": "enquêteur : nouveau-superviseur.html refusée (redirection)",
+      "ok": true,
+      "detail": "http://localhost:58239/enqueteur.html"
+    },
+    {
+      "name": "enquêteur : profil-superviseur.html refusée (redirection)",
+      "ok": true,
+      "detail": "http://localhost:58239/enqueteur.html"
+    },
+    {
+      "name": "enquêteur : GET /supervisors et /supervisors/:id = 403",
+      "ok": true
+    },
+    {
+      "name": "enquêteur : POST /supervisors = 403",
+      "ok": true
+    },
+    {
+      "name": "enquêteur : PATCH et statut = 403",
+      "ok": true
+    },
+    {
+      "name": "superviseur : superviseurs.html refusée (redirection)",
+      "ok": true,
+      "detail": "http://localhost:58239/supervision.html"
+    },
+    {
+      "name": "superviseur : nouveau-superviseur.html refusée (redirection)",
+      "ok": true,
+      "detail": "http://localhost:58239/supervision.html"
+    },
+    {
+      "name": "superviseur : profil-superviseur.html refusée (redirection)",
+      "ok": true,
+      "detail": "http://localhost:58239/supervision.html"
+    },
+    {
+      "name": "superviseur : GET /supervisors et /supervisors/:id = 403",
+      "ok": true
+    },
+    {
+      "name": "superviseur : POST /supervisors = 403",
+      "ok": true
+    },
+    {
+      "name": "superviseur : PATCH et statut = 403",
+      "ok": true
+    },
+    {
+      "name": "superviseur : sa page d’équipe (supervision.html) fonctionne toujours",
+      "ok": true
+    }
+  ]
+}

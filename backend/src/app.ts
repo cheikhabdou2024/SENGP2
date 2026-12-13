@@ -25,6 +25,7 @@ import withdrawalRoutes from './routes/withdrawal.routes';
 import adminRoutes from './routes/admin.routes';
 import publicRoutes from './routes/public.routes';
 import uploadRoutes from './routes/upload.routes';
+import surveyRoutes from './survey/routes';
 import { PublicController } from './controllers/public.controller';
 
 dotenv.config();
@@ -156,6 +157,8 @@ app.use(`/api/${apiVersion}/wallet`, walletRoutes);
 app.use(`/api/${apiVersion}/withdrawals`, withdrawalRoutes);
 app.use(`/api/${apiVersion}/admin`, adminRoutes);
 app.use(`/api/${apiVersion}/uploads`, uploadRoutes);
+// SEN GP Survey : module isolé (schéma, pool, secret et jetons propres). Désactivé (503) tant que non configuré.
+app.use(`/api/${apiVersion}/survey`, surveyRoutes);
 
 // Serve static frontend files in production
 if (process.env.NODE_ENV === 'production') {

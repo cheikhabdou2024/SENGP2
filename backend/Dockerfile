@@ -28,6 +28,9 @@ COPY --from=builder /app/dist ./dist
 # SQL migrations are read at runtime from dist/migrations
 COPY --from=builder /app/src/migrations ./dist/migrations
 
+# Survey schema migrations (run explicitly with `npm run survey:migrate:prod`, never at boot)
+COPY --from=builder /app/src/survey/migrations ./dist/survey/migrations
+
 # Runtime folders, owned by the unprivileged user
 RUN mkdir -p uploads logs && chown -R node:node /app
 

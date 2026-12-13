@@ -1,0 +1,97 @@
+{
+  "total": 21,
+  "failed": 0,
+  "results": [
+    {
+      "name": "une clé d’idempotence UUID v4 est créée à l’ouverture du formulaire",
+      "ok": true,
+      "detail": "1854c71c-cd9f-44e4-86ce-9fd8ffb9a0e7"
+    },
+    {
+      "name": "réponse perdue : message réseau, qui ne prétend pas que rien n’a été créé et rassure sur le nouvel essai",
+      "ok": true,
+      "detail": "Réseau indisponible. Vérifiez votre connexion. La campagne a peut-être déjà été créée ; vous pouvez réessayer sans risque : votre demande est protégée contre les doublons."
+    },
+    {
+      "name": "la campagne a bien été créée par le serveur malgré la réponse perdue",
+      "ok": true
+    },
+    {
+      "name": "le formulaire est resté rempli et le bouton est disponible pour réessayer",
+      "ok": true
+    },
+    {
+      "name": "nouvel essai : succès affiché (la campagne initiale est restituée)",
+      "ok": true
+    },
+    {
+      "name": "toujours UNE seule campagne de ce nom (aucun doublon)",
+      "ok": true
+    },
+    {
+      "name": "les deux envois portaient la MÊME clé",
+      "ok": true,
+      "detail": "[\"1854c71c-cd9f-44e4-86ce-9fd8ffb9a0e7\",\"1854c71c-cd9f-44e4-86ce-9fd8ffb9a0e7\"]"
+    },
+    {
+      "name": "le serveur a signalé un rejeu (Idempotency-Replayed) au second envoi",
+      "ok": true,
+      "detail": "[\"true\"]"
+    },
+    {
+      "name": "la clé est effacée après le succès (un rechargement ne la réutilise pas)",
+      "ok": true
+    },
+    {
+      "name": "« Créer une autre campagne » : nouvelle clé, différente de la première",
+      "ok": true
+    },
+    {
+      "name": "même nom avec une nouvelle clé : NAME_TAKEN affiché sous le champ « nom » (conflit réel)",
+      "ok": true
+    },
+    {
+      "name": "aucune seconde campagne créée",
+      "ok": true
+    },
+    {
+      "name": "rechargement : la campagne a été créée malgré la réponse perdue",
+      "ok": true
+    },
+    {
+      "name": "rechargement : la même clé est retrouvée (sessionStorage)",
+      "ok": true
+    },
+    {
+      "name": "rechargement puis nouvel essai : succès, toujours une seule campagne",
+      "ok": true
+    },
+    {
+      "name": "API : même clé, même contenu → 201 identique et rejeu signalé",
+      "ok": true
+    },
+    {
+      "name": "API : même clé, contenu différent → 409 IDEMPOTENCY_KEY_REUSED (pas NAME_TAKEN)",
+      "ok": true,
+      "detail": "{\"success\":false,\"message\":\"This Idempotency-Key was already used with a different request\",\"code\":\"IDEMPOTENCY_KEY_REUSED\"}"
+    },
+    {
+      "name": "API : clé mal formée → 400 INVALID_IDEMPOTENCY_KEY",
+      "ok": true
+    },
+    {
+      "name": "8 envois simultanés avec la même clé : tous 201, un seul identifiant, une seule campagne",
+      "ok": true,
+      "detail": "[201,201,201,201,201,201,201,201]"
+    },
+    {
+      "name": "aucune erreur JavaScript dans la page",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "nettoyage : les brouillons de test sont supprimés",
+      "ok": true
+    }
+  ]
+}

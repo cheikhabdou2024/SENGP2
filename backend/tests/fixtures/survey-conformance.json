@@ -1,0 +1,174 @@
+{
+  "_comment": "Cas de test partagés par le moteur serveur (backend/src/survey/questionnaire/engine.ts) et le moteur de l'application de l'enquêteur (survey/src/js/engine.js). Les deux doivent donner exactement les mêmes résultats. Chaque cas part de `base` et applique answers_set / answers_unset / respondent_set / contact. `{ \"$repeat\": \"A\", \"times\": 81 }` désigne une chaîne répétée.",
+  "base": {
+    "respondent": { "first_name": "Awa", "last_name": "Diop" },
+    "answers": {
+      "q1": { "selected": ["age_25_34"] },
+      "q2": { "selected": ["senegal"] },
+      "q3": { "selected": ["france"] },
+      "q4": { "selected": ["2_3_fois_an"] },
+      "q5": { "selected": ["non"] },
+      "q9": { "selected": ["oui"] },
+      "q10": { "selected": ["5000_10000"] },
+      "q11": { "selected": ["paiement_securise"] },
+      "q12": { "selected": ["securite", "retard"] },
+      "q13": { "selected": ["peut_etre"] },
+      "q14": { "selected": ["non"] }
+    },
+    "contact": null
+  },
+  "cases": [
+    {
+      "name": "entretien valide, aucun colis transporté : Q6 à Q8 masquées",
+      "visible": ["q1", "q2", "q3", "q4", "q5", "q9", "q10", "q11", "q12", "q13", "q14"],
+      "contact_visible": false,
+      "issues": []
+    },
+    {
+      "name": "Q5 = Oui : Q6, Q7 et Q8 apparaissent et deviennent obligatoires",
+      "answers_set": { "q5": { "selected": ["oui"] } },
+      "visible": ["q1", "q2", "q3", "q4", "q5", "q6", "q7", "q8", "q9", "q10", "q11", "q12", "q13", "q14"],
+      "issues": ["answers.q6|required", "answers.q7|required", "answers.q8|required"]
+    },
+    {
+      "name": "Q5 = Oui avec Q6 à Q8 renseignées : valide, 14 questions",
+      "answers_set": {
+        "q5": { "selected": ["oui"] },
+        "q6": { "selected": ["parfois"] },
+        "q7": { "selected": ["documents", "autre"], "text": { "autre": "Médicaments sur ordonnance" } },
+        "q8": { "selected": ["famille_amis", "reseaux_sociaux"] }
+      },
+      "visible": ["q1", "q2", "q3", "q4", "q5", "q6", "q7", "q8", "q9", "q10", "q11", "q12", "q13", "q14"],
+      "issues": []
+    },
+    {
+      "name": "Q5 = Non mais Q6 renseignée : refusée (question non applicable)",
+      "answers_set": { "q6": { "selected": ["souvent"] } },
+      "issues": ["answers.q6|not_applicable"]
+    },
+    {
+      "name": "réponses Q6 à Q8 laissées après être repassé à Non : refusées",
+      "answers_set": {
+        "q6": { "selected": ["rarement"] },
+        "q7": { "selected": ["vetements"] },
+        "q8": { "selected": ["autre"] }
+      },
+      "issues": ["answers.q6|not_applicable", "answers.q7|not_applicable", "answers.q8|not_applicable"]
+    },
+    {
+      "name": "questions sensibles facultatives (Q1, Q2, Q10, Q13) laissées vides : valide",
+      "answers_unset": ["q1", "q2", "q10", "q13"],
+      "issues": []
+    },
+    {
+      "name": "questions obligatoires manquantes (Q3, Q4)",
+      "answers_unset": ["q3", "q4"],
+      "issues": ["answers.q3|required", "answers.q4|required"]
+    },
+    {
+      "name": "Q14 = Oui sans contact : valide (contact facultatif), champ de contact affiché",
+      "answers_set": { "q14": { "selected": ["oui"] } },
+      "contact_visible": true,
+      "issues": []
+    },
+    {
+      "name": "Q14 = Oui avec un contact : valide",
+      "answers_set": { "q14": { "selected": ["oui"] } },
+      "contact": "+221 77 123 45 67",
+      "contact_visible": true,
+      "issues": []
+    },
+    {
+      "name": "Q14 = Oui, contact vide : valide",
+      "answers_set": { "q14": { "selected": ["oui"] } },
+      "contact": "",
+      "issues": []
+    },
+    {
+      "name": "Q14 = Non mais un contact est envoyé : refusé",
+      "contact": "+221771234567",
+      "contact_visible": false,
+      "issues": ["contact|not_applicable"]
+    },
+    {
+      "name": "Q2 = Autre pays sans précision : la précision est obligatoire",
+      "answers_set": { "q2": { "selected": ["autre_pays"] } },
+      "issues": ["answers.q2.text.autre_pays|required"]
+    },
+    {
+      "name": "Q2 = Autre pays avec précision : valide",
+      "answers_set": { "q2": { "selected": ["autre_pays"], "text": { "autre_pays": "Italie" } } },
+      "issues": []
+    },
+    {
+      "name": "Q3 = Autre sans précision : valide (précision facultative)",
+      "answers_set": { "q3": { "selected": ["autre"] } },
+      "issues": []
+    },
+    {
+      "name": "choix unique avec deux options : refusé",
+      "answers_set": { "q3": { "selected": ["france", "canada"] } },
+      "issues": ["answers.q3|too_many"]
+    },
+    {
+      "name": "option inconnue : refusée",
+      "answers_set": { "q4": { "selected": ["tous_les_jours"] } },
+      "issues": ["answers.q4|invalid_option"]
+    },
+    {
+      "name": "choix multiple Q12 sans aucune option : obligatoire",
+      "answers_set": { "q12": { "selected": [] } },
+      "issues": ["answers.q12|required"]
+    },
+    {
+      "name": "précision libre sur une option qui n'en a pas : refusée",
+      "answers_set": {
+        "q5": { "selected": ["oui"] },
+        "q6": { "selected": ["parfois"] },
+        "q7": { "selected": ["documents"], "text": { "documents": "x" } },
+        "q8": { "selected": ["famille_amis"] }
+      },
+      "issues": ["answers.q7.text.documents|text_not_allowed"]
+    },
+    {
+      "name": "précision libre sur une option non cochée : refusée",
+      "answers_set": { "q3": { "selected": ["france"], "text": { "autre": "Mexique" } } },
+      "issues": ["answers.q3.text.autre|text_without_selection"]
+    },
+    {
+      "name": "option répétée : refusée",
+      "answers_set": { "q12": { "selected": ["securite", "securite"] } },
+      "issues": ["answers.q12|duplicate"]
+    },
+    {
+      "name": "question inconnue : refusée",
+      "answers_set": { "q99": { "selected": ["oui"] } },
+      "issues": ["answers.q99|unknown_question"]
+    },
+    {
+      "name": "prénom manquant",
+      "respondent_set": { "first_name": "" },
+      "issues": ["respondent.first_name|required"]
+    },
+    {
+      "name": "nom manquant",
+      "respondent_set": { "last_name": null },
+      "issues": ["respondent.last_name|required"]
+    },
+    {
+      "name": "prénom trop long",
+      "respondent_set": { "first_name": { "$repeat": "A", "times": 81 } },
+      "issues": ["respondent.first_name|too_long"]
+    },
+    {
+      "name": "caractère de contrôle dans le nom",
+      "respondent_set": { "last_name": "Di\u0000op" },
+      "issues": ["respondent.last_name|invalid_characters"]
+    },
+    {
+      "name": "forme de réponse invalide",
+      "answers_set": { "q3": "france" },
+      "issues": ["answers.q3|invalid_type"]
+    }
+  ]
+}

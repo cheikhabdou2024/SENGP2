@@ -1,0 +1,278 @@
+{
+  "total": 65,
+  "failed": 0,
+  "results": [
+    {
+      "name": "préparation : enquêteur de test créé (rôle imposé par le serveur)",
+      "ok": true,
+      "detail": "{\"status\":201,\"body\":{\"success\":true,\"message\":\"Resource created successfully\",\"data\":{\"id\":\"68642986-b756-47e6-aa1b-c950ffd216d7\",\"email\":\"awa.mxhr7cvb@e2e.invalide\",\"full_name\":\"Awa E2Emxhr7cvb\",\"phone\":null,\"role\":\"investigator\",\"status\":\"active\",\"supervisor_id\":null,\"zone\":\"Zone E2E\",\"must_change_password\":true,\"last_login_at\":null,\"created_at\":\"2026-12-10T16:11:14.199Z\"}}}"
+    },
+    {
+      "name": "liste : titre et bouton « Nouvel enquêteur »",
+      "ok": true
+    },
+    {
+      "name": "liste : seuls des enquêteurs (aucun administrateur ni superviseur du jeu de démonstration)",
+      "ok": true,
+      "detail": "Awa E2Emxhr2tv7 Zone E2E bis awa.mxhr2tv7@e2e.invalide Actif Awa E2Emxhr7cvb Zone E2E awa.mxhr7cvb@e2e.invalide Actif Enq Demo — enq@demo.enquete Actif Moussa Testmxhr2tv7 Zone E2E moussa.mxhr2tv7@e2e.invalide Actif"
+    },
+    {
+      "name": "liste : indicateurs = agrégats serveur sur tous les enquêteurs (actifs + suspendus + désactivés = total)",
+      "ok": true,
+      "detail": "4 / 4"
+    },
+    {
+      "name": "recherche par nom/e-mail : une seule ligne",
+      "ok": true
+    },
+    {
+      "name": "recherche insensible à la casse",
+      "ok": true
+    },
+    {
+      "name": "filtre statut « Suspendus » : l’enquêteur actif disparaît",
+      "ok": true
+    },
+    {
+      "name": "filtre zone : seules les zones réellement utilisées sont proposées",
+      "ok": true
+    },
+    {
+      "name": "fiche : champs préremplis avec les données réelles",
+      "ok": true
+    },
+    {
+      "name": "fiche : rôle affiché « Enquêteur », sans champ de rôle",
+      "ok": true
+    },
+    {
+      "name": "fiche : champ requis vide → message, rien d’envoyé",
+      "ok": true
+    },
+    {
+      "name": "fiche : modification persistante après rechargement",
+      "ok": true
+    },
+    {
+      "name": "API : zone modifiée, rôle et statut inchangés",
+      "ok": true
+    },
+    {
+      "name": "API : le rôle ne peut pas être modifié depuis le flux enquêteur (400)",
+      "ok": true
+    },
+    {
+      "name": "API : le rôle est resté « investigator » après la tentative",
+      "ok": true
+    },
+    {
+      "name": "retour à la liste",
+      "ok": true
+    },
+    {
+      "name": "création : superviseurs proposés = actifs seulement",
+      "ok": true
+    },
+    {
+      "name": "création : champs requis → messages, rien d’envoyé",
+      "ok": true
+    },
+    {
+      "name": "création : mot de passe trop court refusé",
+      "ok": true
+    },
+    {
+      "name": "création : mot de passe affichable",
+      "ok": true
+    },
+    {
+      "name": "création : un seul envoi malgré le double clic, sans rôle",
+      "ok": true,
+      "detail": "[\"{\\\"email\\\":\\\"moussa.mxhr7cvb@e2e.invalide\\\",\\\"full_name\\\":\\\"Moussa Testmxhr7cvb\\\",\\\"password\\\":\\\"Provisoire-2026\\\",\\\"zone\\\":\\\"Zone E2E\\\"}\"]"
+    },
+    {
+      "name": "création : confirmation sans faux envoi de message, mot de passe effacé",
+      "ok": true
+    },
+    {
+      "name": "création : e-mail déjà utilisé → message sous le champ",
+      "ok": true
+    },
+    {
+      "name": "fiche du nouvel enquêteur : nom, e-mail, statut actif",
+      "ok": true
+    },
+    {
+      "name": "suspension : confirmation demandée avant toute action",
+      "ok": true
+    },
+    {
+      "name": "suspension annulée : statut inchangé",
+      "ok": true
+    },
+    {
+      "name": "suspension : statut « Suspendu » et bouton « Réactiver »",
+      "ok": true
+    },
+    {
+      "name": "suspension : l’enquêteur suspendu ne peut plus se connecter (403)",
+      "ok": true,
+      "detail": "403"
+    },
+    {
+      "name": "liste : le suspendu apparaît avec le statut « Suspendu » et les indicateurs suivent",
+      "ok": true
+    },
+    {
+      "name": "liste : confirmation avant réactivation",
+      "ok": true
+    },
+    {
+      "name": "liste : réactivé, il quitte le filtre « Suspendus »",
+      "ok": true
+    },
+    {
+      "name": "réinitialisation : le lien « #mot-de-passe » ouvre le formulaire",
+      "ok": true
+    },
+    {
+      "name": "réinitialisation : mot de passe invalide refusé",
+      "ok": true
+    },
+    {
+      "name": "réinitialisation : confirmation sans faux envoi, mot de passe effacé et non affiché",
+      "ok": true
+    },
+    {
+      "name": "réinitialisation : ancien mot de passe refusé (401), nouveau accepté",
+      "ok": true
+    },
+    {
+      "name": "réinitialisation : changement de mot de passe exigé à la prochaine connexion",
+      "ok": true
+    },
+    {
+      "name": "fiche inconnue : message clair, aucune donnée",
+      "ok": true
+    },
+    {
+      "name": "fiche d’un administrateur : traitée comme introuvable (pas un enquêteur)",
+      "ok": true
+    },
+    {
+      "name": "identifiant invalide : message",
+      "ok": true
+    },
+    {
+      "name": "aucune erreur JavaScript (administrateur)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "simulé : liste vide → message et indicateurs à 0",
+      "ok": true
+    },
+    {
+      "name": "simulé : erreur serveur → bandeau, indicateurs « — », bouton Réessayer",
+      "ok": true
+    },
+    {
+      "name": "simulé : session expirée (401) → retour à la connexion",
+      "ok": true
+    },
+    {
+      "name": "[tablet820] liste : aucun défilement horizontal",
+      "ok": true
+    },
+    {
+      "name": "[tablet820] creation : aucun défilement horizontal",
+      "ok": true
+    },
+    {
+      "name": "[tablet820] profil : aucun défilement horizontal",
+      "ok": true
+    },
+    {
+      "name": "[phone390] liste : aucun défilement horizontal",
+      "ok": true
+    },
+    {
+      "name": "[phone390] creation : aucun défilement horizontal",
+      "ok": true
+    },
+    {
+      "name": "[phone390] profil : aucun défilement horizontal",
+      "ok": true
+    },
+    {
+      "name": "sans session : comptes.html renvoie à la connexion",
+      "ok": true
+    },
+    {
+      "name": "sans session : nouvel-enqueteur.html renvoie à la connexion",
+      "ok": true
+    },
+    {
+      "name": "sans session : profil-enqueteur.html renvoie à la connexion",
+      "ok": true
+    },
+    {
+      "name": "enquêteur : comptes.html refusée (redirection)",
+      "ok": true,
+      "detail": "http://localhost:54268/enqueteur.html"
+    },
+    {
+      "name": "enquêteur : nouvel-enqueteur.html refusée (redirection)",
+      "ok": true,
+      "detail": "http://localhost:54268/enqueteur.html"
+    },
+    {
+      "name": "enquêteur : profil-enqueteur.html refusée (redirection)",
+      "ok": true,
+      "detail": "http://localhost:54268/enqueteur.html"
+    },
+    {
+      "name": "enquêteur : GET /investigators = 403",
+      "ok": true
+    },
+    {
+      "name": "enquêteur : POST /investigators = 403",
+      "ok": true
+    },
+    {
+      "name": "enquêteur : PATCH et statut = 403",
+      "ok": true
+    },
+    {
+      "name": "superviseur : comptes.html refusée (redirection)",
+      "ok": true,
+      "detail": "http://localhost:54268/supervision.html"
+    },
+    {
+      "name": "superviseur : nouvel-enqueteur.html refusée (redirection)",
+      "ok": true,
+      "detail": "http://localhost:54268/supervision.html"
+    },
+    {
+      "name": "superviseur : profil-enqueteur.html refusée (redirection)",
+      "ok": true,
+      "detail": "http://localhost:54268/supervision.html"
+    },
+    {
+      "name": "superviseur : GET /investigators = 403",
+      "ok": true
+    },
+    {
+      "name": "superviseur : POST /investigators = 403",
+      "ok": true
+    },
+    {
+      "name": "superviseur : PATCH et statut = 403",
+      "ok": true
+    },
+    {
+      "name": "superviseur : sa page d’équipe fonctionne toujours",
+      "ok": true
+    }
+  ]
+}

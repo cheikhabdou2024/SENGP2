@@ -1,0 +1,199 @@
+{
+  "schema_version": 1,
+  "key": "sengp-voyageurs-gp",
+  "version": 1,
+  "campaign_name": "Enquête voyageurs et mobilisation des GP",
+  "title": "Enquête voyageurs et stratégie de mobilisation des GP",
+  "source": "Enquete_SEN_GP_Strategie_GP.pdf, section 3 « Questionnaire proposé aux voyageurs »",
+  "indicative_duration": "3 à 5 minutes",
+  "interpretation_notes": [
+    "Les 14 questions et leurs choix de réponse reprennent le PDF, dans l'ordre et sans ajout.",
+    "Choix unique ou multiple : le PDF ne le précise pas. Interprétation retenue d'après le libellé : Q7 (types de colis déjà transportés), Q8 (modes de mise en relation) et Q12 (« principales préoccupations », au pluriel) sont à choix multiples ; Q11 (« ce qui vous rassurerait le plus ») est à choix unique ; toutes les autres sont à choix unique. Le comportement se règle question par question avec le champ « type » (single ou multiple).",
+    "Questions facultatives : le PDF indique que « les questions sensibles doivent rester facultatives » sans les nommer. Interprétation retenue : Q1 (âge), Q2 (résidence), Q10 (montant attendu) et Q13 (vérification d'identité) sont facultatives (« sensitive »), ainsi que le contact de Q14. Les autres sont obligatoires lorsqu'elles sont affichées. Le comportement se règle question par question avec le champ « required ».",
+    "Précision « Autre » : demandée seulement pour Q2 (« préciser » explicite dans le PDF). Pour Q3, Q7, Q10 et Q12 (« Autre : ____ »), la précision est offerte mais non obligatoire. Q8 propose « Autre » sans zone de précision dans le PDF : aucune n'est ajoutée.",
+    "Q6, Q7 et Q8 ne sont affichées que si la réponse à Q5 est « Oui ». Le champ de contact n'est affiché que si la réponse à Q14 est « Oui » ; il reste facultatif et est enregistré séparément des réponses.",
+    "Le prénom et le nom du répondant sont deux champs d'identification distincts, saisis avant le questionnaire ; ils ne font pas partie des 14 questions et sont enregistrés séparément des réponses."
+  ],
+  "consent": {
+    "version": "consent-v1",
+    "title": "Consentement de la personne interrogée",
+    "intro": "Lisez ce texte à voix haute à la personne interrogée, puis confirmez uniquement si elle est d'accord.",
+    "text": [
+      "SEN GP réalise une enquête de 3 à 5 minutes auprès des voyageurs pour mieux comprendre leurs besoins.",
+      "Répondre est volontaire. Vous pouvez ne pas répondre à une question et arrêter l'entretien à tout moment.",
+      "Vos réponses servent uniquement à préparer le service SEN GP. Votre prénom, votre nom et votre contact éventuel sont conservés à part de vos réponses et ne sont consultables que par un nombre limité de personnes habilitées.",
+      "Nous ne relevons pas votre position précise. Vous pouvez demander la suppression de vos informations en vous adressant à SEN GP."
+    ],
+    "confirm_label": "La personne interrogée accepte de participer à l'enquête dans ces conditions",
+    "legal_review": "Texte de travail à faire valider par un juriste avant la collecte réelle."
+  },
+  "respondent_fields": [
+    { "id": "first_name", "label": "Prénom du répondant", "required": true, "max": 80, "autocomplete": "off" },
+    { "id": "last_name", "label": "Nom du répondant", "required": true, "max": 80, "autocomplete": "off" }
+  ],
+  "sections": [
+    {
+      "id": "A",
+      "title": "Profil du répondant",
+      "questions": [
+        {
+          "id": "q1", "number": 1, "type": "single", "required": false, "sensitive": true,
+          "label": "Quel âge avez-vous ?",
+          "options": [
+            { "value": "age_18_24", "label": "18–24" },
+            { "value": "age_25_34", "label": "25–34" },
+            { "value": "age_35_44", "label": "35–44" },
+            { "value": "age_45_54", "label": "45–54" },
+            { "value": "age_55_plus", "label": "55 ans et plus" }
+          ]
+        },
+        {
+          "id": "q2", "number": 2, "type": "single", "required": false, "sensitive": true,
+          "label": "Votre résidence principale :",
+          "options": [
+            { "value": "senegal", "label": "Sénégal" },
+            { "value": "autre_pays", "label": "Autre pays", "text": { "label": "Préciser", "required": true, "max": 120 } }
+          ]
+        },
+        {
+          "id": "q3", "number": 3, "type": "single", "required": true, "sensitive": false,
+          "label": "Quelle est votre destination la plus fréquente ?",
+          "options": [
+            { "value": "france", "label": "France" },
+            { "value": "canada", "label": "Canada" },
+            { "value": "etats_unis", "label": "États-Unis" },
+            { "value": "autre", "label": "Autre", "text": { "label": "Précisez", "required": false, "max": 120 } }
+          ]
+        },
+        {
+          "id": "q4", "number": 4, "type": "single", "required": true, "sensitive": false,
+          "label": "À quelle fréquence voyagez-vous à l’international ?",
+          "options": [
+            { "value": "1_fois_an_ou_moins", "label": "1 fois/an ou moins" },
+            { "value": "2_3_fois_an", "label": "2–3 fois/an" },
+            { "value": "4_fois_an_ou_plus", "label": "4 fois/an ou plus" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "B",
+      "title": "Habitudes de transport",
+      "questions": [
+        {
+          "id": "q5", "number": 5, "type": "single", "required": true, "sensitive": false,
+          "label": "Avez-vous déjà transporté un colis ou un paquet pour une autre personne ?",
+          "options": [
+            { "value": "oui", "label": "Oui" },
+            { "value": "non", "label": "Non" }
+          ]
+        },
+        {
+          "id": "q6", "number": 6, "type": "single", "required": true, "sensitive": false,
+          "label": "Si oui, à quelle fréquence ?",
+          "visible_if": { "question": "q5", "equals": "oui" },
+          "options": [
+            { "value": "rarement", "label": "Rarement" },
+            { "value": "parfois", "label": "Parfois" },
+            { "value": "souvent", "label": "Souvent" }
+          ]
+        },
+        {
+          "id": "q7", "number": 7, "type": "multiple", "required": true, "sensitive": false,
+          "label": "Quel type de colis avez-vous déjà transporté ?",
+          "visible_if": { "question": "q5", "equals": "oui" },
+          "options": [
+            { "value": "documents", "label": "Documents" },
+            { "value": "vetements", "label": "Vêtements" },
+            { "value": "produits_autorises", "label": "Produits autorisés" },
+            { "value": "autre", "label": "Autre", "text": { "label": "Précisez", "required": false, "max": 120 } }
+          ]
+        },
+        {
+          "id": "q8", "number": 8, "type": "multiple", "required": true, "sensitive": false,
+          "label": "Comment avez-vous été mis en relation avec l’expéditeur ?",
+          "visible_if": { "question": "q5", "equals": "oui" },
+          "options": [
+            { "value": "famille_amis", "label": "Famille/amis" },
+            { "value": "reseaux_sociaux", "label": "Réseaux sociaux" },
+            { "value": "groupe_communautaire", "label": "Groupe communautaire" },
+            { "value": "autre", "label": "Autre" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "C",
+      "title": "Intérêt pour SEN GP",
+      "questions": [
+        {
+          "id": "q9", "number": 9, "type": "single", "required": true, "sensitive": false,
+          "label": "Seriez-vous intéressé(e) par un service qui vous permet de transporter un colis déclaré et vérifié, avec une rémunération annoncée à l’avance ?",
+          "options": [
+            { "value": "oui", "label": "Oui" },
+            { "value": "peut_etre", "label": "Peut-être" },
+            { "value": "non", "label": "Non" }
+          ]
+        },
+        {
+          "id": "q10", "number": 10, "type": "single", "required": false, "sensitive": true,
+          "label": "Quel montant vous semblerait intéressant pour un petit colis, selon le poids et la destination ?",
+          "options": [
+            { "value": "a_definir_selon_colis", "label": "À définir selon le colis" },
+            { "value": "5000_10000", "label": "5 000–10 000 FCFA" },
+            { "value": "10000_20000", "label": "10 000–20 000 FCFA" },
+            { "value": "autre", "label": "Autre", "text": { "label": "Précisez", "required": false, "max": 120 } }
+          ]
+        },
+        {
+          "id": "q11", "number": 11, "type": "single", "required": true, "sensitive": false,
+          "label": "Qu’est-ce qui vous rassurerait le plus ?",
+          "options": [
+            { "value": "identite_verifiee", "label": "Identité vérifiée" },
+            { "value": "contenu_declare_controle", "label": "Contenu déclaré et contrôlé" },
+            { "value": "paiement_securise", "label": "Paiement sécurisé" },
+            { "value": "suivi_colis", "label": "Suivi du colis" },
+            { "value": "assistance_probleme", "label": "Assistance en cas de problème" }
+          ]
+        },
+        {
+          "id": "q12", "number": 12, "type": "multiple", "required": true, "sensitive": false,
+          "label": "Quelles seraient vos principales préoccupations ?",
+          "options": [
+            { "value": "securite", "label": "Sécurité" },
+            { "value": "douanes_reglementation", "label": "Douanes/réglementation" },
+            { "value": "responsabilite_perte", "label": "Responsabilité en cas de perte" },
+            { "value": "retard", "label": "Retard" },
+            { "value": "paiement", "label": "Paiement" },
+            { "value": "autre", "label": "Autre", "text": { "label": "Précisez", "required": false, "max": 120 } }
+          ]
+        },
+        {
+          "id": "q13", "number": 13, "type": "single", "required": false, "sensitive": true,
+          "label": "Accepteriez-vous de créer un profil GP et de vérifier votre identité ?",
+          "options": [
+            { "value": "oui", "label": "Oui" },
+            { "value": "peut_etre", "label": "Peut-être" },
+            { "value": "non", "label": "Non" }
+          ]
+        },
+        {
+          "id": "q14", "number": 14, "type": "single", "required": true, "sensitive": false,
+          "label": "Souhaitez-vous être contacté(e) pour tester le service ?",
+          "options": [
+            { "value": "oui", "label": "Oui" },
+            { "value": "non", "label": "Non" }
+          ],
+          "contact_field": {
+            "id": "contact",
+            "label": "Contact (facultatif)",
+            "hint": "Numéro de téléphone, WhatsApp ou e-mail. Enregistré à part des réponses.",
+            "visible_if": { "question": "q14", "equals": "oui" },
+            "required": false,
+            "max": 120
+          }
+        }
+      ]
+    }
+  ]
+}

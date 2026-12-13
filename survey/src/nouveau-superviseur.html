@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="fr" data-roles="survey_admin">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0b1730">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Nouveau superviseur · SEN GP Enquête</title>
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="stylesheet" href="css/admin.css">
+</head>
+<body class="admin-app">
+  <a class="skip" href="#contenu">Aller au contenu</a>
+  <div class="app">
+    <aside id="sidebar" class="side" aria-label="Navigation principale">
+      <div class="side-brand">
+        <div class="logo-plate"><img src="img/logo-officiel-sengp.webp" alt="SENGP : vos colis, notre engagement" width="1000" height="667"></div>
+        <span class="wm-tag">Survey</span>
+        <p class="side-sub">SEN GP Enquête</p>
+      </div>
+      <nav>
+        <ul class="nav">
+          <li><a class="nav-item" href="admin.html"><svg class="ic" aria-hidden="true"><use href="img/icons.svg#i-home"/></svg><span>Tableau de bord</span></a></li>
+          <li><span class="nav-item is-soon" aria-disabled="true"><svg class="ic" aria-hidden="true"><use href="img/icons.svg#i-doc"/></svg><span>Enquêtes</span><small>Bientôt</small></span></li>
+          <li><a class="nav-item" href="campagnes.html"><svg class="ic" aria-hidden="true"><use href="img/icons.svg#i-megaphone"/></svg><span>Campagnes</span></a></li>
+          <li><a class="nav-item" href="comptes.html"><svg class="ic" aria-hidden="true"><use href="img/icons.svg#i-users"/></svg><span>Enquêteurs</span></a></li>
+          <li><a class="nav-item is-active" href="superviseurs.html" aria-current="page"><svg class="ic" aria-hidden="true"><use href="img/icons.svg#i-users"/></svg><span>Superviseurs</span></a></li>
+          <li><span class="nav-item is-soon" aria-disabled="true"><svg class="ic" aria-hidden="true"><use href="img/icons.svg#i-clipboard"/></svg><span>Questionnaires</span><small>Bientôt</small></span></li>
+          <li><span class="nav-item is-soon" aria-disabled="true"><svg class="ic" aria-hidden="true"><use href="img/icons.svg#i-chart"/></svg><span>Statistiques</span><small>Bientôt</small></span></li>
+          <li><span class="nav-item is-soon" aria-disabled="true"><svg class="ic" aria-hidden="true"><use href="img/icons.svg#i-download"/></svg><span>Exports</span><small>Bientôt</small></span></li>
+          <li><span class="nav-item is-soon" aria-disabled="true"><svg class="ic" aria-hidden="true"><use href="img/icons.svg#i-gear"/></svg><span>Paramètres</span><small>Bientôt</small></span></li>
+        </ul>
+      </nav>
+      <div class="side-foot">
+        <img src="img/sidebar-illustration.svg" alt="" width="190" height="130">
+        <p>Étude Voyageurs &amp; Mobilisation des GP</p>
+      </div>
+    </aside>
+    <div id="scrim" class="scrim" hidden></div>
+
+    <div class="main">
+      <header class="head">
+        <button id="menu-toggle" class="icon-btn menu-toggle" type="button" aria-controls="sidebar" aria-expanded="false" aria-label="Ouvrir le menu"><svg class="ic" aria-hidden="true"><use href="img/icons.svg#i-menu"/></svg></button>
+        <div class="head-title" aria-hidden="true"></div>
+        <div class="head-tools">
+          <button class="icon-btn bell" type="button" disabled title="Les notifications ne sont pas encore disponibles" aria-label="Notifications : aucune pour l'instant"><svg class="ic" aria-hidden="true"><use href="img/icons.svg#i-bell"/></svg></button>
+          <div class="user">
+            <button id="user-btn" class="user-btn" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="user-menu">
+              <span id="avatar" class="avatar" aria-hidden="true"></span>
+              <span class="user-id"><b id="user-name"></b><small id="user-role"></small></span>
+              <svg class="ic chev" aria-hidden="true"><use href="img/icons.svg#i-chevron"/></svg>
+            </button>
+            <ul id="user-menu" class="user-menu" hidden>
+              <li><a href="changer-mot-de-passe.html">Changer mon mot de passe</a></li>
+              <li><button id="logout" type="button">Se déconnecter</button></li>
+            </ul>
+          </div>
+        </div>
+      </header>
+
+      <main id="contenu" class="content">
+        <nav class="crumbs" aria-label="Fil d’Ariane">
+          <a href="admin.html" aria-label="Tableau de bord"><svg class="ic" aria-hidden="true"><use href="img/icons.svg#i-home"/></svg></a>
+          <svg class="ic sep" aria-hidden="true"><use href="img/icons.svg#i-chevron"/></svg>
+          <a href="superviseurs.html">Superviseurs</a>
+          <svg class="ic sep" aria-hidden="true"><use href="img/icons.svg#i-chevron"/></svg>
+          <span aria-current="page">Nouveau superviseur</span>
+        </nav>
+        <div class="page-head">
+          <div>
+            <h1>Nouveau superviseur</h1>
+            <p>Créez un compte pour un responsable d’équipe de collecte.</p>
+          </div>
+        </div>
+
+        <form id="form" class="form-card" novalidate aria-describedby="form-help">
+          <div id="form-error" class="banner form-banner" role="alert" hidden>
+            <span id="form-error-text"></span>
+          </div>
+
+          <section class="fsec" aria-labelledby="t-compte">
+            <span class="fico fico-blue"><svg class="ic" aria-hidden="true"><use href="img/icons.svg#i-user"/></svg></span>
+            <div class="fbody">
+              <h2 id="t-compte">Informations du compte</h2>
+              <div class="fgroup wide">
+                <label class="flabel" for="f-name">Nom complet <span class="req" aria-hidden="true">*</span><span class="sr"> (obligatoire)</span></label>
+                <input id="f-name" class="finput" type="text" placeholder="Saisir le nom complet" maxlength="160" autocomplete="off" required aria-describedby="err-name">
+                <p id="err-name" class="ferr" hidden></p>
+              </div>
+              <div class="fgroup wide">
+                <label class="flabel" for="f-email">Adresse e-mail professionnelle <span class="req" aria-hidden="true">*</span><span class="sr"> (obligatoire)</span></label>
+                <input id="f-email" class="finput" type="email" placeholder="Saisir l’adresse e-mail" maxlength="255" autocomplete="off" required aria-describedby="err-email">
+                <p id="err-email" class="ferr" hidden></p>
+              </div>
+              <div class="fgroup wide">
+                <label class="flabel" for="f-zone">Zone d’intervention</label>
+                <input id="f-zone" class="finput" type="text" list="zones" placeholder="Choisir ou saisir une zone" maxlength="120" autocomplete="off" aria-describedby="zone-help err-zone">
+                <datalist id="zones"></datalist>
+                <p id="zone-help" class="fnote">Facultatif. Les zones déjà utilisées sont proposées ; vous pouvez en saisir une nouvelle.</p>
+                <p id="err-zone" class="ferr" hidden></p>
+              </div>
+            </div>
+          </section>
+
+          <section class="fsec" aria-labelledby="t-access">
+            <span class="fico fico-green"><svg class="ic" aria-hidden="true"><use href="img/icons.svg#i-lock"/></svg></span>
+            <div class="fbody">
+              <h2 id="t-access">Accès au compte</h2>
+              <div class="fgroup wide">
+                <label class="flabel" for="f-password">Mot de passe provisoire <span class="req" aria-hidden="true">*</span><span class="sr"> (obligatoire)</span></label>
+                <div class="finput-wrap pw-wrap"><svg class="ic" aria-hidden="true"><use href="img/icons.svg#i-lock"/></svg><input id="f-password" class="finput has-ic" type="password" autocomplete="new-password" maxlength="200" placeholder="Saisir un mot de passe provisoire" aria-describedby="pw-help err-password"><button id="f-password-toggle" class="pw-toggle" type="button" aria-controls="f-password" aria-pressed="false" aria-label="Afficher le mot de passe"><svg class="ic" aria-hidden="true"><use href="img/icons.svg#i-eye"/></svg></button></div>
+                <p id="pw-help" class="fnote">10 caractères au moins (72 octets au plus). Le superviseur devra le modifier à sa première connexion.</p>
+                <p id="err-password" class="ferr" hidden></p>
+              </div>
+              <div class="ibox ibox-flat"><svg class="ic" aria-hidden="true"><use href="img/icons.svg#i-info"/></svg><p><b>Le compte sera créé avec le rôle Superviseur.</b><br>Il pourra consulter uniquement son équipe et les entretiens associés, selon les autorisations du système.</p></div>
+            </div>
+          </section>
+
+          <div class="form-foot">
+            <p id="form-help" class="foot-info"><svg class="ic" aria-hidden="true"><use href="img/icons.svg#i-info"/></svg><em>Aucun message n’est envoyé automatiquement : communiquez le mot de passe provisoire au superviseur par un canal sûr.</em></p>
+            <div class="foot-btns">
+              <a id="cancel" class="btn-cancel" href="superviseurs.html"><svg class="ic" aria-hidden="true"><use href="img/icons.svg#i-close"/></svg><span>Annuler</span></a>
+              <button id="save" class="btn-orange" type="submit"><svg class="ic" aria-hidden="true"><use href="img/icons.svg#i-user-plus"/></svg><span id="save-label">Créer le superviseur</span></button>
+            </div>
+          </div>
+        </form>
+
+        <section id="done" class="form-card done-card" role="status" aria-live="polite" hidden tabindex="-1">
+          <span class="fico fico-green"><svg class="ic" aria-hidden="true"><use href="img/icons.svg#i-check"/></svg></span>
+          <div class="fbody">
+            <h2>Superviseur créé</h2>
+            <p id="done-text"></p>
+            <p class="fnote">Aucun e-mail ni SMS n’a été envoyé. Communiquez le mot de passe provisoire au superviseur par un canal sûr : il devra le modifier à sa première connexion.</p>
+            <div class="done-btns">
+              <a id="open-profile" class="btn-orange" href="superviseurs.html"><span>Ouvrir la fiche</span></a>
+              <a id="back-list" class="btn-cancel" href="superviseurs.html"><span>Retour à la liste</span></a>
+              <button id="another" class="btn-cancel" type="button">Créer un autre superviseur</button>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+  <script src="js/config.js"></script>
+  <script src="js/session.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/guard.js"></script>
+  <script src="js/dashboard.js"></script>
+  <script src="js/investigators.js"></script>
+  <script src="js/supervisors.js"></script>
+  <script src="js/shell.js"></script>
+  <script src="js/nouveau-superviseur.js"></script>
+</body>
+</html>
