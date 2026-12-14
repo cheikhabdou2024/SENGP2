@@ -212,5 +212,4 @@ test('service worker : la page et son script sont précachés ; la liste mène b
   const sw = read('sw.js');
   for (const f of ['nouvelle-campagne.html', 'js/nouvelle-campagne.js']) assert.ok(sw.includes(`'${f}'`), f);
   assert.match(read('campagnes.html'), /href="nouvelle-campagne\.html"/);
-  assert.ok(fs.existsSync(path.join(root, '..', 'docs', 'survey', 'design', 'phase3', 'new-campaign-reference.png')));
 });

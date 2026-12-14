@@ -418,7 +418,16 @@ describe('suppression', () => {
     const c = (await pool.query(`INSERT INTO survey.campaigns (name, status) VALUES ('Protégée par la base', 'draft') RETURNING id`)).rows[0].id;
     await insertResponse(c, inv.id);
     // Même avec le rôle restreint de l'application, en SQL direct.
-    await expect(getSurveyPool().query(`DELETE FROM survey.campaigns WHERE id = $1`, [c])).rejects.toMatchObject({ code: '23001' });
+    // Le SQLSTATE d'un refus ON DELETE RESTRICT dépend de la version de PostgreSQL : 23503 (foreign_key_violation) jusqu'à la 17
+    // (CI : postgres:16), 23001 (restrict_violation) à partir de la 18. Les deux sont légitimes ; on exige donc l'un des deux,
+    // sur la contrainte attendue, et surtout la conservation de l'entretien (ci-dessous) et le type RESTRICT de la contrainte.
+    const refused = await getSurveyPool().query(`DELETE FROM survey.campaigns WHERE id = $1`, [c]).then(() => null, (e) => e);
+    expect(refused).not.toBeNull();
+    expect(['23503', '23001']).toContain(refused.code);
+    expect(refused.constraint).toBe('responses_campaign_id_fkey');
+    const fk = (await pool.query(`SELECT confdeltype FROM pg_constraint WHERE conname = 'responses_campaign_id_fkey'`)).rows[0].confdeltype;
+    expect(fk).toBe('r'); // RESTRICT : ni suppression en cascade ('c'), ni détachement ('n')
+    expect((await pool.query(`SELECT id FROM survey.campaigns WHERE id = $1`, [c])).rowCount).toBe(1);
     expect((await pool.query(`SELECT campaign_id FROM survey.responses WHERE campaign_id = $1`, [c])).rowCount).toBe(1);
   });
 });
