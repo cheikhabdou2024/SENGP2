@@ -1,0 +1,19 @@
+# CodeBuild « sengp-survey-build » : construit les deux images (finale B et diagnostic A) depuis la MÊME archive, sans déploiement automatique.
+# Variables d'environnement du projet : ECR_REPO (URI du dépôt sengp-survey), IMAGE_TAG (ex. SHA court du commit, jamais « latest » seul).
+# NON créé : porte G1b. Archive attendue : survey-src.zip (contenu du dossier backend/), accompagnée de son manifeste SHA-256.
+version: 0.2
+phases:
+  pre_build:
+    commands:
+      - echo "Archive SHA-256 :" && sha256sum survey-src.zip 2>/dev/null || true
+      - aws ecr get-login-password --region us-east-1 | docker login --username AWS --password-stdin "${ECR_REPO%%/*}"
+  build:
+    commands:
+      - docker build -f Dockerfile.survey -t "$ECR_REPO:$IMAGE_TAG" .
+      - docker build -f Dockerfile.survey --build-arg INCLUDE_DIAGNOSTIC=1 -t "$ECR_REPO:$IMAGE_TAG-diag" .
+  post_build:
+    commands:
+      # L'image finale ne contient aucune trace du diagnostic (le build échoue sinon) ; on le revérifie avant tout envoi.
+      - docker run --rm --entrypoint sh "$ECR_REPO:$IMAGE_TAG" -c 'test ! -e dist/survey/diagnostic.js'
+      - docker push "$ECR_REPO:$IMAGE_TAG"
+      - docker push "$ECR_REPO:$IMAGE_TAG-diag"

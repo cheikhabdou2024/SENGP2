@@ -1,0 +1,15 @@
+{
+  "_comment": "Politique du rôle d'instance sengp-survey-apprunner-instance (approbation : tasks.apprunner.amazonaws.com). Lecture de DEUX secrets, rien d'autre. NON CRÉÉE : création = porte G2. Remplacer <ACCOUNT_ID> au moment de l'exécution. Ne modifie ni n'étend la politique secrets-apprunner de SEN GP.",
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "ReadSurveySecretsOnly",
+      "Effect": "Allow",
+      "Action": ["secretsmanager:GetSecretValue"],
+      "Resource": [
+        "arn:aws:secretsmanager:us-east-1:<ACCOUNT_ID>:secret:sengp/survey/prod/SURVEY_DATABASE_URL-*",
+        "arn:aws:secretsmanager:us-east-1:<ACCOUNT_ID>:secret:sengp/survey/prod/SURVEY_JWT_SECRET-*"
+      ]
+    }
+  ]
+}

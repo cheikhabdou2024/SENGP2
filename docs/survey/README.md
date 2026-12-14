@@ -1,0 +1,8 @@
+# SEN GP Survey — documentation (V4)
+
+- [`architecture-service-survey.md`](architecture-service-survey.md) — architecture du service isolé, flux réseau, rôles et privilèges SQL, limiteur, `trust proxy`, routes, URL de l'API et CSP.
+- [`data-erasure-procedure.md`](data-erasure-procedure.md) — suppression des données des répondants (prérequis de toute collecte réelle).
+- [`launch/runbook-lancement.md`](launch/runbook-lancement.md) — portes G0 à G9 (non exécutées) et retour arrière.
+- [`infra/`](infra/) — politiques IAM, groupes de sécurité, WAF, CloudWatch et buildspec **préparés, non créés**.
+
+Le questionnaire V1 (`backend/src/survey/questionnaire/v1.json`) ne peut être publié qu'après validation juridique du consentement et mise en service de la procédure d'effacement.

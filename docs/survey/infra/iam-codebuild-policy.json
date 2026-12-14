@@ -1,0 +1,20 @@
+{
+  "_comment": "Politique du rôle sengp-survey-codebuild (approbation : codebuild.amazonaws.com). Lecture de l'archive de build, envoi vers le SEUL dépôt sengp-survey, journaux de CE projet. NON CRÉÉE : porte G1b. Remplacer <ACCOUNT_ID> et <BUILD_BUCKET>.",
+  "Version": "2012-10-17",
+  "Statement": [
+    { "Sid": "ReadSourceArchive", "Effect": "Allow", "Action": ["s3:GetObject", "s3:GetObjectVersion"], "Resource": "arn:aws:s3:::<BUILD_BUCKET>/survey/*" },
+    { "Sid": "EcrToken", "Effect": "Allow", "Action": ["ecr:GetAuthorizationToken"], "Resource": "*" },
+    {
+      "Sid": "PushSurveyRepositoryOnly",
+      "Effect": "Allow",
+      "Action": ["ecr:BatchCheckLayerAvailability", "ecr:InitiateLayerUpload", "ecr:UploadLayerPart", "ecr:CompleteLayerUpload", "ecr:PutImage", "ecr:BatchGetImage", "ecr:GetDownloadUrlForLayer"],
+      "Resource": "arn:aws:ecr:us-east-1:<ACCOUNT_ID>:repository/sengp-survey"
+    },
+    {
+      "Sid": "BuildLogs",
+      "Effect": "Allow",
+      "Action": ["logs:CreateLogGroup", "logs:CreateLogStream", "logs:PutLogEvents"],
+      "Resource": ["arn:aws:logs:us-east-1:<ACCOUNT_ID>:log-group:/aws/codebuild/sengp-survey-build", "arn:aws:logs:us-east-1:<ACCOUNT_ID>:log-group:/aws/codebuild/sengp-survey-build:*"]
+    }
+  ]
+}

@@ -12,7 +12,8 @@ const EMAIL = 'cible@survey.test';
 let poolA: Pool;
 let poolB: Pool;
 
-const pool = (max = 6) => new Pool({ connectionString: appUrl(), max }); // survey_app est limité à 15 connexions
+// survey_app est limité à 15 connexions. Le test « base inaccessible » coupe volontairement ces connexions : les erreurs d'inactivité sont attendues.
+const pool = (max = 6) => new Pool({ connectionString: appUrl(), max }).on('error', () => undefined);
 
 beforeAll(async () => {
   await resetSurveyDatabase();
