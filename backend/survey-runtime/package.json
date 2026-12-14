@@ -1,0 +1,18 @@
+{
+  "name": "sengp-survey-runtime",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Dépendances d'exécution du service SEN GP Survey UNIQUEMENT (versions identiques à backend/package-lock.json, vérifié par test).",
+  "license": "UNLICENSED",
+  "dependencies": {
+    "express": "4.22.3",
+    "helmet": "7.2.0",
+    "cors": "2.8.6",
+    "compression": "1.8.2",
+    "express-validator": "7.3.2",
+    "jsonwebtoken": "9.0.3",
+    "bcryptjs": "2.4.3",
+    "pg": "8.23.1",
+    "dotenv": "16.6.1"
+  }
+}
