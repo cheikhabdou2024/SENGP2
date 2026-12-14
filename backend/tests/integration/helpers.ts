@@ -16,6 +16,11 @@ export async function setupDatabase(): Promise<void> {
 
 /** Vide les données de test. */
 export async function resetData(): Promise<void> {
+  // Deuxième barrière avant toute suppression : la base réellement connectée doit être une base `_test`.
+  const db = await pool.query('SELECT current_database() AS name');
+  if (!/_test$/.test(db.rows[0].name)) {
+    throw new Error(`Refus de vider la base "${db.rows[0].name}" : le nom doit se terminer par "_test".`);
+  }
   await pool.query('TRUNCATE users RESTART IDENTITY CASCADE');
 }
 

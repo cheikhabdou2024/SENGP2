@@ -1,21 +1,12 @@
 /**
  * Exécuté avant tout import de l'application. Redirige l'appli vers la base de test
- * et refuse de démarrer si la cible n'est pas explicitement une base `_test`.
+ * et refuse de démarrer si la cible n'est pas une base locale dont le nom finit par `_test`.
  */
-const url = process.env.TEST_DATABASE_URL;
+import { assertSafeTestDatabaseUrl } from './testDatabaseGuard';
 
-if (!url) {
-  throw new Error(
-    'TEST_DATABASE_URL est requis pour les tests d\'intégration (ex. postgres://user:pw@localhost:5432/sengp_test).'
-  );
-}
-
-const dbName = new URL(url).pathname.replace(/^\//, '');
-if (!/_test$/.test(dbName)) {
-  throw new Error(
-    `Refus d'exécuter les tests d'intégration sur la base "${dbName}" : le nom doit se terminer par "_test".`
-  );
-}
+// Refuse toute base distante, tout protocole non PostgreSQL et tout nom ne finissant pas par `_test`.
+assertSafeTestDatabaseUrl(process.env.TEST_DATABASE_URL);
+const url = process.env.TEST_DATABASE_URL as string;
 
 process.env.NODE_ENV = 'test';
 process.env.DATABASE_URL = url;
