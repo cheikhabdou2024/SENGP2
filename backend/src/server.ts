@@ -2,7 +2,8 @@ import app from './app';
 import { testConnection } from './config/database';
 import { connectRedis } from './config/redis';
 import { initDatabase } from './config/initDatabase';
-import logger from './utils/logger';
+import logger, { flushLogger } from './utils/logger';
+import { safeError } from './utils/logSanitizer';
 import dotenv from 'dotenv';
 import fs from 'fs';
 
@@ -50,21 +51,28 @@ async function startServer() {
       logger.info(`📡 API Base URL: http://0.0.0.0:${PORT}/api/${process.env.API_VERSION || 'v1'}`);
     });
   } catch (error) {
-    logger.error('❌ Failed to start server:', error);
-    process.exit(1);
+    await fatal('server_start_failed', error);
   }
 }
 
-// Handle unhandled promise rejections
-process.on('unhandledRejection', (reason, promise) => {
-  logger.error('Unhandled Rejection at:', promise, 'reason:', reason);
+// Erreur fatale : journaliser (sans donnée sensible), vider les transports, puis quitter.
+let fatalInProgress = false;
+async function fatal(event: string, err: unknown): Promise<void> {
+  if (fatalInProgress) return;
+  fatalInProgress = true;
+  logger.error(event, { action: event, ...safeError(err) });
+  await flushLogger();
   process.exit(1);
+}
+
+// Handle unhandled promise rejections
+process.on('unhandledRejection', (reason) => {
+  void fatal('unhandled_rejection', reason);
 });
 
 // Handle uncaught exceptions
 process.on('uncaughtException', (error) => {
-  logger.error('Uncaught Exception:', error);
-  process.exit(1);
+  void fatal('uncaught_exception', error);
 });
 
 // Graceful shutdown

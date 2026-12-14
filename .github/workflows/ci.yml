@@ -102,6 +102,24 @@ jobs:
           test "$ok" = 1
       - name: The container runs as an unprivileged user
         run: test "$(docker exec api id -u)" != 0
+      - name: Logs go to stdout/stderr as JSON and contain no personal data
+        run: |
+          # une tentative de connexion avec une adresse e-mail reconnaissable
+          curl -s -o /dev/null -X POST http://localhost:5000/api/v1/auth/login \
+            -H 'Content-Type: application/json' \
+            -d '{"email":"ci.logcheck@example.com","password":"Mauvais!Secret1"}'
+          sleep 2
+          docker logs api > container.log 2>&1
+          echo "--- extrait des journaux du conteneur"; tail -n 12 container.log
+          # chaque ligne JSON doit être valide (les lignes non JSON éventuelles sont comptées à part)
+          grep '^{' container.log | while read -r line; do echo "$line" | jq -e . > /dev/null || { echo "ligne JSON invalide: $line"; exit 1; }; done
+          test "$(grep -c '^{' container.log)" -ge 5
+          grep -q '"service":"sengp-api"' container.log
+          grep -q '"route":"/api/v1/auth/login"' container.log
+          # aucune donnée personnelle ni secret
+          if grep -E 'ci\.logcheck|example\.com|Mauvais!Secret1' container.log; then
+            echo 'Donnée personnelle ou secret trouvé dans les journaux'; exit 1
+          fi
       - name: Stop the container
         if: always()
         run: docker rm -f api || true

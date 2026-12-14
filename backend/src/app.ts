@@ -2,12 +2,12 @@ import express, { Application } from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
 import compression from 'compression';
-import morgan from 'morgan';
 import dotenv from 'dotenv';
 import path from 'path';
 import { ErrorMiddleware } from './middlewares/error.middleware';
 import { RateLimitMiddleware } from './middlewares/rateLimit.middleware';
-import logger from './utils/logger';
+import { requestContext } from './middlewares/requestContext.middleware';
+import { accessLog } from './middlewares/accessLog.middleware';
 import { resolveAllowedOrigins, isOriginAllowed } from './config/cors';
 
 // Import routes
@@ -25,6 +25,9 @@ const app: Application = express();
 
 // Security Middleware
 app.use(helmet());
+
+// Identifiant de corrélation de chaque requête (X-Request-Id), repris dans tous les journaux
+app.use(requestContext);
 
 // Parse CORS origins (support multiple origins separated by comma)
 const allowedOrigins = resolveAllowedOrigins(process.env.FRONTEND_URL, process.env.NODE_ENV);
@@ -49,11 +52,7 @@ app.use(compression());
 
 // Logging Middleware
 if (process.env.NODE_ENV !== 'test') {
-  app.use(morgan('combined', {
-    stream: {
-      write: (message: string) => logger.info(message.trim()),
-    },
-  }));
+  app.use(accessLog());
 }
 
 // Rate Limiting

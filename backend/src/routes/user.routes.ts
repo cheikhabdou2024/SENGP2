@@ -1,6 +1,8 @@
 import { Router } from 'express';
 import { AuthMiddleware } from '../middlewares/auth.middleware';
 import pool from '../config/database';
+import logger from '../utils/logger';
+import { safeError } from '../utils/logSanitizer';
 
 const router = Router();
 
@@ -26,7 +28,7 @@ router.get('/me', async (req: any, res) => {
 
     res.json({ success: true, data: result.rows[0] });
   } catch (error: any) {
-    console.error('Error fetching user profile:', error);
+    logger.error('user_profile_fetch_failed', { action: 'user_profile', status: 'failure', ...safeError(error) });
     res.status(500).json({ success: false, error: 'Failed to fetch profile' });
   }
 });
@@ -97,7 +99,7 @@ router.get('/me/stats', async (req: any, res) => {
       });
     }
   } catch (error: any) {
-    console.error('Error fetching user stats:', error);
+    logger.error('user_stats_fetch_failed', { action: 'user_stats', status: 'failure', ...safeError(error) });
     res.status(500).json({ success: false, error: 'Failed to fetch stats' });
   }
 });

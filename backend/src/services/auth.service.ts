@@ -90,7 +90,7 @@ export class AuthService {
       // Generate JWT token
       const token = this.generateToken(user);
 
-      logger.info(`New user registered: ${user.email} (${user.user_type})`);
+      logger.info('auth_event', { action: 'register', status: 'success', userId: user.id, userType: user.user_type });
 
       return { user, token };
     } catch (error) {
@@ -144,7 +144,7 @@ export class AuthService {
     // Generate JWT token
     const token = this.generateToken(user);
 
-    logger.info(`User logged in: ${user.email}`);
+    logger.info('auth_event', { action: 'login', status: 'success', userId: user.id });
 
     return { user, token };
   }
@@ -251,7 +251,7 @@ export class AuthService {
     // TODO: Store reset token in Redis with expiration
     // TODO: Send reset email
 
-    logger.info(`Password reset requested for: ${email}`);
+    logger.info('auth_event', { action: 'password_reset_request', status: 'accepted', userId: user.id });
 
     return resetToken; // In production, don't return this
   }
