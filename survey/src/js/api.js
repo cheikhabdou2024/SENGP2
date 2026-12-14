@@ -1,0 +1,83 @@
+/* SEN GP Survey : appels à l'API Enquête. Les réponses ne sont jamais injectées en HTML. */
+(function () {
+  'use strict';
+
+  async function request(method, path, body, withAuth, extraHeaders) {
+    var headers = { Accept: 'application/json' };
+    if (extraHeaders) Object.keys(extraHeaders).forEach(function (k) { headers[k] = extraHeaders[k]; });
+    if (body !== undefined) headers['Content-Type'] = 'application/json';
+    if (withAuth !== false) {
+      var s = window.SurveySession.load();
+      if (s) headers.Authorization = 'Bearer ' + s.token;
+    }
+    var res;
+    try {
+      res = await fetch(window.SURVEY_API_BASE + path, {
+        method: method,
+        headers: headers,
+        body: body === undefined ? undefined : JSON.stringify(body),
+      });
+    } catch (e) {
+      return { ok: false, status: 0, message: 'Réseau indisponible. Vérifiez votre connexion.' };
+    }
+    var json = null;
+    try { json = await res.json(); } catch (e) { /* corps vide */ }
+    if (res.status === 401 && withAuth !== false) {
+      // Jeton expiré, révoqué ou compte suspendu : retour à la connexion.
+      window.SurveySession.clear();
+      if (!/connexion\.html$/.test(location.pathname)) location.replace('connexion.html?expired=1');
+    }
+    return {
+      ok: res.ok,
+      status: res.status,
+      data: json && json.data,
+      message: json && json.message,
+      meta: json && json.meta,
+      code: json && json.code,
+      errors: json && json.errors,
+    };
+  }
+
+  window.SurveyApi = {
+    login: function (email, password) { return request('POST', '/auth/login', { email: email, password: password }, false); },
+    me: function () { return request('GET', '/auth/me'); },
+    changePassword: function (current, next) {
+      return request('POST', '/auth/change-password', { current_password: current, new_password: next });
+    },
+    accounts: function () { return request('GET', '/accounts'); },
+    activeQuestionnaire: function () { return request('GET', '/questionnaires/active'); },
+    submitInterview: function (payload) { return request('POST', '/responses', payload); },
+    campaigns: function (params) {
+      var qs = Object.keys(params || {}).filter(function (k) { return params[k] !== undefined && params[k] !== ''; })
+        .map(function (k) { return encodeURIComponent(k) + '=' + encodeURIComponent(params[k]); }).join('&');
+      return request('GET', '/campaigns' + (qs ? '?' + qs : ''));
+    },
+    publishedQuestionnaires: function () { return request('GET', '/questionnaires/published'); },
+    // `key` : clé d'idempotence (UUID v4) de CETTE intention de création : la même clé est renvoyée à chaque nouvel essai.
+    createCampaign: function (payload, key) {
+      return request('POST', '/campaigns', payload, true, key ? { 'Idempotency-Key': key } : undefined);
+    },
+    campaign: function (id) { return request('GET', '/campaigns/' + encodeURIComponent(id)); },
+    updateCampaignTarget: function (id, value) { return request('PATCH', '/campaigns/' + encodeURIComponent(id) + '/target', { target_interviews: value }); },
+    investigators: function (params) {
+      var qs = Object.keys(params || {}).filter(function (k) { return params[k] !== undefined && params[k] !== ''; })
+        .map(function (k) { return encodeURIComponent(k) + '=' + encodeURIComponent(params[k]); }).join('&');
+      return request('GET', '/investigators' + (qs ? '?' + qs : ''));
+    },
+    investigator: function (id) { return request('GET', '/investigators/' + encodeURIComponent(id)); },
+    createInvestigator: function (payload) { return request('POST', '/investigators', payload); },
+    updateInvestigator: function (id, payload) { return request('PATCH', '/investigators/' + encodeURIComponent(id), payload); },
+    setInvestigatorStatus: function (id, status) { return request('POST', '/investigators/' + encodeURIComponent(id) + '/status', { status: status }); },
+    resetPassword: function (id, password) { return request('POST', '/accounts/' + encodeURIComponent(id) + '/reset-password', { password: password }); },
+    supervisors: function (params) {
+      var qs = Object.keys(params || {}).filter(function (k) { return params[k] !== undefined && params[k] !== ''; })
+        .map(function (k) { return encodeURIComponent(k) + '=' + encodeURIComponent(params[k]); }).join('&');
+      return request('GET', '/supervisors' + (qs ? '?' + qs : ''));
+    },
+    supervisor: function (id) { return request('GET', '/supervisors/' + encodeURIComponent(id)); },
+    createSupervisor: function (payload) { return request('POST', '/supervisors', payload); },
+    updateSupervisor: function (id, payload) { return request('PATCH', '/supervisors/' + encodeURIComponent(id), payload); },
+    setSupervisorStatus: function (id, status) { return request('POST', '/supervisors/' + encodeURIComponent(id) + '/status', { status: status }); },
+    responses: function (limit, offset) { return request('GET', '/responses?limit=' + (limit || 50) + (offset ? '&offset=' + offset : '')); },
+  };
+})();

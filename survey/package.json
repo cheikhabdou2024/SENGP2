@@ -1,0 +1,15 @@
+{
+  "name": "sengp-survey",
+  "version": "0.1.0",
+  "private": true,
+  "description": "SEN GP Survey : application d'enquête de terrain (enquêteurs et administrateurs). Statique, sans dépendance. Déploiement : scripts/prepare-deploy.js (UNE origine d'API pour config.js et la CSP).",
+  "scripts": {
+    "build": "node scripts/build.js",
+    "prepare-deploy": "node scripts/prepare-deploy.js",
+    "test": "node --test tests/",
+    "preview": "node scripts/serve.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="fr" data-roles="survey_admin">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0b1730">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Gestion des superviseurs · SEN GP Enquête</title>
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="stylesheet" href="css/admin.css">
+</head>
+<body class="admin-app">
+  <a class="skip" href="#contenu">Aller au contenu</a>
+  <div class="app">
+    <aside id="sidebar" class="side" aria-label="Navigation principale">
+      <div class="side-brand">
+        <div class="logo-plate"><img src="img/logo-officiel-sengp.webp" alt="SENGP : vos colis, notre engagement" width="1000" height="667"></div>
+        <span class="wm-tag">Survey</span>
+        <p class="side-sub">SEN GP Enquête</p>
+      </div>
+      <nav>
+        <ul class="nav">
+          <li><a class="nav-item" href="admin.html"><svg class="ic" aria-hidden="true"><use href="img/icons.svg#i-home"/></svg><span>Tableau de bord</span></a></li>
+          <li><span class="nav-item is-soon" aria-disabled="true"><svg class="ic" aria-hidden="true"><use href="img/icons.svg#i-doc"/></svg><span>Enquêtes</span><small>Bientôt</small></span></li>
+          <li><a class="nav-item" href="campagnes.html"><svg class="ic" aria-hidden="true"><use href="img/icons.svg#i-megaphone"/></svg><span>Campagnes</span></a></li>
+          <li><a class="nav-item" href="comptes.html"><svg class="ic" aria-hidden="true"><use href="img/icons.svg#i-users"/></svg><span>Enquêteurs</span></a></li>
+          <li><a class="nav-item is-active" href="superviseurs.html" aria-current="page"><svg class="ic" aria-hidden="true"><use href="img/icons.svg#i-users"/></svg><span>Superviseurs</span></a></li>
+          <li><span class="nav-item is-soon" aria-disabled="true"><svg class="ic" aria-hidden="true"><use href="img/icons.svg#i-clipboard"/></svg><span>Questionnaires</span><small>Bientôt</small></span></li>
+          <li><span class="nav-item is-soon" aria-disabled="true"><svg class="ic" aria-hidden="true"><use href="img/icons.svg#i-chart"/></svg><span>Statistiques</span><small>Bientôt</small></span></li>
+          <li><span class="nav-item is-soon" aria-disabled="true"><svg class="ic" aria-hidden="true"><use href="img/icons.svg#i-download"/></svg><span>Exports</span><small>Bientôt</small></span></li>
+          <li><span class="nav-item is-soon" aria-disabled="true"><svg class="ic" aria-hidden="true"><use href="img/icons.svg#i-gear"/></svg><span>Paramètres</span><small>Bientôt</small></span></li>
+        </ul>
+      </nav>
+      <div class="side-foot">
+        <img src="img/sidebar-illustration.svg" alt="" width="190" height="130">
+        <p>Étude Voyageurs &amp; Mobilisation des GP</p>
+      </div>
+    </aside>
+    <div id="scrim" class="scrim" hidden></div>
+
+    <div class="main">
+      <header class="head">
+        <button id="menu-toggle" class="icon-btn menu-toggle" type="button" aria-controls="sidebar" aria-expanded="false" aria-label="Ouvrir le menu"><svg class="ic" aria-hidden="true"><use href="img/icons.svg#i-menu"/></svg></button>
+        <div class="head-title" aria-hidden="true"></div>
+        <div class="head-tools">
+          <button class="icon-btn bell" type="button" disabled title="Les notifications ne sont pas encore disponibles" aria-label="Notifications : aucune pour l'instant"><svg class="ic" aria-hidden="true"><use href="img/icons.svg#i-bell"/></svg></button>
+          <div class="user">
+            <button id="user-btn" class="user-btn" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="user-menu">
+              <span id="avatar" class="avatar" aria-hidden="true"></span>
+              <span class="user-id"><b id="user-name"></b><small id="user-role"></small></span>
+              <svg class="ic chev" aria-hidden="true"><use href="img/icons.svg#i-chevron"/></svg>
+            </button>
+            <ul id="user-menu" class="user-menu" hidden>
+              <li><a href="changer-mot-de-passe.html">Changer mon mot de passe</a></li>
+              <li><button id="logout" type="button">Se déconnecter</button></li>
+            </ul>
+          </div>
+        </div>
+      </header>
+
+      <main id="contenu" class="content" aria-busy="true">
+        <nav class="crumbs" aria-label="Fil d’Ariane">
+          <a href="admin.html" aria-label="Tableau de bord"><svg class="ic" aria-hidden="true"><use href="img/icons.svg#i-home"/></svg></a>
+          <svg class="ic sep" aria-hidden="true"><use href="img/icons.svg#i-chevron"/></svg>
+          <span aria-current="page">Superviseurs</span>
+        </nav>
+        <div class="page-head">
+          <div>
+            <h1>Gestion des superviseurs</h1>
+            <p>Gérez les responsables et suivez la composition de leurs équipes.</p>
+          </div>
+          <div class="page-actions">
+            <a id="new-supervisor" class="btn-orange" href="nouveau-superviseur.html"><svg class="ic" aria-hidden="true"><use href="img/icons.svg#i-plus"/></svg><span>Nouveau superviseur</span></a>
+          </div>
+        </div>
+
+        <div id="banner" class="banner" role="alert" hidden>
+          <span id="banner-text"></span>
+          <button id="retry" class="link-btn" type="button">Réessayer</button>
+        </div>
+        <p id="notice" class="notice" role="status" aria-live="polite" hidden></p>
+
+        <section class="kpis compact" aria-label="Répartition des comptes superviseurs">
+          <article class="kpi kpi-blue"><span class="kpi-ico"><svg class="ic" aria-hidden="true"><use href="img/icons.svg#i-users"/></svg></span><div><h2>Tous les superviseurs</h2><p id="card-total" class="kpi-val">—</p></div></article>
+          <article class="kpi kpi-green"><span class="kpi-ico"><svg class="ic" aria-hidden="true"><use href="img/icons.svg#i-check"/></svg></span><div><h2>Actifs</h2><p id="card-active" class="kpi-val">—</p></div></article>
+          <article class="kpi kpi-orange"><span class="kpi-ico"><svg class="ic" aria-hidden="true"><use href="img/icons.svg#i-pause"/></svg></span><div><h2>Suspendus</h2><p id="card-suspended" class="kpi-val">—</p></div></article>
+          <article class="kpi kpi-violet"><span class="kpi-ico"><svg class="ic" aria-hidden="true"><use href="img/icons.svg#i-power"/></svg></span><div><h2>Désactivés</h2><p id="card-disabled" class="kpi-val">—</p></div></article>
+        </section>
+
+        <form id="filters" class="filters filters-3" role="search">
+          <label class="field search" for="q"><svg class="ic" aria-hidden="true"><use href="img/icons.svg#i-search"/></svg><span class="sr">Rechercher par nom ou adresse e-mail</span>
+            <input id="q" type="search" placeholder="Nom ou adresse e-mail" maxlength="100" autocomplete="off">
+          </label>
+          <label class="field select" for="status"><span class="sr">Statut</span><select id="status"></select><svg class="ic chev" aria-hidden="true"><use href="img/icons.svg#i-chevron"/></svg></label>
+          <label class="field select" for="zone"><span class="sr">Zone</span><select id="zone"></select><svg class="ic chev" aria-hidden="true"><use href="img/icons.svg#i-chevron"/></svg></label>
+        </form>
+
+        <section id="confirm" class="confirm" role="alertdialog" aria-labelledby="confirm-title" aria-describedby="confirm-text" tabindex="-1" hidden>
+          <div>
+            <h2 id="confirm-title"></h2>
+            <p id="confirm-text"></p>
+          </div>
+          <div class="confirm-btns">
+            <button id="confirm-cancel" class="btn-cancel" type="button">Annuler</button>
+            <button id="confirm-ok" class="btn-orange" type="button"><span id="confirm-ok-label">Confirmer</span></button>
+          </div>
+        </section>
+
+        <section class="card-w table-card" aria-label="Liste des superviseurs">
+          <div class="table-scroll">
+            <table class="camp inv sup">
+              <thead>
+                <tr>
+                  <th scope="col">Superviseur</th>
+                  <th scope="col">Zone</th>
+                  <th scope="col">Adresse e-mail</th>
+                  <th scope="col" class="num" title="Enquêteurs rattachés à ce superviseur (supervisor_id), quel que soit leur statut">Enquêteurs rattachés</th>
+                  <th scope="col">Statut</th>
+                  <th scope="col" class="act">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="rows"></tbody>
+            </table>
+          </div>
+          <p id="state" class="table-state" role="status" aria-live="polite">Chargement des superviseurs…</p>
+          <div id="pager" class="pager" hidden>
+            <span id="range"></span>
+            <nav class="pager-btns" aria-label="Pagination">
+              <button id="prev" type="button" class="pg" aria-label="Page précédente"><svg class="ic prev-ic" aria-hidden="true"><use href="img/icons.svg#i-chevron"/></svg></button>
+              <span id="pages" class="pages"></span>
+              <button id="next" type="button" class="pg" aria-label="Page suivante"><svg class="ic next-ic" aria-hidden="true"><use href="img/icons.svg#i-chevron"/></svg></button>
+            </nav>
+          </div>
+        </section>
+        <p class="foot-note">Le nombre d’enquêteurs rattachés vient des rattachements réels. Suspendre un superviseur ne modifie ni ses enquêteurs ni leurs rattachements.</p>
+      </main>
+    </div>
+  </div>
+  <script src="js/config.js"></script>
+  <script src="js/session.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/guard.js"></script>
+  <script src="js/dashboard.js"></script>
+  <script src="js/investigators.js"></script>
+  <script src="js/supervisors.js"></script>
+  <script src="js/shell.js"></script>
+  <script src="js/superviseurs.js"></script>
+</body>
+</html>

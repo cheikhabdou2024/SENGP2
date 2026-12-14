@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="fr" data-roles="survey_admin">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0b1730">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Détail de la campagne · SEN GP Enquête</title>
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="stylesheet" href="css/admin.css">
+</head>
+<body class="admin-app">
+  <a class="skip" href="#contenu">Aller au contenu</a>
+  <div class="app">
+    <aside id="sidebar" class="side" aria-label="Navigation principale">
+      <div class="side-brand">
+        <div class="logo-plate"><img src="img/logo-officiel-sengp.webp" alt="SENGP : vos colis, notre engagement" width="1000" height="667"></div>
+        <span class="wm-tag">Survey</span>
+        <p class="side-sub">SEN GP Enquête</p>
+      </div>
+      <nav>
+        <ul class="nav">
+          <li><a class="nav-item" href="admin.html"><svg class="ic" aria-hidden="true"><use href="img/icons.svg#i-home"/></svg><span>Tableau de bord</span></a></li>
+          <li><span class="nav-item is-soon" aria-disabled="true"><svg class="ic" aria-hidden="true"><use href="img/icons.svg#i-doc"/></svg><span>Enquêtes</span><small>Bientôt</small></span></li>
+          <li><a class="nav-item is-active" href="campagnes.html"><svg class="ic" aria-hidden="true"><use href="img/icons.svg#i-megaphone"/></svg><span>Campagnes</span></a></li>
+          <li><a class="nav-item" href="comptes.html"><svg class="ic" aria-hidden="true"><use href="img/icons.svg#i-users"/></svg><span>Enquêteurs</span></a></li>
+          <li><a class="nav-item" href="superviseurs.html"><svg class="ic" aria-hidden="true"><use href="img/icons.svg#i-users"/></svg><span>Superviseurs</span></a></li>
+          <li><span class="nav-item is-soon" aria-disabled="true"><svg class="ic" aria-hidden="true"><use href="img/icons.svg#i-clipboard"/></svg><span>Questionnaires</span><small>Bientôt</small></span></li>
+          <li><span class="nav-item is-soon" aria-disabled="true"><svg class="ic" aria-hidden="true"><use href="img/icons.svg#i-chart"/></svg><span>Statistiques</span><small>Bientôt</small></span></li>
+          <li><span class="nav-item is-soon" aria-disabled="true"><svg class="ic" aria-hidden="true"><use href="img/icons.svg#i-download"/></svg><span>Exports</span><small>Bientôt</small></span></li>
+          <li><span class="nav-item is-soon" aria-disabled="true"><svg class="ic" aria-hidden="true"><use href="img/icons.svg#i-gear"/></svg><span>Paramètres</span><small>Bientôt</small></span></li>
+        </ul>
+      </nav>
+      <div class="side-foot">
+        <img src="img/sidebar-illustration.svg" alt="" width="190" height="130">
+        <p>Étude Voyageurs &amp; Mobilisation des GP</p>
+      </div>
+    </aside>
+    <div id="scrim" class="scrim" hidden></div>
+
+    <div class="main">
+      <header class="head">
+        <button id="menu-toggle" class="icon-btn menu-toggle" type="button" aria-controls="sidebar" aria-expanded="false" aria-label="Ouvrir le menu"><svg class="ic" aria-hidden="true"><use href="img/icons.svg#i-menu"/></svg></button>
+        <div class="head-title" aria-hidden="true"></div>
+        <div class="head-tools">
+          <button class="icon-btn bell" type="button" disabled title="Les notifications ne sont pas encore disponibles" aria-label="Notifications : aucune pour l'instant"><svg class="ic" aria-hidden="true"><use href="img/icons.svg#i-bell"/></svg></button>
+          <div class="user">
+            <button id="user-btn" class="user-btn" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="user-menu">
+              <span id="avatar" class="avatar" aria-hidden="true"></span>
+              <span class="user-id"><b id="user-name"></b><small id="user-role"></small></span>
+              <svg class="ic chev" aria-hidden="true"><use href="img/icons.svg#i-chevron"/></svg>
+            </button>
+            <ul id="user-menu" class="user-menu" hidden>
+              <li><a href="changer-mot-de-passe.html">Changer mon mot de passe</a></li>
+              <li><button id="logout" type="button">Se déconnecter</button></li>
+            </ul>
+          </div>
+        </div>
+      </header>
+
+      <main id="contenu" class="content detail" aria-busy="true">
+        <nav class="crumbs" aria-label="Fil d’Ariane">
+          <a href="admin.html" aria-label="Tableau de bord"><svg class="ic" aria-hidden="true"><use href="img/icons.svg#i-home"/></svg></a>
+          <svg class="ic sep" aria-hidden="true"><use href="img/icons.svg#i-chevron"/></svg>
+          <a href="campagnes.html">Campagnes</a>
+          <svg class="ic sep" aria-hidden="true"><use href="img/icons.svg#i-chevron"/></svg>
+          <span aria-current="page">Détail de la campagne</span>
+        </nav>
+
+        <div class="page-head">
+          <div>
+            <h1>Détail de la campagne</h1>
+            <p>Consultez les paramètres et suivez l’avancement de la collecte.</p>
+          </div>
+          <div class="page-actions">
+            <a id="back" class="btn-line back" href="campagnes.html"><svg class="ic back-ic" aria-hidden="true"><use href="img/icons.svg#i-chevron"/></svg><span>Retour aux campagnes</span></a>
+          </div>
+        </div>
+
+        <div id="load-state" class="card-w load-state" role="status" aria-live="polite">Chargement de la campagne…</div>
+        <div id="load-error" class="banner" role="alert" hidden>
+          <span id="load-error-text"></span>
+          <button id="retry" class="link-btn" type="button">Réessayer</button>
+        </div>
+
+        <div id="detail" hidden>
+          <section class="card-w camp-head" aria-labelledby="camp-name">
+            <span class="camp-ico"><svg class="ic" aria-hidden="true"><use href="img/icons.svg#i-megaphone"/></svg></span>
+            <div class="camp-title">
+              <h2 id="camp-name"></h2>
+              <p id="camp-desc"></p>
+            </div>
+            <span id="camp-status" class="status"></span>
+          </section>
+          <p id="draft-note" class="ibox" role="note" hidden><svg class="ic" aria-hidden="true"><use href="img/icons.svg#i-info"/></svg><span>Cette campagne est un brouillon. L'activation des campagnes n'est pas encore disponible.</span></p>
+
+          <section class="kpis detail-kpis" aria-label="Indicateurs de la campagne">
+            <article class="kpi kpi-blue"><span class="kpi-ico"><svg class="ic" aria-hidden="true"><use href="img/icons.svg#i-users"/></svg></span><div><h2>Entretiens soumis</h2><p id="kpi-interviews" class="kpi-val"></p></div></article>
+            <article class="kpi kpi-green"><span class="kpi-ico"><svg class="ic" aria-hidden="true"><use href="img/icons.svg#i-target"/></svg></span><div><h2>Objectif de collecte</h2><p id="kpi-target" class="kpi-val"></p></div></article>
+            <article class="kpi kpi-violet"><span class="kpi-ico"><svg class="ic" aria-hidden="true"><use href="img/icons.svg#i-chart"/></svg></span><div class="kpi-grow"><h2>Progression</h2><p id="kpi-progress" class="kpi-val"></p><div id="kpi-bar" class="bar" role="progressbar" aria-label="Progression de la collecte" aria-valuemin="0" aria-valuemax="100"><span id="kpi-bar-fill"></span></div><p id="kpi-progress-detail" class="kpi-sub"></p></div></article>
+            <article class="kpi kpi-blue kpi-quest"><span class="kpi-ico"><svg class="ic" aria-hidden="true"><use href="img/icons.svg#i-doc"/></svg></span><div><h2>Questionnaire associé</h2><p id="kpi-quest" class="kpi-text"></p></div></article>
+          </section>
+
+          <div class="detail-grid">
+            <div class="col-main">
+              <section class="card-w" aria-labelledby="t-info">
+                <h2 id="t-info"><svg class="ic" aria-hidden="true"><use href="img/icons.svg#i-info"/></svg>Informations de la campagne</h2>
+                <dl class="info">
+                  <div><dt>Description</dt><dd id="i-desc"></dd></div>
+                  <div><dt>Date de début</dt><dd><svg class="ic" aria-hidden="true"><use href="img/icons.svg#i-calendar"/></svg><span id="i-start"></span></dd></div>
+                  <div><dt>Date de fin</dt><dd><svg class="ic" aria-hidden="true"><use href="img/icons.svg#i-calendar"/></svg><span id="i-end"></span></dd></div>
+                  <div><dt>Statut</dt><dd><span id="i-status" class="status"></span></dd></div>
+                  <div><dt>Questionnaire</dt><dd><svg class="ic" aria-hidden="true"><use href="img/icons.svg#i-file"/></svg><span id="i-quest"></span></dd></div>
+                  <div><dt>Version publiée</dt><dd><span id="i-version" class="ver-pill"></span></dd></div>
+                </dl>
+              </section>
+
+              <section class="card-w" aria-labelledby="t-follow">
+                <h2 id="t-follow"><svg class="ic" aria-hidden="true"><use href="img/icons.svg#i-chart"/></svg>Suivi de la collecte</h2>
+                <p class="fnote follow-note">Les volumes sont calculés à partir des agrégats fiables du serveur (entretiens réellement soumis).</p>
+                <div id="follow-empty" class="follow-box" hidden>
+                  <svg class="ic" aria-hidden="true"><use href="img/icons.svg#i-clipboard"/></svg>
+                  <p>Aucun entretien soumis pour le moment.</p>
+                </div>
+                <div id="follow-data" class="follow-box follow-data" hidden>
+                  <p id="follow-text"></p>
+                </div>
+              </section>
+            </div>
+
+            <div class="col-side">
+              <section class="card-w" aria-labelledby="t-target">
+                <h2 id="t-target"><svg class="ic" aria-hidden="true"><use href="img/icons.svg#i-target"/></svg>Objectif de collecte</h2>
+                <p class="target-big"><b id="t-value"></b><span id="t-unit"> entretiens souhaités</span></p>
+                <p id="t-note" class="ibox"><svg class="ic" aria-hidden="true"><use href="img/icons.svg#i-info"/></svg><span></span></p>
+                <p id="t-saved" class="saved" role="status" aria-live="polite" hidden></p>
+                <button id="t-edit" class="btn-line wide" type="button" aria-expanded="false" aria-controls="t-form" hidden><svg class="ic" aria-hidden="true"><use href="img/icons.svg#i-save"/></svg><span>Modifier l’objectif</span></button>
+                <form id="t-form" class="t-form" novalidate hidden>
+                  <label class="flabel" for="t-input">Nombre d’entretiens souhaité</label>
+                  <div class="finput-wrap"><svg class="ic" aria-hidden="true"><use href="img/icons.svg#i-target"/></svg><input id="t-input" class="finput has-ic" type="number" min="1" step="1" inputmode="numeric" placeholder="Ex. : 1 500" aria-describedby="t-help t-error"></div>
+                  <p id="t-help" class="fnote">Un nombre entier positif. Laissez le champ vide pour retirer l’objectif.</p>
+                  <p id="t-error" class="ferr" role="alert" hidden></p>
+                  <div class="t-btns">
+                    <button id="t-cancel" class="btn-cancel" type="button">Annuler</button>
+                    <button id="t-save" class="btn-orange" type="submit"><span id="t-save-label">Enregistrer</span></button>
+                  </div>
+                </form>
+              </section>
+
+              <section class="card-w" aria-labelledby="t-assoc">
+                <h2 id="t-assoc"><svg class="ic" aria-hidden="true"><use href="img/icons.svg#i-doc"/></svg>Questionnaire associé</h2>
+                <div id="assoc" class="assoc"></div>
+              </section>
+            </div>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+  <script src="js/config.js"></script>
+  <script src="js/session.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/guard.js"></script>
+  <script src="js/dashboard.js"></script>
+  <script src="js/campaigns.js"></script>
+  <script src="js/shell.js"></script>
+  <script src="js/detail-campagne.js"></script>
+</body>
+</html>
