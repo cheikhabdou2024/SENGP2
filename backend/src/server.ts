@@ -30,12 +30,9 @@ async function startServer() {
     await initDatabase();
     logger.info('✅ Database initialization complete');
 
-    // Connect to Redis
-    logger.info('🔌 Connecting to Redis...');
-    await connectRedis().catch(err => {
-      logger.warn('⚠️  Redis connection failed (optional):', err.message);
-      logger.info('📝 App will continue without Redis cache');
-    });
+    // Redis est optionnel : connectRedis() ne lève pas et journalise lui-même son état
+    // (redis_disabled / redis_connected / redis_unavailable).
+    await connectRedis();
 
     // Create logs directory if it doesn't exist
     if (!fs.existsSync('./logs')) {
