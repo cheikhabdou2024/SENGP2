@@ -10,6 +10,8 @@ const pages = fs.readdirSync(root).filter(f => f.endsWith('.html'));
 const read = f => fs.readFileSync(path.join(root, f), 'utf8');
 const scriptTags = html => [...html.matchAll(/<script\b[^>]*>/g)].map(m => m[0]);
 const srcOf = tag => (/\bsrc="([^"]+)"/.exec(tag) || [])[1];
+const linkTags = html => [...html.matchAll(/<link\b[^>]*>/g)].map(m => m[0]);
+const hrefOf = tag => (/\bhref="([^"]+)"/.exec(tag) || [])[1];
 
 test('chaque script local reference par une page existe', () => {
   for (const page of pages) {
@@ -57,6 +59,37 @@ test('tout script charge depuis un CDN porte une empreinte SRI', () => {
   // Chargement dynamique (jsQR) : integrity obligatoire a cote de l'URL.
   const dyn = read('alivrer.html');
   assert.match(dyn, /jsQR\.js';\s*s\.integrity = 'sha384-/);
+});
+
+test('toute feuille de style chargee depuis un CDN porte une empreinte SRI valide et crossorigin', () => {
+  let seen = 0;
+  for (const page of pages) {
+    for (const tag of linkTags(read(page))) {
+      const href = hrefOf(tag);
+      if (!href || !/^https?:/.test(href) || !/\brel="stylesheet"/.test(tag)) continue;
+      seen++;
+      assert.match(tag, /\bintegrity="sha384-[A-Za-z0-9+\/]{64}"/, `${page} : ${href} sans SRI sha384 valide (64 caracteres base64)`);
+      assert.match(tag, /\bcrossorigin="anonymous"/, `${page} : ${href} sans crossorigin="anonymous" (obligatoire pour le SRI)`);
+    }
+  }
+  assert.ok(seen >= 1, 'aucune feuille de style CDN trouvee : le controle ne verifie plus rien');
+});
+
+test('la CSP autorise l\'origine de chaque feuille de style et de chaque script CDN des pages', () => {
+  const cfg = JSON.parse(read('vercel.json'));
+  const csp = cfg.headers.find(h => h.source === '/(.*)').headers.find(h => h.key === 'Content-Security-Policy-Report-Only').value;
+  const dir = name => (csp.split(';').map(s => s.trim()).find(s => s.startsWith(name + ' ')) || '').split(/\s+/).slice(1);
+  for (const page of pages) {
+    const html = read(page);
+    for (const tag of linkTags(html)) {
+      const href = hrefOf(tag);
+      if (href && /^https?:/.test(href) && /\brel="stylesheet"/.test(tag)) assert.ok(dir('style-src').includes(new URL(href).origin), `${page} : ${href} non autorise par style-src`);
+    }
+    for (const tag of scriptTags(html)) {
+      const src = srcOf(tag);
+      if (src && /^https?:/.test(src)) assert.ok(dir('script-src').includes(new URL(src).origin), `${page} : ${src} non autorise par script-src`);
+    }
+  }
 });
 
 test('vercel.json : en-tetes de securite presents et CSP en rapport seulement', () => {
