@@ -1,12 +1,16 @@
-import { api, closeDatabase, registerUser, resetData, setupDatabase } from './helpers';
+import { api, closeDatabase, registerUser, resetData, setupDatabase, TestUser } from './helpers';
 
 // Tests de fumée du socle : l'application démarre, la base est créée par le chemin réel de démarrage,
 // la santé répond, l'inscription et la connexion fonctionnent, et le CORS applique la liste blanche.
 // (Le limiteur d'authentification de `main` autorise 5 appels par 15 min et par IP : au plus 5 appels
-// à /auth/register et /auth/login dans ce fichier.)
+// à /auth/register et /auth/login dans ce fichier. Ici : 1 inscription de fixture + 3 appels de test.)
+let user: TestUser;
+
 beforeAll(async () => {
   await setupDatabase();
   await resetData();
+  // Fixture : chaque test ci-dessous dispose de ce compte sans dépendre de l'exécution d'un autre test.
+  user = await registerUser('expediteur');
 });
 
 afterAll(async () => {
@@ -22,8 +26,7 @@ describe('santé', () => {
 });
 
 describe('inscription et connexion', () => {
-  it('inscrit un expéditeur (201, jeton) puis le connecte (200, jeton)', async () => {
-    const user = await registerUser('expediteur');
+  it('l\'inscription a renvoyé un jeton, et la connexion du même compte renvoie 200 et un jeton', async () => {
     expect(user.token).toEqual(expect.any(String));
 
     const login = await api().post('/api/v1/auth/login').send({ email: user.email, password: 'Passw0rd!x' });
@@ -45,7 +48,7 @@ describe('inscription et connexion', () => {
   });
 
   it('refuse un mauvais mot de passe (401)', async () => {
-    const res = await api().post('/api/v1/auth/login').send({ email: 'expediteur1@test.sengp', password: 'mauvais-mot-de-passe' });
+    const res = await api().post('/api/v1/auth/login').send({ email: user.email, password: 'mauvais-mot-de-passe' });
     expect(res.status).toBe(401);
   });
 });
