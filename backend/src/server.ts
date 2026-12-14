@@ -4,6 +4,7 @@ import { connectRedis } from './config/redis';
 import { initDatabase } from './config/initDatabase';
 import logger from './utils/logger';
 import dotenv from 'dotenv';
+import fs from 'fs';
 
 dotenv.config();
 
@@ -37,7 +38,6 @@ async function startServer() {
     });
 
     // Create logs directory if it doesn't exist
-    const fs = require('fs');
     if (!fs.existsSync('./logs')) {
       fs.mkdirSync('./logs');
     }
