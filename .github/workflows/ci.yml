@@ -142,6 +142,30 @@ jobs:
           check api-noredis 5001 redis_disabled
           # REDIS_HOST défini mais port fermé : indisponible, le démarrage continue
           check api-redisdown 5002 redis_unavailable -e REDIS_HOST=localhost -e REDIS_PORT=6390
+      - name: Redis available - startup event logged and /health answers within 10 s
+        run: |
+          check() {
+            name="$1"; port="$2"; event="$3"; shift 3
+            docker run -d --name "$name" --network host \
+              -e NODE_ENV=production -e PORT="$port" \
+              -e "DATABASE_URL=postgres://postgres:postgres@localhost:5432/sengp_test?sslmode=disable" \
+              -e JWT_SECRET=ci-container-secret-0123456789 "$@" sengp-backend:ci
+            seen=0
+            for i in $(seq 1 40); do
+              if (docker logs "$name" 2>&1; docker exec "$name" cat logs/combined.log 2>/dev/null) | grep -q "$event"; then seen=1; break; fi
+              sleep 1
+            done
+            if [ "$seen" != 1 ]; then echo "event $event not logged by $name"; docker logs "$name" || true; return 1; fi
+            ok=0
+            for i in $(seq 1 10); do
+              if curl -fsS "http://localhost:$port/health" > /dev/null; then ok=1; break; fi
+              sleep 1
+            done
+            if [ "$ok" != 1 ]; then echo "/health did not answer within 10 s after $event ($name)"; docker logs "$name" || true; return 1; fi
+            echo "$name: $event logged and /health OK"
+          }
+          # REDIS_HOST défini et Redis joignable (service redis du job, port 6379)
+          check api-redisup 5003 redis_connected -e REDIS_HOST=localhost -e REDIS_PORT=6379
       - name: Redis secrets and error messages are not logged
         run: |
           if (docker logs api-redisdown 2>&1; docker exec api-redisdown cat logs/combined.log 2>/dev/null) | grep -qiE "connect ECONNREFUSED|6390"; then
