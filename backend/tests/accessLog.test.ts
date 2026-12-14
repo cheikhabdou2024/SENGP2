@@ -103,6 +103,25 @@ describe('routeLabel / sanitizePath', () => {
     expect(sanitizePath('')).toBe('/');
   });
 
+  it('route reconnue : le modèle est conservé et le baseUrl concret d\'un montage dynamique est assaini', () => {
+    const req = (baseUrl: string, path: string) => ({ route: { path }, baseUrl, originalUrl: baseUrl + '/x' } as any);
+    expect(routeLabel(req('/api/v1/auth', '/login'))).toBe('/api/v1/auth/login');
+    expect(routeLabel(req('', '/health'))).toBe('/health');
+    expect(routeLabel(req('/api/v1/missions', '/:id'))).toBe('/api/v1/missions/:id');
+    // routeur monté sous un chemin dynamique : req.baseUrl porte la valeur réelle
+    expect(routeLabel(req('/users/awa.diop@example.com', '/profile'))).toBe('/users/:param/profile');
+    expect(routeLabel(req('/api/v1/users/3f2c1a9e-1b2c-4d5e-8f90-123456789abc/orders', '/:orderId'))).toBe('/api/v1/users/:param/orders/:orderId');
+    expect(routeLabel(req('/t/a8Xk29PqLm3z', '/detail'))).toBe('/t/:param/detail');
+  });
+
+  it('limite connue : un segment tout en minuscules (reset-token, secret_code) est conservé dans un chemin NON résolu', () => {
+    expect(sanitizePath('/api/reset-token')).toBe('/api/reset-token');
+    expect(sanitizePath('/api/secret_code')).toBe('/api/secret_code');
+    // dès qu'il contient un chiffre ou une majuscule, il est masqué
+    expect(sanitizePath('/api/reset-token2')).toBe('/api/:param');
+    expect(sanitizePath('/api/Secret_code')).toBe('/api/:param');
+  });
+
   it('utilise le chemin assaini quand aucune route ne correspond', () => {
     expect(routeLabel({ path: '/ABCDEFGHIJKLMNOPQRSTUV', originalUrl: '/api/v1/missions/ABCDEFGHIJKLMNOPQRSTUV?token=SECRET', baseUrl: '/api/v1/missions' } as any)).toBe('/api/v1/missions/:param');
     expect(routeLabel({ path: '/a8Xk29PqLm3z', originalUrl: '/q/a8Xk29PqLm3z?x=1', baseUrl: '' } as any)).toBe('/q/:param');
