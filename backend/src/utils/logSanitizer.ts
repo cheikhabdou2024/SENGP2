@@ -6,10 +6,21 @@
 const EMAIL_RE = /[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+/g;
 const JWT_RE = /\beyJ[A-Za-z0-9_-]{5,}\.[A-Za-z0-9_-]{5,}\.[A-Za-z0-9_-]*/g;
 const BEARER_RE = /\bBearer\s+[A-Za-z0-9._~+/=-]+/gi;
+/** Numéro au format international (+ suivi d'au moins 8 chiffres, séparateurs usuels) : pas de masquage des simples suites de chiffres. */
+const PHONE_RE = /\+\d[\d\s().-]{7,}\d/g;
 
-/** Clés dont la valeur n'est jamais journalisée, à n'importe quelle profondeur. */
-const SENSITIVE_KEY_RE =
-  /^(pass(word)?(_hash)?|passwd|.*secret.*|.*token.*|authorization|(set-)?cookie|.*api[-_]?key.*|e-?mail|phone|msisdn|card.*|iban|cvv|otp|referer|referrer)$/i;
+/**
+ * Clés dont la valeur n'est jamais journalisée, à n'importe quelle profondeur. La clé est normalisée (minuscules, sans
+ * séparateur) : `phoneNumber`, `phone_number`, `Phone-Number` et `PHONENUMBER` sont équivalents.
+ * - fragments : une clé qui CONTIENT l'un d'eux est masquée ;
+ * - exacts : fragments trop courts pour une recherche par inclusion (faux positifs), comparés à la clé entière.
+ */
+const SENSITIVE_KEY_FRAGMENTS = [
+  'password', 'passwd', 'pwd', 'passphrase', 'secret', 'token', 'authorization', 'cookie', 'apikey', 'accesskey', 'privatekey',
+  'credential', 'bearer', 'jwt', 'session', 'signature', 'email', 'mail', 'phone', 'mobile', 'telephone', 'msisdn', 'whatsapp',
+  'cardnumber', 'creditcard', 'iban', 'cvv', 'cvc', 'referer', 'referrer',
+];
+const SENSITIVE_KEY_EXACT = new Set(['tel', 'gsm', 'otp', 'pin', 'card', 'rib', 'ssn']);
 
 /** Champs des erreurs PostgreSQL qui peuvent contenir des valeurs (données personnelles, requêtes SQL). */
 const PG_SENSITIVE_KEYS = new Set([
@@ -26,6 +37,7 @@ export function scrubString(value: string): string {
     .replace(JWT_RE, '[jwt]')
     .replace(BEARER_RE, 'Bearer [redacted]')
     .replace(EMAIL_RE, '[email]')
+    .replace(PHONE_RE, '[phone]')
     .slice(0, MAX_STRING);
 }
 
@@ -39,7 +51,8 @@ function looksLikePgError(err: any): boolean {
 }
 
 export function isSensitiveKey(key: string): boolean {
-  return SENSITIVE_KEY_RE.test(key);
+  const normalized = key.toLowerCase().replace(/[^a-z0-9]/g, '');
+  return SENSITIVE_KEY_EXACT.has(normalized) || SENSITIVE_KEY_FRAGMENTS.some(fragment => normalized.includes(fragment));
 }
 
 /** Valeur arbitraire -> valeur journalisable (profondeur et taille bornées, clés sensibles masquées). */

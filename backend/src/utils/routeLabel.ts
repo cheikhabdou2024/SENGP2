@@ -2,18 +2,18 @@ import { Request } from 'express';
 
 /**
  * Libellé de route sans valeur sensible : le modèle de la route (`/api/v1/missions/:id`) quand Express l'a trouvé,
- * sinon le chemin dont les segments qui ressemblent à des identifiants ou des jetons sont remplacés par `:param`.
- * Ne contient jamais la query string.
+ * sinon le chemin dans lequel SEUL un segment qui ressemble à un mot de route (minuscules, éventuellement séparées par
+ * `-` ou `_`, 24 caractères au plus) ou à une version (`v1`) est conservé ; tout autre segment (chiffres, majuscules,
+ * mélange lettres/chiffres, identifiant, jeton, trop long) devient `:param`. Au plus 8 segments. Jamais de query string.
  */
+const WORD_SEGMENT_RE = /^(?:v\d{1,2}|[a-z]+(?:[-_][a-z]+)*)$/;
+const MAX_SEGMENTS = 8;
+
 export function sanitizePath(path: string): string {
-  return (
-    path
-      .split('?')[0]
-      .split('/')
-      .map(seg => (/^\d+$/.test(seg) || /^[0-9a-f-]{8,}$/i.test(seg) || /^[A-Za-z0-9_-]{16,}$/.test(seg) ? ':param' : seg))
-      .join('/')
-      .slice(0, 200) || '/'
-  );
+  const segments = path.split('?')[0].split('#')[0].split('/').filter(s => s !== '');
+  const kept = segments.slice(0, MAX_SEGMENTS).map(seg => (seg.length <= 24 && WORD_SEGMENT_RE.test(seg) ? seg : ':param'));
+  if (segments.length > MAX_SEGMENTS) kept.push('...');
+  return '/' + kept.join('/');
 }
 
 export function routeLabel(req: Request): string {

@@ -1,4 +1,4 @@
-import { safeError, sanitizeValue, scrubString, stackFrames } from '../src/utils/logSanitizer';
+import { isSensitiveKey, safeError, sanitizeValue, scrubString, stackFrames } from '../src/utils/logSanitizer';
 
 class PgError extends Error {
   severity = 'ERROR';
@@ -23,6 +23,39 @@ describe('scrubString', () => {
     expect(out).not.toContain('eyJ');
     expect(out).not.toContain('abc.def-ghi');
     expect(out).toContain('[email]');
+  });
+});
+
+describe('scrubString : téléphones', () => {
+  it('masque les numéros au format international dans un message, sans toucher aux simples nombres', () => {
+    expect(scrubString('appel de +221 77 000 11 22 refusé')).toBe('appel de [phone] refusé');
+    expect(scrubString('contact +33(0)6-12-34-56-78')).not.toMatch(/12-34|6-12/);
+    expect(scrubString('mission 20260001 durée 3600 ms port 5000')).toBe('mission 20260001 durée 3600 ms port 5000');
+  });
+});
+
+describe('isSensitiveKey : noms de champs', () => {
+  it.each([
+    'phone', 'phoneNumber', 'phone_number', 'Phone-Number', 'PHONENUMBER', 'mobile', 'mobileNumber', 'telephone', 'tel', 'msisdn', 'whatsapp',
+    'password', 'passwordHash', 'password_hash', 'passwd', 'pwd', 'newPassword', 'oldPassword',
+    'email', 'emailAddress', 'e-mail', 'userEmail', 'mail',
+    'token', 'accessToken', 'refresh_token', 'tokenVersion', 'authorization', 'Authorization', 'cookie', 'Set-Cookie', 'apiKey', 'api_key', 'secret', 'clientSecret',
+    'otp', 'iban', 'cardNumber', 'cvv', 'referer', 'Referrer', 'jwt', 'sessionId',
+  ])('masque %s', key => {
+    expect(isSensitiveKey(key)).toBe(true);
+  });
+
+  it.each([
+    'userId', 'requestId', 'action', 'status', 'method', 'route', 'durationMs', 'errorName', 'errorMessage', 'code', 'severity', 'constraint',
+    'table', 'stack', 'level', 'message', 'timestamp', 'service', 'userType', 'port', 'footprint',
+  ])('conserve %s', key => {
+    expect(isSensitiveKey(key)).toBe(false);
+  });
+
+  it('sanitizeValue masque ces variantes à toute profondeur', () => {
+    const out: any = sanitizeValue({ phoneNumber: '+221770001122', nested: { passwordHash: 'x', mobile: '77', fine: 'ok' } });
+    expect(out.phoneNumber).toBe('[redacted]');
+    expect(out.nested).toEqual({ passwordHash: '[redacted]', mobile: '[redacted]', fine: 'ok' });
   });
 });
 

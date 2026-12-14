@@ -65,24 +65,46 @@ describe('journal d\'accès', () => {
     expect(e.find(x => x.status === 404)).toMatchObject({ level: 'warn', method: 'GET' });
   });
 
-  it('reprend un X-Request-Id valide et en génère un sinon (valeur douteuse rejetée)', async () => {
-    const { app } = setup();
-    const ok = await request(app).get('/health').set('X-Request-Id', 'corr-12345678');
-    expect(ok.headers['x-request-id']).toBe('corr-12345678');
-    const bad = await request(app).get('/health').set('X-Request-Id', 'bad id; <script>');
-    expect(bad.headers['x-request-id']).toMatch(/^[0-9a-f-]{36}$/);
+  it('génère TOUJOURS le requestId côté serveur : un X-Request-Id client (téléphone, e-mail, valeur douteuse) est ignoré et jamais journalisé', async () => {
+    const { app, entries, raw } = setup();
+    const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+    for (const hostile of ['221770001122', '+221770001122', 'awa.diop@example.com', 'corr-12345678', 'bad id; <script>']) {
+      const res = await request(app).get('/boom').set('X-Request-Id', hostile);
+      expect(res.headers['x-request-id']).toMatch(uuid);
+      expect(res.headers['x-request-id']).not.toBe(hostile);
+    }
+    const e = await entries();
+    expect(e).toHaveLength(5);
+    for (const entry of e) expect(entry.requestId).toMatch(uuid);
+    expect(raw()).not.toMatch(/221770001122|awa\.diop|example\.com|corr-12345678|<script>/);
   });
 });
 
 describe('routeLabel / sanitizePath', () => {
-  it('remplace les segments qui ressemblent à des identifiants ou des jetons, sans query', () => {
+  it('conserve seulement les segments « mots » (minuscules, 24 caractères au plus) ; tout le reste devient :param, sans query', () => {
     expect(sanitizePath('/t/abcDEF0123456789abcdef?x=1')).toBe('/t/:param');
     expect(sanitizePath('/api/v1/missions/3f2c1a9e-1b2c-4d5e-8f90-123456789abc')).toBe('/api/v1/missions/:param');
     expect(sanitizePath('/api/v1/missions/42')).toBe('/api/v1/missions/:param');
     expect(sanitizePath('/api/v1/auth/login')).toBe('/api/v1/auth/login');
+    expect(sanitizePath('/api/v1/auth/verify-email')).toBe('/api/v1/auth/verify-email');
+  });
+
+  it('masque aussi les jetons courts (12 caractères alphanumériques), les majuscules, les téléphones et les e-mails dans le chemin', () => {
+    for (const secret of ['a8Xk29PqLm3z', 'TOKEN', 'x7', '221770001122', 'awa.diop@example.com', '%2B221770001122', 'MISSION-2026-0001']) {
+      const out = sanitizePath(`/api/v1/public/${secret}`);
+      expect(out).toBe('/api/v1/public/:param');
+    }
+  });
+
+  it('borne le nombre de segments et la longueur d\'un segment', () => {
+    expect(sanitizePath('/a/b/c/d/e/f/g/h/i/j')).toBe('/a/b/c/d/e/f/g/h/...');
+    expect(sanitizePath(`/api/${'a'.repeat(30)}`)).toBe('/api/:param');
+    expect(sanitizePath('/')).toBe('/');
+    expect(sanitizePath('')).toBe('/');
   });
 
   it('utilise le chemin assaini quand aucune route ne correspond', () => {
     expect(routeLabel({ path: '/ABCDEFGHIJKLMNOPQRSTUV', originalUrl: '/api/v1/missions/ABCDEFGHIJKLMNOPQRSTUV?token=SECRET', baseUrl: '/api/v1/missions' } as any)).toBe('/api/v1/missions/:param');
+    expect(routeLabel({ path: '/a8Xk29PqLm3z', originalUrl: '/q/a8Xk29PqLm3z?x=1', baseUrl: '' } as any)).toBe('/q/:param');
   });
 });
