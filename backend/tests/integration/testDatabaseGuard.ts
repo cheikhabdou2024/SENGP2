@@ -10,6 +10,23 @@
  */
 const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]', '::1']);
 
+/**
+ * Deuxième barrière, côté serveur : la base RÉELLEMENT connectée doit se terminer par `_test`.
+ * À appeler AVANT toute écriture (création du schéma comprise) et avant tout TRUNCATE.
+ * Elle ne détecte pas un tunnel (SSH/SSM) ou un transfert de port vers une base distante nommée `*_test` :
+ * ne jamais lancer ces tests quand un tel tunnel est actif.
+ */
+export async function assertConnectedToTestDatabase(
+  query: (sql: string) => Promise<{ rows: Array<{ name?: string }> }>
+): Promise<string> {
+  const result = await query('SELECT current_database() AS name');
+  const name = String(result.rows[0]?.name ?? '');
+  if (!/_test$/.test(name)) {
+    throw new Error(`Refus d'écrire dans la base "${name}" : le nom doit se terminer par "_test".`);
+  }
+  return name;
+}
+
 export function assertSafeTestDatabaseUrl(rawUrl: string | undefined): URL {
   if (!rawUrl) {
     throw new Error(

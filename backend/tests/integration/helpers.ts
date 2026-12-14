@@ -2,11 +2,14 @@ import request from 'supertest';
 import app from '../../src/app';
 import pool from '../../src/config/database';
 import { initDatabase } from '../../src/config/initDatabase';
+import { assertConnectedToTestDatabase } from './testDatabaseGuard';
 
 export const api = () => request(app);
 
 /** Crée le schéma (même chemin que le démarrage réel) et vérifie qu'il est complet. */
 export async function setupDatabase(): Promise<void> {
+  // Avant toute écriture : initDatabase() crée le schéma, donc la base connectée est vérifiée d'abord.
+  await assertConnectedToTestDatabase(sql => pool.query(sql));
   await initDatabase();
   const r = await pool.query(`SELECT to_regclass('public.users') AS users`);
   if (!r.rows[0].users) {
@@ -16,11 +19,8 @@ export async function setupDatabase(): Promise<void> {
 
 /** Vide les données de test. */
 export async function resetData(): Promise<void> {
-  // Deuxième barrière avant toute suppression : la base réellement connectée doit être une base `_test`.
-  const db = await pool.query('SELECT current_database() AS name');
-  if (!/_test$/.test(db.rows[0].name)) {
-    throw new Error(`Refus de vider la base "${db.rows[0].name}" : le nom doit se terminer par "_test".`);
-  }
+  // Avant toute suppression : la base réellement connectée doit être une base `_test`.
+  await assertConnectedToTestDatabase(sql => pool.query(sql));
   await pool.query('TRUNCATE users RESTART IDENTITY CASCADE');
 }
 
