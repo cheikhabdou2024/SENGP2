@@ -1,0 +1,66 @@
+import router from '../../src/survey/routes';
+import { rateKindOf } from '../../src/survey/rateLimit/middleware';
+
+/** Surface de l'API Survey : exactement 25 routes, aucune autre, et un type de limite EXPLICITE sur chaque route authentifiée. */
+const EXPECTED = [
+  'GET /health', 'GET /ready',
+  'POST /auth/login', 'GET /auth/me', 'POST /auth/change-password',
+  'GET /accounts', 'POST /accounts/:id/reset-password',
+  'GET /investigators', 'GET /investigators/:id', 'POST /investigators', 'PATCH /investigators/:id', 'POST /investigators/:id/status',
+  'GET /supervisors', 'GET /supervisors/:id', 'POST /supervisors', 'PATCH /supervisors/:id', 'POST /supervisors/:id/status',
+  'GET /campaigns', 'GET /campaigns/:id', 'POST /campaigns', 'PATCH /campaigns/:id/target', 'GET /questionnaires/published',
+  'GET /questionnaires/active',
+  'POST /responses', 'GET /responses',
+];
+
+const REMOVED = [
+  'DELETE /campaigns/:id', 'POST /campaigns/:id/status', 'PATCH /campaigns/:id', 'GET /responses/:id', 'POST /accounts', 'PATCH /accounts/:id',
+];
+
+interface Layer { route?: { path: string; methods: Record<string, boolean>; stack: Array<{ handle: unknown }> } }
+const routes = (router as unknown as { stack: Layer[] }).stack
+  .filter((l) => l.route)
+  .flatMap((l) => Object.keys(l.route!.methods).map((m) => ({ id: `${m.toUpperCase()} ${l.route!.path}`, method: m.toUpperCase(), handlers: l.route!.stack.map((s) => s.handle) })));
+
+describe('surface de l\'API Survey', () => {
+  it('expose exactement les 25 routes prévues', () => {
+    expect(routes.map((r) => r.id).sort()).toEqual([...EXPECTED].sort());
+    expect(routes).toHaveLength(25);
+  });
+
+  it('n\'expose aucune des routes supprimées', () => {
+    for (const r of REMOVED) expect(routes.map((x) => x.id)).not.toContain(r);
+  });
+
+  it('chaque route authentifiée déclare un limiteur explicite : lecture pour GET, écriture sinon', () => {
+    const exempt = new Set(['GET /health', 'GET /ready', 'POST /auth/login']);
+    for (const r of routes) {
+      const kinds = r.handlers.map(rateKindOf).filter(Boolean);
+      if (exempt.has(r.id)) {
+        expect(kinds).toEqual([]);
+        continue;
+      }
+      expect({ route: r.id, kinds }).toEqual({ route: r.id, kinds: [r.method === 'GET' ? 'read' : 'write'] });
+    }
+  });
+
+  it('le limiteur est placé APRÈS l\'authentification', () => {
+    for (const r of routes) {
+      const idx = r.handlers.findIndex((h) => rateKindOf(h));
+      if (idx < 0) continue;
+      expect(idx).toBeGreaterThanOrEqual(1);
+      expect((r.handlers[idx - 1] as { name?: string }).name).toBe('surveyAuth');
+    }
+  });
+});
+
+describe('classification des pannes de base', () => {
+  // eslint-disable-next-line @typescript-eslint/no-var-requires
+  const { isDbUnavailable } = require('../../src/survey/routes') as typeof import('../../src/survey/routes');
+  it('indisponibilité réseau, trop de connexions, arrêt serveur, délai du pool : 503 ; erreur de logique : non', () => {
+    for (const e of [{ code: 'ECONNREFUSED' }, { code: 'ETIMEDOUT' }, { code: '53300' }, { code: '57P01' }, { code: '08006' }, { message: 'timeout exceeded when trying to connect' }, { message: 'Connection terminated unexpectedly' }]) {
+      expect(isDbUnavailable(e)).toBe(true);
+    }
+    for (const e of [{ code: '23505' }, { code: '42501' }, { message: 'boom' }, new Error('x'), null, undefined]) expect(isDbUnavailable(e)).toBe(false);
+  });
+});

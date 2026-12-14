@@ -1,0 +1,557 @@
+import crypto from 'crypto';
+import { NextFunction, Response, Router } from 'express';
+import { body, param, query } from 'express-validator';
+import { ResponseUtil, SurveyError, validate } from './http';
+import { log } from './log';
+import { surveyConfig } from './config';
+import { getSurveyPool } from './db';
+import { SurveyRequest, requireSurveyPermission, signSurveyToken, surveyAuth, surveyEnabledGate } from './auth';
+import { permissionsOf } from './permissions';
+import { surveyAudit } from './audit';
+import { THRESHOLDS } from './rateLimit/config';
+import { LimiterUnavailable, finalizeLogin, reserveLogin, resetAccountFailures } from './rateLimit/limiter';
+import { limitRead, limitWrite } from './rateLimit/middleware';
+import * as accounts from './accounts.service';
+import * as responses from './responses.service';
+import * as campaigns from './campaigns.service';
+
+/**
+ * Routes de SEN GP Survey : exactement 25, sous /api/v1/survey (voir tests/survey/surface). Toute autre route répond 404.
+ * Chaque route métier déclare EXPLICITEMENT son type de limite (`limitRead` / `limitWrite`), après l'authentification.
+ * Aucune route de suppression, d'activation ou de modification générale des campagnes ; aucune création de compte hors enquêteurs et superviseurs.
+ */
+const router = Router();
+
+type Handler = (req: SurveyRequest, res: Response) => Promise<unknown>;
+/** Convertit les erreurs métier en réponses HTTP. Une panne de stockage ou du limiteur donne un 503 générique ; le reste, un 500 sans détail. */
+const wrap = (fn: Handler) => async (req: SurveyRequest, res: Response, next: NextFunction) => {
+  try {
+    await fn(req, res);
+  } catch (e) {
+    if (e instanceof SurveyError) {
+      res.status(e.status).json({
+        success: false,
+        error: e.message,
+        message: e.message,
+        ...(e.code ? { code: e.code } : {}),
+        ...(e.details ? { errors: e.details } : {}),
+      });
+      return;
+    }
+    if (e instanceof LimiterUnavailable) {
+      log.error({ event: 'limiter_unavailable', request_id: req.requestId, error_category: 'limiter_unavailable' });
+      ResponseUtil.unavailable(res);
+      return;
+    }
+    // Base indisponible (connexion refusée, délai, trop de connexions, arrêt du serveur…) : 503 générique, jamais de détail dans la réponse.
+    if (isDbUnavailable(e)) {
+      log.error({ event: 'db_error', request_id: req.requestId, error_category: 'db_unavailable' });
+      ResponseUtil.unavailable(res);
+      return;
+    }
+    next(e);
+  }
+};
+
+/** Codes SQLSTATE 08 (connexion), 53 (ressources), 57 (arrêt/annulation), 58 (système), 55 (objet non prêt) ; erreurs réseau Node (ECONNREFUSED…) ; délais du pool. */
+export function isDbUnavailable(e: unknown): boolean {
+  const err = e as { code?: string; message?: string };
+  if (typeof err?.code === 'string' && (/^(08|53|55|57|58)/.test(err.code) || /^E[A-Z]+$/.test(err.code))) return true;
+  return typeof err?.message === 'string' && /timeout exceeded when trying to connect|Connection terminated|Client has encountered a connection error/i.test(err.message);
+}
+
+const actorOf = (req: SurveyRequest) => ({ id: req.surveyUser!.id, role: req.surveyUser!.role });
+
+// --- Santé ------------------------------------------------------------------------------------
+// /health : réponse CONSTANTE, sans base, sans version, sans détail de configuration.
+router.get('/health', (_req, res) => {
+  res.status(200).json({ status: 'ok' });
+});
+
+// Toute route CONNUE exige que le service soit configuré (503 générique sinon) ; une route inconnue tombe dans le 404 générique de l'application.
+const routeExists = (req: { method: string; path: string }): boolean =>
+  (router.stack as unknown as Array<{ route?: { methods: Record<string, boolean> }; match: (p: string) => boolean }>).some(
+    (l) => !!l.route && l.route.methods[req.method.toLowerCase()] === true && l.match(req.path)
+  );
+router.use((req, res, next) => (routeExists(req) ? surveyEnabledGate(req, res, next) : next()));
+
+// /ready : 200 ou 503, sans corps détaillé.
+router.get('/ready', async (_req, res) => {
+  try {
+    await getSurveyPool().query('SELECT 1');
+    res.status(200).json({ status: 'ready' });
+  } catch {
+    res.status(503).json({ status: 'unavailable' });
+  }
+});
+
+// --- Authentification -------------------------------------------------------------------------
+router.post(
+  '/auth/login',
+  validate([
+    body('email').isString().trim().isLength({ min: 3, max: 255 }).withMessage('Invalid email format'),
+    body('password').isString().notEmpty().isLength({ max: 1024 }).withMessage('Password is required'),
+  ]),
+  wrap(async (req, res) => {
+    const secret = surveyConfig().secret!;
+    // 1. Réservation ATOMIQUE (trois événements « pending ») : refus 429 sans aucune trace partielle.
+    const r = await reserveLogin(secret, req.ip, req.body.email);
+    if (!r.allowed) {
+      log.warn({ event: 'rate_limited', request_id: req.requestId, bucket: r.bucket, status: 429 });
+      return ResponseUtil.tooMany(res, r.retryAfterSeconds);
+    }
+    const t = THRESHOLDS;
+    // Alertes au franchissement exact du seuil : seulement le compartiment et le nombre, jamais d'IP ni d'e-mail.
+    if (r.counts.ipFailure === t.loginIpFailure.alert) log.warn({ event: 'rate_alert', bucket: 'login_ip_failure', count: r.counts.ipFailure });
+    if (r.counts.ipTotal === t.loginIpTotal.alert) log.warn({ event: 'rate_alert', bucket: 'login_ip_total', count: r.counts.ipTotal });
+    if (r.counts.accountFailure === t.loginAccountFailure.alert) log.warn({ event: 'rate_alert', bucket: 'login_account_failure', count: r.counts.accountFailure });
+
+    // 2. Vérification des identifiants.
+    let result: accounts.AuthResult;
+    try {
+      result = await accounts.verifyCredentials(req.body.email, req.body.password);
+    } catch (e) {
+      if (e instanceof SurveyError) {
+        // Échec d'authentification : la réservation devient un échec définitif. Si cette écriture échoue, elle reste « pending » (comptée).
+        await finalizeLogin(r.reservation, false).catch(() => undefined);
+        await surveyAudit({ id: null, role: null }, 'auth.login_failed', undefined, undefined, { status: e.status });
+      }
+      throw e; // panne de base : la réservation reste « pending », comptée jusqu'à expiration
+    }
+    // 3. Succès : les événements de quota d'échec cessent de compter (l'événement de tentative totale reste compté).
+    await finalizeLogin(r.reservation, true);
+    await surveyAudit({ id: result.account.id, role: result.account.role }, 'auth.login', { type: 'account', id: result.account.id });
+    return ResponseUtil.success(res, {
+      token: signSurveyToken(result.account, result.token_version),
+      account: result.account,
+      permissions: permissionsOf(result.account.role),
+    });
+  })
+);
+
+router.get('/auth/me', surveyAuth, limitRead, wrap(async (req, res) => {
+  const account = await accounts.getAccount(req.surveyUser!.id);
+  return ResponseUtil.success(res, { account, permissions: permissionsOf(req.surveyUser!.role) });
+}));
+
+router.post(
+  '/auth/change-password',
+  surveyAuth,
+  limitWrite,
+  validate([
+    body('current_password').isString().notEmpty().withMessage('Current password is required'),
+    body('new_password').isString().notEmpty().withMessage('New password is required'),
+  ]),
+  wrap(async (req, res) => {
+    const tv = await accounts.changeOwnPassword(req.surveyUser!.id, req.body.current_password, req.body.new_password);
+    await surveyAudit(actorOf(req), 'auth.password_changed', { type: 'account', id: req.surveyUser!.id });
+    return ResponseUtil.success(res, { token: signSurveyToken({ id: req.surveyUser!.id, role: req.surveyUser!.role }, tv) });
+  })
+);
+
+// --- Comptes ----------------------------------------------------------------------------------
+router.get('/accounts', surveyAuth, limitRead, wrap(async (req, res) => {
+  const u = req.surveyUser!;
+  if (u.role === 'investigator') return ResponseUtil.forbidden(res, 'Insufficient permissions');
+  return ResponseUtil.success(res, await accounts.listAccounts(u));
+}));
+
+router.post(
+  '/accounts/:id/reset-password',
+  surveyAuth,
+  limitWrite,
+  requireSurveyPermission('accounts:write'),
+  validate([param('id').isUUID().withMessage('Invalid id'), body('password').isString().notEmpty().withMessage('Password is required')]),
+  wrap(async (req, res) => {
+    const email = await accounts.resetPassword(req.params.id, req.body.password);
+    // Le journal d'événements du limiteur est la seule source des échecs : on remet à zéro le compteur de CE compte.
+    let counterReset = true;
+    try {
+      await resetAccountFailures(surveyConfig().secret!, email);
+    } catch {
+      counterReset = false;
+      log.error({ event: 'limiter_reset_failed', request_id: req.requestId, error_category: 'limiter_unavailable' });
+    }
+    await surveyAudit(actorOf(req), 'account.password_reset', { type: 'account', id: req.params.id }, undefined, { counter_reset: counterReset });
+    return ResponseUtil.success(res, undefined, 'Password reset; the user must change it at next login');
+  })
+);
+
+// --- Enquêteurs (phase 3.5) ---------------------------------------------------------------------
+// Réservés à l'administrateur de l'enquête (accounts:read / accounts:write). Ils s'appuient sur le service des comptes existant et
+// n'agissent que sur les comptes de rôle `investigator`. La réinitialisation du mot de passe réutilise POST /accounts/:id/reset-password.
+const INVESTIGATOR_STATUSES = ['active', 'suspended', 'disabled'];
+const notAllowed = (field: string) =>
+  body(field).not().exists().withMessage(`${field} cannot be set from the investigator screens`);
+
+router.get(
+  '/investigators',
+  surveyAuth,
+  limitRead,
+  requireSurveyPermission('accounts:read'),
+  validate([
+    query('q').optional().isString().isLength({ max: 100 }),
+    query('status').optional().isIn(INVESTIGATOR_STATUSES),
+    query('zone').optional().isString().isLength({ max: 120 }),
+    query('limit').optional().isInt({ min: 1, max: 50 }),
+    query('offset').optional().isInt({ min: 0 }),
+  ]),
+  wrap(async (req, res) => {
+    const qs = req.query as Record<string, string | undefined>;
+    return ResponseUtil.success(
+      res,
+      await accounts.listInvestigators({
+        q: qs.q?.trim() || undefined,
+        status: qs.status as accounts.AccountStatus | undefined,
+        zone: qs.zone || undefined,
+        limit: parseInt(qs.limit || '10', 10),
+        offset: parseInt(qs.offset || '0', 10),
+      })
+    );
+  })
+);
+
+router.get(
+  '/investigators/:id',
+  surveyAuth,
+  limitRead,
+  requireSurveyPermission('accounts:read'),
+  validate([param('id').isUUID().withMessage('Invalid id')]),
+  wrap(async (req, res) => ResponseUtil.success(res, await accounts.getInvestigator(req.params.id)))
+);
+
+router.post(
+  '/investigators',
+  surveyAuth,
+  limitWrite,
+  requireSurveyPermission('accounts:write'),
+  validate([
+    body('email').isEmail().withMessage('Invalid email format'),
+    body('full_name').isString().trim().isLength({ min: 2, max: 160 }).withMessage('Full name is required'),
+    body('password').isString().notEmpty().withMessage('Password is required'),
+    body('supervisor_id').optional({ values: 'null' }).isUUID().withMessage('Invalid supervisor_id'),
+    body('zone').optional({ values: 'null' }).isString().isLength({ max: 120 }),
+    notAllowed('role'),
+    notAllowed('status'),
+  ]),
+  wrap(async (req, res) => {
+    const { email, full_name, password, supervisor_id, zone } = req.body;
+    const account = await accounts.createInvestigator({ email, full_name, password, supervisor_id, zone }, req.surveyUser!.id);
+    await surveyAudit(actorOf(req), 'account.created', { type: 'account', id: account.id }, undefined, { role: account.role });
+    return ResponseUtil.created(res, account);
+  })
+);
+
+router.patch(
+  '/investigators/:id',
+  surveyAuth,
+  limitWrite,
+  requireSurveyPermission('accounts:write'),
+  validate([
+    param('id').isUUID().withMessage('Invalid id'),
+    body('email').optional().isEmail().withMessage('Invalid email format'),
+    body('full_name').optional().isString().trim().isLength({ min: 2, max: 160 }),
+    body('supervisor_id').optional({ values: 'null' }).isUUID().withMessage('Invalid supervisor_id'),
+    body('zone').optional({ values: 'null' }).isString().isLength({ max: 120 }),
+    notAllowed('role'),
+    notAllowed('status'),
+    notAllowed('phone'),
+    body().custom((b) => ['email', 'full_name', 'supervisor_id', 'zone'].some((k) => b && b[k] !== undefined)).withMessage('Nothing to update'),
+  ]),
+  wrap(async (req, res) => {
+    const { email, full_name, supervisor_id, zone } = req.body;
+    const account = await accounts.updateInvestigator(req.params.id, { email, full_name, supervisor_id, zone }, req.surveyUser!.id);
+    await surveyAudit(actorOf(req), 'account.updated', { type: 'account', id: account.id }, undefined, {
+      fields: ['email', 'full_name', 'supervisor_id', 'zone'].filter((k) => (req.body as Record<string, unknown>)[k] !== undefined),
+    });
+    return ResponseUtil.success(res, account);
+  })
+);
+
+router.post(
+  '/investigators/:id/status',
+  surveyAuth,
+  limitWrite,
+  requireSurveyPermission('accounts:write'),
+  validate([param('id').isUUID().withMessage('Invalid id'), body('status').isIn(['active', 'suspended']).withMessage('status must be active or suspended')]),
+  wrap(async (req, res) => {
+    const { account, from } = await accounts.setInvestigatorStatus(req.params.id, req.body.status);
+    await surveyAudit(actorOf(req), 'account.updated', { type: 'account', id: account.id }, undefined, { fields: ['status'], from, to: account.status });
+    return ResponseUtil.success(res, account);
+  })
+);
+
+// --- Superviseurs (phase 3.6) ---------------------------------------------------------------------
+// Même organisation que les enquêteurs, au-dessus du même service de comptes et restreinte au rôle `supervisor`. Suspendre un
+// superviseur ne modifie aucun enquêteur ; la réinitialisation du mot de passe réutilise POST /accounts/:id/reset-password.
+router.get(
+  '/supervisors',
+  surveyAuth,
+  limitRead,
+  requireSurveyPermission('accounts:read'),
+  validate([
+    query('q').optional().isString().isLength({ max: 100 }),
+    query('status').optional().isIn(INVESTIGATOR_STATUSES),
+    query('zone').optional().isString().isLength({ max: 120 }),
+    query('limit').optional().isInt({ min: 1, max: 50 }),
+    query('offset').optional().isInt({ min: 0 }),
+  ]),
+  wrap(async (req, res) => {
+    const qs = req.query as Record<string, string | undefined>;
+    return ResponseUtil.success(
+      res,
+      await accounts.listSupervisors({
+        q: qs.q?.trim() || undefined,
+        status: qs.status as accounts.AccountStatus | undefined,
+        zone: qs.zone || undefined,
+        limit: parseInt(qs.limit || '10', 10),
+        offset: parseInt(qs.offset || '0', 10),
+      })
+    );
+  })
+);
+
+router.get(
+  '/supervisors/:id',
+  surveyAuth,
+  limitRead,
+  requireSurveyPermission('accounts:read'),
+  validate([param('id').isUUID().withMessage('Invalid id')]),
+  wrap(async (req, res) => ResponseUtil.success(res, await accounts.getSupervisor(req.params.id)))
+);
+
+router.post(
+  '/supervisors',
+  surveyAuth,
+  limitWrite,
+  requireSurveyPermission('accounts:write'),
+  validate([
+    body('email').isEmail().withMessage('Invalid email format'),
+    body('full_name').isString().trim().isLength({ min: 2, max: 160 }).withMessage('Full name is required'),
+    body('password').isString().notEmpty().withMessage('Password is required'),
+    body('zone').optional({ values: 'null' }).isString().isLength({ max: 120 }),
+    notAllowed('role'),
+    notAllowed('status'),
+    notAllowed('supervisor_id'),
+  ]),
+  wrap(async (req, res) => {
+    const { email, full_name, password, zone } = req.body;
+    const account = await accounts.createSupervisor({ email, full_name, password, zone }, req.surveyUser!.id);
+    await surveyAudit(actorOf(req), 'account.created', { type: 'account', id: account.id }, undefined, { role: account.role });
+    return ResponseUtil.created(res, account);
+  })
+);
+
+router.patch(
+  '/supervisors/:id',
+  surveyAuth,
+  limitWrite,
+  requireSurveyPermission('accounts:write'),
+  validate([
+    param('id').isUUID().withMessage('Invalid id'),
+    body('email').optional().isEmail().withMessage('Invalid email format'),
+    body('full_name').optional().isString().trim().isLength({ min: 2, max: 160 }),
+    body('zone').optional({ values: 'null' }).isString().isLength({ max: 120 }),
+    notAllowed('role'),
+    notAllowed('status'),
+    notAllowed('phone'),
+    notAllowed('supervisor_id'),
+    body().custom((b) => ['email', 'full_name', 'zone'].some((k) => b && b[k] !== undefined)).withMessage('Nothing to update'),
+  ]),
+  wrap(async (req, res) => {
+    const { email, full_name, zone } = req.body;
+    const account = await accounts.updateSupervisor(req.params.id, { email, full_name, zone }, req.surveyUser!.id);
+    await surveyAudit(actorOf(req), 'account.updated', { type: 'account', id: account.id }, undefined, {
+      fields: ['email', 'full_name', 'zone'].filter((k) => (req.body as Record<string, unknown>)[k] !== undefined),
+    });
+    return ResponseUtil.success(res, account);
+  })
+);
+
+router.post(
+  '/supervisors/:id/status',
+  surveyAuth,
+  limitWrite,
+  requireSurveyPermission('accounts:write'),
+  validate([param('id').isUUID().withMessage('Invalid id'), body('status').isIn(['active', 'suspended']).withMessage('status must be active or suspended')]),
+  wrap(async (req, res) => {
+    const { account, from } = await accounts.setSupervisorStatus(req.params.id, req.body.status);
+    await surveyAudit(actorOf(req), 'account.updated', { type: 'account', id: account.id }, undefined, { fields: ['status'], from, to: account.status });
+    return ResponseUtil.success(res, account);
+  })
+);
+
+// --- Campagnes ---------------------------------------------------------------------------------
+// Réservées à l'administrateur de l'enquête (campaigns:read / campaigns:write). Superviseurs et enquêteurs : 403.
+const isoDate = (v: unknown) =>
+  typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(`${v}T00:00:00Z`)) && new Date(`${v}T00:00:00Z`).toISOString().startsWith(v);
+
+router.get(
+  '/campaigns',
+  surveyAuth,
+  limitRead,
+  requireSurveyPermission('campaigns:read'),
+  validate([
+    query('q').optional().isString().isLength({ max: 100 }),
+    query('status').optional().isIn([...campaigns.CAMPAIGN_STATUSES]),
+    query('from').optional().custom(isoDate).withMessage('from must be a date YYYY-MM-DD'),
+    query('to').optional().custom(isoDate).withMessage('to must be a date YYYY-MM-DD'),
+    query('sort').optional().isIn(['created', 'name', 'period']),
+    query('dir').optional().isIn(['asc', 'desc']),
+    query('limit').optional().isInt({ min: 1, max: 50 }),
+    query('offset').optional().isInt({ min: 0 }),
+  ]),
+  wrap(async (req, res) => {
+    const qs = req.query as Record<string, string | undefined>;
+    return ResponseUtil.success(
+      res,
+      await campaigns.listCampaigns({
+        q: qs.q?.trim() || undefined,
+        status: qs.status as campaigns.CampaignStatus | undefined,
+        from: qs.from,
+        to: qs.to,
+        sort: qs.sort as 'created' | 'name' | 'period' | undefined,
+        dir: qs.dir as 'asc' | 'desc' | undefined,
+        limit: parseInt(qs.limit || '10', 10),
+        offset: parseInt(qs.offset || '0', 10),
+      })
+    );
+  })
+);
+
+const positiveInt = (v: unknown) => typeof v === 'number' && Number.isInteger(v) && v >= 1 && v <= 2147483647;
+
+// Versions publiées sélectionnables pour une nouvelle campagne : lecture seule, sans contenu, réservée à l'administrateur.
+router.get(
+  '/questionnaires/published',
+  surveyAuth,
+  limitRead,
+  requireSurveyPermission('campaigns:write'),
+  wrap(async (_req, res) => ResponseUtil.success(res, await campaigns.listPublishedQuestionnaires()))
+);
+
+// Création : TOUJOURS en brouillon, avec questionnaire et version exacts (une transaction). L'activation reste distincte.
+router.post(
+  '/campaigns',
+  surveyAuth,
+  limitWrite,
+  requireSurveyPermission('campaigns:write'),
+  validate([
+    body('name').isString().trim().isLength({ min: 3, max: 160 }).withMessage('name must be 3 to 160 characters'),
+    body('description').optional({ values: 'null' }).isString().isLength({ max: 300 }),
+    body('starts_on').custom(isoDate).withMessage('starts_on is required and must be a date YYYY-MM-DD'),
+    body('ends_on').custom(isoDate).withMessage('ends_on is required and must be a date YYYY-MM-DD'),
+    body('questionnaire_id').isUUID().withMessage('questionnaire_id is required'),
+    body('target_interviews').optional({ values: 'null' }).custom(positiveInt).withMessage('target_interviews must be a positive integer'),
+  ]),
+  wrap(async (req, res) => {
+    // Clé d'idempotence : en-tête facultatif (sans lui, la création n'est pas protégée contre le rejeu), mais s'il est présent il doit
+    // être un UUID v4. Elle est liée au compte du jeton et à l'opération `campaign.create` par le service.
+    const rawKey = req.header('Idempotency-Key');
+    if (rawKey !== undefined && !campaigns.isIdempotencyKey(rawKey)) {
+      throw new SurveyError(400, 'Idempotency-Key must be a UUID v4', 'INVALID_IDEMPOTENCY_KEY');
+    }
+    // La campagne, sa trace d'audit `campaign.created` et le résultat à rejouer sont validés dans la même transaction (le service).
+    const r = await campaigns.createCampaign(req.body, { actor: actorOf(req), idempotencyKey: rawKey });
+    if (r.replayed) {
+      res.setHeader('Idempotency-Replayed', 'true');
+      res.setHeader('Access-Control-Expose-Headers', 'Idempotency-Replayed'); // lisible par un client navigateur d'une autre origine
+    }
+    return ResponseUtil.created(res, r.campaign); // 201 : le statut mémorisé est toujours 201 (création)
+  })
+);
+
+// Détail d'une campagne (écran « Détail d'une campagne ») : agrégats uniquement, aucune donnée individuelle.
+router.get(
+  '/campaigns/:id',
+  surveyAuth,
+  limitRead,
+  requireSurveyPermission('campaigns:read'),
+  validate([param('id').isUUID().withMessage('Invalid id')]),
+  wrap(async (req, res) => ResponseUtil.success(res, await campaigns.getCampaignDetail(req.params.id)))
+);
+
+// Objectif de collecte : brouillon seulement (409 TARGET_LOCKED sinon). `null` retire l'objectif. Audit atomique : ancienne et nouvelle valeur, dans la même transaction.
+router.patch(
+  '/campaigns/:id/target',
+  surveyAuth,
+  limitWrite,
+  requireSurveyPermission('campaigns:write'),
+  validate([
+    param('id').isUUID().withMessage('Invalid id'),
+    body('target_interviews')
+      .custom((v, { req }) => Object.prototype.hasOwnProperty.call(req.body, 'target_interviews') && (v === null || positiveInt(v)))
+      .withMessage('target_interviews must be a positive integer or null'),
+  ]),
+  wrap(async (req, res) => {
+    // L'audit est écrit dans la même transaction que la modification (voir updateTargetInterviews).
+    await campaigns.updateTargetInterviews(req.params.id, req.body.target_interviews, actorOf(req));
+    return ResponseUtil.success(res, await campaigns.getCampaignDetail(req.params.id));
+  })
+);
+
+
+// --- Questionnaire ----------------------------------------------------------------------------
+// Le schéma versionné (questions, options, conditions, consentement) vient de la base : aucune question n'est codée en dur.
+router.get('/questionnaires/active', surveyAuth, limitRead, requireSurveyPermission('questionnaires:read'), wrap(async (_req, res) => {
+  const q = await responses.getActiveQuestionnaire();
+  if (!q) return ResponseUtil.notFound(res, 'No active questionnaire');
+  return ResponseUtil.success(res, q);
+}));
+
+// --- Réponses ---------------------------------------------------------------------------------
+// Un entretien n'est enregistré que COMPLET : consentement explicite (true) ET réponses valides contre la version exacte du questionnaire
+// (questions obligatoires, affichage conditionnel). Aucun enregistrement « consentement seul ». L'enquêteur est TOUJOURS celui du jeton.
+router.post(
+  '/responses',
+  surveyAuth,
+  limitWrite,
+  requireSurveyPermission('responses:create'),
+  validate([
+    body('client_uuid').optional().isUUID().withMessage('Invalid client_uuid'),
+    body('consent_given').isBoolean({ strict: true }).withMessage('consent_given must be a boolean'),
+    body('consent_text_version').isString().trim().isLength({ min: 1, max: 40 }).withMessage('consent_text_version is required'),
+    body('questionnaire_id').isUUID().withMessage('questionnaire_id is required'),
+    body('questionnaire_version').optional({ values: 'null' }).isInt({ min: 1 }),
+    body('language').optional({ values: 'null' }).isString().isLength({ max: 8 }),
+    body('started_at').optional({ values: 'null' }).isISO8601().withMessage('Invalid started_at'),
+    body('answers').isObject().withMessage('answers is required'),
+    body('respondent').optional().isObject().withMessage('respondent must be an object'),
+    body('contact').optional({ values: 'null' }).isString().isLength({ max: 500 }),
+  ]),
+  wrap(async (req, res) => {
+    const client_uuid = req.body.client_uuid || crypto.randomUUID();
+    const { response, created } = await responses.submitInterview(req.surveyUser!, {
+      client_uuid,
+      questionnaire_id: req.body.questionnaire_id,
+      questionnaire_version: req.body.questionnaire_version ?? undefined,
+      consent_given: req.body.consent_given,
+      consent_text_version: req.body.consent_text_version,
+      language: req.body.language,
+      started_at: req.body.started_at,
+      respondent: req.body.respondent || {},
+      answers: req.body.answers,
+      contact: req.body.contact,
+    });
+    if (created) await surveyAudit(actorOf(req), 'response.submitted', { type: 'response', id: response.id }, undefined, { questionnaire_version: response.questionnaire_version });
+    return created ? ResponseUtil.created(res, response) : ResponseUtil.success(res, response);
+  })
+);
+
+router.get(
+  '/responses',
+  surveyAuth,
+  limitRead,
+  validate([query('limit').optional().isInt({ min: 1, max: 100 }), query('offset').optional().isInt({ min: 0 })]),
+  wrap(async (req, res) => {
+    const u = req.surveyUser!;
+    if (!permissionsOf(u.role).some((p) => p.startsWith('responses:read'))) return ResponseUtil.forbidden(res, 'Insufficient permissions');
+    const limit = parseInt(String(req.query.limit || '50'), 10);
+    const offset = parseInt(String(req.query.offset || '0'), 10);
+    const r = await responses.listResponses(u, limit, offset);
+    // `data` reste la liste (compatibilité) ; les totaux EXACTS (jamais déduits de la liste tronquée) sont dans `meta`.
+    return ResponseUtil.success(res, r.items, undefined, { total: r.total, today: r.today });
+  })
+);
+
+export default router;
