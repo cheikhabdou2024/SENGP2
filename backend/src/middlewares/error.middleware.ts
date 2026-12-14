@@ -1,18 +1,20 @@
 import { Request, Response, NextFunction } from 'express';
 import { ResponseUtil } from '../utils/response';
 import logger from '../utils/logger';
+import { safeError } from '../utils/logSanitizer';
+import { routeLabel } from '../utils/routeLabel';
 
 export class ErrorMiddleware {
   /**
    * Global error handler
    */
   static handle(err: any, req: Request, res: Response, next: NextFunction): void {
-    logger.error('Error occurred:', {
-      error: err.message,
-      stack: err.stack,
-      url: req.originalUrl,
+    // Liste blanche : pas d'URL avec query string, pas d'IP, pas de champs PostgreSQL porteurs de valeurs.
+    logger.error('request_error', {
+      action: 'request_error',
+      ...safeError(err),
       method: req.method,
-      ip: req.ip,
+      route: routeLabel(req),
     });
 
     // Database errors

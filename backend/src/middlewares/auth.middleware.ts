@@ -3,6 +3,7 @@ import jwt from 'jsonwebtoken';
 import { AuthRequest, TokenPayload, UserType } from '../types';
 import { ResponseUtil } from '../utils/response';
 import logger from '../utils/logger';
+import { setRequestUserId } from '../utils/requestContext';
 
 export class AuthMiddleware {
   /**
@@ -34,6 +35,7 @@ export class AuthMiddleware {
         email: decoded.email,
         user_type: decoded.role,
       };
+      setRequestUserId(decoded.sub);
 
       next();
     } catch (error: any) {
@@ -96,6 +98,7 @@ export class AuthMiddleware {
         email: decoded.email,
         user_type: decoded.role,
       };
+      setRequestUserId(decoded.sub);
 
       next();
     } catch (error) {

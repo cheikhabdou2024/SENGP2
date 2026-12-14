@@ -1,5 +1,7 @@
 import { Pool, PoolConfig } from 'pg';
 import dotenv from 'dotenv';
+import logger, { flushLogger } from '../utils/logger';
+import { safeError } from '../utils/logSanitizer';
 
 dotenv.config();
 
@@ -53,8 +55,8 @@ const pool = new Pool(poolConfig);
 
 // Handle pool errors
 pool.on('error', (err) => {
-  console.error('Unexpected error on idle client', err);
-  process.exit(-1);
+  logger.error('database_idle_client_error', { action: 'database_idle_client_error', ...safeError(err) });
+  void flushLogger().finally(() => process.exit(-1));
 });
 
 // Test database connection
@@ -63,10 +65,10 @@ export const testConnection = async (): Promise<boolean> => {
     const client = await pool.connect();
     await client.query('SELECT NOW()');
     client.release();
-    console.log('✅ Database connected successfully');
+    logger.info('database_connected', { action: 'database_connect', status: 'success' });
     return true;
   } catch (error) {
-    console.error('❌ Database connection failed:', error);
+    logger.error('database_connection_failed', { action: 'database_connect', status: 'failure', ...safeError(error) });
     return false;
   }
 };
