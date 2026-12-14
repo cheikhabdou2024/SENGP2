@@ -1,8 +1,6 @@
-import crypto from 'crypto';
 import { getSurveyPool } from './db';
 import { SurveyError } from './http';
-import { surveyConfig } from './config';
-import { hmacKey } from './rateLimit/keys';
+import { ErasureKeyError, erasureHmac, newErasureReference, requireErasureKeyring } from './erasureKeys';
 import { SurveyUser } from './auth';
 import { QuestionnaireDefinition, validateSubmission } from './questionnaire/engine';
 
@@ -89,8 +87,16 @@ export async function submitInterview(user: SurveyUser, input: SubmitInterviewIn
   }
 
   // Référence d'effacement : 128 bits aléatoires, remise UNE fois au répondant ; seul son HMAC est stocké.
-  const erasureRef = newErasureReference();
-  const erasureHmac = erasureRefHmac(erasureRef);
+  // Clé d'effacement INDÉPENDANTE du secret des jetons, versionnée ; absente : l'entretien n'est pas enregistré (503 générique côté route).
+  let keyring;
+  try {
+    keyring = requireErasureKeyring();
+  } catch (e) {
+    if (e instanceof ErasureKeyError) throw new SurveyError(503, 'Service temporarily unavailable');
+    throw e;
+  }
+  const erasureRef = newErasureReference(keyring.currentVersion);
+  const refHmac = erasureHmac(keyring, keyring.currentVersion, erasureRef.replace(/^v\d+-/, '').replace(/-/g, ''));
 
   const client = await getSurveyPool().connect();
   try {
@@ -98,12 +104,12 @@ export async function submitInterview(user: SurveyUser, input: SubmitInterviewIn
     const inserted = await client.query(
       `INSERT INTO survey.responses
           (client_uuid, campaign_id, questionnaire_id, questionnaire_version, investigator_id, status,
-           consent_given, consent_text_version, consent_at, language, started_at, submitted_at, erasure_ref_hmac)
-       VALUES ($1, $2, $3, $4, $5, 'submitted', TRUE, $6, NOW(), $7, $8, NOW(), $9)
+           consent_given, consent_text_version, consent_at, language, started_at, submitted_at, erasure_ref_hmac, erasure_key_version)
+       VALUES ($1, $2, $3, $4, $5, 'submitted', TRUE, $6, NOW(), $7, $8, NOW(), $9, $10)
        ON CONFLICT (client_uuid) DO NOTHING
        RETURNING ${COLUMNS}`,
       [input.client_uuid, questionnaire.campaign_id, questionnaire.id, questionnaire.version, user.id,
-        def.consent.version, input.language || null, startedAt, erasureHmac]
+        def.consent.version, input.language || null, startedAt, refHmac, keyring.currentVersion]
     );
     if (!inserted.rowCount) {
       await client.query('ROLLBACK');
@@ -166,18 +172,4 @@ export async function listResponses(user: SurveyUser, limit: number, offset: num
     ),
   ]);
   return { items: items.rows, total: totals.rows[0].total as number, today: totals.rows[0].today as number };
-}
-
-/** Référence d'effacement : 128 bits aléatoires, présentée en 8 groupes hexadécimaux de 4 caractères. Elle localise une réponse, elle n'autorise rien. */
-export function newErasureReference(): string {
-  return crypto.randomBytes(16).toString('hex').replace(/(.{4})(?=.)/g, '$1-');
-}
-
-export function normalizeErasureReference(ref: string): string {
-  return String(ref).trim().toLowerCase().replace(/[\s-]/g, '');
-}
-
-export function erasureRefHmac(ref: string, secret: string = surveyConfig().secret || ''): Buffer {
-  if (!secret) throw new Error('Survey is not configured');
-  return hmacKey(secret, 'erasure', normalizeErasureReference(ref));
 }

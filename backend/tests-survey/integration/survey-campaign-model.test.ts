@@ -503,7 +503,7 @@ describe('D. recherche insensible à la casse et aux accents', () => {
 
 // =================================================================================================
 describe('migration 004 : reprise des données existantes', () => {
-  const ALL_AFTER_003 = ['004_campaign_model.sql', '005_campaign_creation.sql', '006_idempotency_keys.sql', '007_rate_limiter.sql', '008_erasure_and_idempotency_purge.sql'];
+  const ALL_AFTER_003 = ['004_campaign_model.sql', '005_campaign_creation.sql', '006_idempotency_keys.sql', '007_rate_limiter.sql', '008_erasure_and_idempotency_purge.sql', '009_erasure_key_version.sql'];
   async function legacySchema() {
     // Reconstitue une base « avant 004 » : migrations 001 à 003 seulement (même chemin que la production : bootstrap puis migrateur).
     const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'survey-legacy-'));

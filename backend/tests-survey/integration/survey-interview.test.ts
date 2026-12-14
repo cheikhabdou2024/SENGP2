@@ -82,11 +82,11 @@ describe('enregistrement d\'un entretien', () => {
     const res = await post(inv, interview({ client_uuid }));
     expect(res.status).toBe(201);
     const ref: string = res.body.data.erasure_reference;
-    expect(ref).toMatch(/^[0-9a-f]{4}(-[0-9a-f]{4}){7}$/);
-    expect(ref.split('-')).toHaveLength(8);
+    expect(ref).toMatch(/^v1-[0-9a-f]{4}(-[0-9a-f]{4}){7}$/);
+    expect(ref.split('-')).toHaveLength(9);
     // Deux entretiens : deux références distinctes.
     const other = await post(inv, interview());
-    expect(other.body.data.erasure_reference).toMatch(/^[0-9a-f]{4}(-[0-9a-f]{4}){7}$/);
+    expect(other.body.data.erasure_reference).toMatch(/^v1-[0-9a-f]{4}(-[0-9a-f]{4}){7}$/);
     expect(other.body.data.erasure_reference).not.toBe(ref);
     // Rejeu : pas de seconde remise ; la liste ne la montre pas non plus.
     const again = await post(inv, interview({ client_uuid }));

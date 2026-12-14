@@ -34,8 +34,8 @@ describe('clés HMAC', () => {
   });
   it('domaines séparés : la même valeur ne donne pas la même clé', () => {
     const v = 'same-value';
-    const ks = (['ip', 'email', 'account', 'erasure'] as const).map((d) => hmacKey(S, d, v).toString('hex'));
-    expect(new Set(ks).size).toBe(4);
+    const ks = (['ip', 'email', 'account'] as const).map((d) => hmacKey(S, d, v).toString('hex'));
+    expect(new Set(ks).size).toBe(3);
   });
   it('dépend du secret', () => {
     expect(hmacKey(S, 'ip', 'x').equals(hmacKey(S + '!', 'ip', 'x'))).toBe(false);

@@ -410,7 +410,7 @@ describe('cloisonnement des enregistrements', () => {
     expect(first.status).toBe(201);
     expect(again.status).toBe(200);
     expect(again.body.data.id).toBe(first.body.data.id);
-    expect(first.body.data.erasure_reference).toMatch(/^([0-9a-f]{4}-){7}[0-9a-f]{4}$/);
+    expect(first.body.data.erasure_reference).toMatch(/^v1-([0-9a-f]{4}-){7}[0-9a-f]{4}$/);
     expect(again.body.data.erasure_reference).toBeUndefined();
     expect((await api().post(`${API}/responses`).set(sAuth(invB)).send(interviewBody(questionnaireId, { client_uuid }))).status).toBe(409);
     expect((await sql('SELECT COUNT(*)::int AS n FROM survey.responses')).rows[0].n).toBe(1);

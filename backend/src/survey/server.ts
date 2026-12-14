@@ -4,6 +4,7 @@ import dotenv from 'dotenv';
 import { createSurveyApp } from './app';
 import { surveyConfig } from './config';
 import { closeSurveyPool, getSurveyPool } from './db';
+import { requireErasureKeyring } from './erasureKeys';
 import { log } from './log';
 import { purgeRateEvents } from './rateLimit/limiter';
 
@@ -39,6 +40,14 @@ async function main(): Promise<void> {
   } else {
     const cfg = surveyConfig();
     if (production && !cfg.enabled) fail('config');
+    // Clé d'effacement indépendante et versionnée : obligatoire en production (sans elle, aucune référence d'effacement ne peut être émise).
+    if (production) {
+      try {
+        requireErasureKeyring();
+      } catch {
+        fail('config');
+      }
+    }
     try {
       if (cfg.enabled) getSurveyPool(); // en production : refuse de démarrer si TLS/CA/URL ne sont pas conformes
       app = createSurveyApp();

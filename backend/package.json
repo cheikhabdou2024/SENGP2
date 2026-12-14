@@ -28,7 +28,8 @@
     "survey:seed-questionnaire": "ts-node src/survey/cli/seed-questionnaire.ts",
     "survey:erase-respondent": "ts-node src/survey/cli/erase-respondent.ts",
     "start:survey": "NODE_ENV=production node dist/survey/server.js",
-    "survey:replay-erasures": "ts-node src/survey/cli/replay-erasures.ts"
+    "survey:replay-erasures": "ts-node src/survey/cli/replay-erasures.ts",
+    "survey:find-respondent": "ts-node src/survey/cli/find-respondent.ts"
   },
   "keywords": [
     "sengp",

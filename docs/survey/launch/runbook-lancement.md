@@ -36,7 +36,7 @@ Référence d'architecture : `../architecture-service-survey.md`. Procédure d'e
 ---
 
 ## G0 — Conditions juridiques et périmètre (aucune opération technique)
-Bloquants de collecte (cases à cocher dans `../data-erasure-procedure.md` §8) : responsable du traitement validé, durée de conservation définie, canal d'exercice des droits validé, consentement V1 approuvé, procédure d'effacement opérationnelle et testée. Rien ne se publie ni ne se collecte avant cela.
+Bloquants de collecte (cases à cocher dans `../data-erasure-procedure.md` §9, dont le **registre externe DynamoDB** opérationnel, la clé d'effacement et la procédure de référence perdue) : responsable du traitement validé, durée de conservation définie, canal d'exercice des droits validé, consentement V1 approuvé, procédure d'effacement opérationnelle et testée. Rien ne se publie ni ne se collecte avant cela.
 
 ## G1a — Lecture AWS (lecture seule, autorisée séparément)
 À relever, sans rien modifier : identité (`sts get-caller-identity`, compte 7592) ; éligibilité App Runner ; service existant `sengp-backend` (version d'image en service, configuration) ; RDS `sengp-db` (version PostgreSQL, classe, `max_connections`, sauvegardes et rétention, protection contre la suppression, ACL du schéma `public`) ; réseau (VPC, sous-réseaux privés, groupes de sécurité existants, connecteur VPC existant) ; ECR/CodeBuild/S3 existants ; droits réels du profil `sengp` (si insuffisants : s'arrêter). Capacité : `survey_app` (15 connexions, pool de 5 par instance, 3 instances au plus) doit tenir dans `max_connections`.
@@ -50,7 +50,7 @@ Bloquants de collecte (cases à cocher dans `../data-erasure-procedure.md` §8) 
 **Retour arrière :** supprimer les tags d'images ; rien n'est déployé.
 
 ## G2 — Secrets, IAM, réseau
-1. Secrets (valeurs générées **en mémoire**, jamais affichées) : `sengp/survey/prod/SURVEY_JWT_SECRET` (≥ 32 caractères aléatoires, différent de `JWT_SECRET`) ; `sengp/survey/prod/SURVEY_DATABASE_URL` (créé en G4a, une fois le mot de passe de `survey_app` généré : `postgres://survey_app:…@<nom DNS RDS>:5432/<base>?sslmode=verify-full`, **nom DNS**, jamais l'IP).
+1. Secrets (valeurs générées **en mémoire**, jamais affichées) : `sengp/survey/prod/SURVEY_JWT_SECRET` (≥ 32 caractères aléatoires, différent de `JWT_SECRET`) ; `sengp/survey/prod/SURVEY_ERASURE_HMAC_KEY` (clé d'effacement courante, **indépendante** de la précédente) et, pour la CLI d'effacement seulement, `sengp/survey/prod/SURVEY_ERASURE_HMAC_KEYS_RETIRED` (voir `data-erasure-procedure.md` §2) ; `sengp/survey/prod/SURVEY_DATABASE_URL` (créé en G4a, une fois le mot de passe de `survey_app` généré : `postgres://survey_app:…@<nom DNS RDS>:5432/<base>?sslmode=verify-full`, **nom DNS**, jamais l'IP).
 2. Rôles `sengp-survey-apprunner-instance` et `sengp-survey-apprunner-access` (`infra/iam-apprunner-*.json`).
 3. Groupe de sécurité `sengp-survey-apprunner`, connecteur VPC dédié, règle d'entrée RDS permanente depuis ce groupe (`infra/security-groups.md`).
 **Interdit :** modifier `secrets-apprunner`, le connecteur ou le groupe de SEN GP.
@@ -97,7 +97,7 @@ Instantané RDS manuel **avant toute migration** (attendre `available`) ; règle
 **Retour arrière :** WAF : revenir à BLOCK + opérateurs ; retirer le domaine du projet `sengp-survey` ; voir §3.
 
 ## G9 — Collecte
-Conditions : G0 entièrement validé, procédure d'effacement **opérationnelle et testée**, registre externe en place. Publier la version 1 du questionnaire : `SURVEY_CONFIRM_PUBLISH_V1=legal-consent-validated npm run survey:seed-questionnaire` (refuse sans la variable). Ouverture **progressive** (quelques enquêteurs réels d'abord), suivi des alertes, vérification des sauvegardes.
+Conditions : G0 entièrement validé, procédure d'effacement **opérationnelle et testée de bout en bout**, **registre externe DynamoDB créé (autorisation AWS distincte), chiffré, écriture et rejeu testés**, clés d'effacement en place. Publier la version 1 du questionnaire : `SURVEY_CONFIRM_PUBLISH_V1=legal-consent-validated npm run survey:seed-questionnaire` (refuse sans la variable). Ouverture **progressive** (quelques enquêteurs réels d'abord), suivi des alertes, vérification des sauvegardes.
 
 ---
 
@@ -118,4 +118,4 @@ Le service Survey est indépendant : aucun retour arrière ne touche SEN GP.
 | G5 | Web ACL en place **avant** le premier trafic, secrets présents |
 | G6 | origine API réelle connue, dossier généré par `prepare-deploy` |
 | G7 | image B en service, diagnostic retiré, règles WAF testées en Count |
-| G9 | cases du §8 de `data-erasure-procedure.md` toutes cochées |
+| G9 | cases du §9 de `data-erasure-procedure.md` toutes cochées |

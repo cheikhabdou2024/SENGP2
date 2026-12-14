@@ -10,6 +10,9 @@ process.env.NODE_ENV = 'test';
 process.env.BCRYPT_ROUNDS = '4';
 process.env.JWT_SECRET = 'integration-main-secret-different-from-survey';
 process.env.SURVEY_JWT_SECRET = 'survey-integration-test-secret-0123456789abcdef';
+process.env.SURVEY_ERASURE_HMAC_KEY = 'erasure-integration-test-key-0123456789abcdef-1';
+process.env.SURVEY_ERASURE_HMAC_KEY_VERSION = '1';
+delete process.env.SURVEY_ERASURE_HMAC_KEYS_RETIRED;
 delete process.env.SURVEY_DB_CA_FILE;
 
 // Journaux JSON du service : silencieux pendant les tests (les tests qui les inspectent installent leur propre sortie).

@@ -1,49 +1,57 @@
-# Rapport de tests — S1 (SEN GP Survey isolé)
+# Rapport de tests — S1 (SEN GP Survey isolé), version actualisée
 
-Exécutions **locales** (Windows, PostgreSQL 16.16 embarqué jetable, base `sengp_test`), données **synthétiques**. **Aucune CI n'a tourné** (rien n'est poussé) ; Docker n'a jamais été exécuté (absent de la machine). Rien n'a été exécuté contre AWS, la vraie base RDS, Vercel ou le DNS.
+Exécutions **locales** (Windows, PostgreSQL 16.16 embarqué jetable, bases `sengp_test` et `sengp_main_test`), données **synthétiques**. **Aucune CI GitHub n'a tourné** et **Docker n'a jamais été exécuté** (rien n'est poussé ; Docker absent de la machine). Rien n'a été exécuté contre AWS, la vraie base RDS, Vercel ou le DNS.
 
-## Résultats réels
-| Contrôle | Node 24 | Node 26 |
+## Passes complètes (une exécution complète par version de Node)
+| Contrôle | Node 24.24.0 | Node 26.15.0 |
 |---|---|---|
-| Typecheck backend (`tsc --noEmit`) et tests | OK | OK |
-| ESLint `src/survey` + `tests-survey` (0 avertissement) / `src tests` principal (0 erreur, 6 avertissements préexistants) | OK | — |
-| Tests unitaires Survey (`jest.survey.config.js`, 9 suites) | 133/133 | 133/133 |
-| Tests d'intégration Survey, 15 suites (hors TLS) | **329/329** (limiter 25, security 34, campaign-model 48, idempotency 45, detail 27, investigators 23, supervisors 17, campaigns 21, creation 21, interview 25, dashboard-api 15, schema 16, erasure 7, trustProxy 3, smoke 2) **328/329** à la première passe (14 suites vertes), puis `limiter.test.ts` **25/25** après correction (voir ci-dessous) |
-| TLS (serveur PostgreSQL local avec TLS, CA de test) | 6/6 | — |
-| Frontend (`survey`, `node --test`) | 221/221 | 221/221 |
-| Backend principal : tests unitaires | 35/35 | — |
+| Typecheck backend + tests Survey (`tsc --noEmit`) | OK | OK |
+| Tests unitaires Survey (11 suites) | **145/145** | **145/145** |
+| Tests d'intégration Survey (17 suites, **TLS compris**, 0 ignoré) | **346/346** | **346/346** |
+| Frontend (`survey`, `npm test`, 221 tests) | **221/221** | **221/221** |
+| ESLint `src/survey` + `tests-survey` (`--max-warnings 0`) | OK (relancé après un nettoyage d'une variable inutilisée dans un test, sans relancer la passe complète) | — |
 
-### Node 26 — intégration
-Première passe complète : 328/329. L'unique échec était un défaut **du test** (`limiter.test.ts`) : ses pools de test n'avaient pas de gestionnaire d'erreur, et le test « base inaccessible » coupe volontairement leurs connexions ; Node 26 transforme alors l'événement `error` non géré en plantage (Node 24 ne le faisait pas). Correction : gestionnaire d'erreur sur ces pools (inclus dans le commit S1-D). `limiter.test.ts` relancé seul sur Node 26 : 25/25. La passe complète n'a pas été relancée en une seule exécution après ce correctif.
+Détail des 17 suites d'intégration (Node 24) : tls 6, campaign-model 48, campaign-idempotency 45, limiter 25, campaign-creation 21, campaigns 21, security 34, investigators 23, interview 25, campaign-detail 27, **erasure 12**, supervisors 17, dashboard-api 15, **migrations 6**, trustProxy 3, schema 16, smoke 2.
+
+Les suites TLS tournent contre un serveur PostgreSQL local **avec TLS** et une CA de test (bonne CA, mauvaise CA, bon nom d'hôte, adresse IP absente du certificat, bundle RDS officiel contre un serveur de test, serveur sans TLS : refus ; pool de l'application chiffré).
+
+### Correctifs apportés pendant ces contrôles
+- **Frontend sur Node 24** : la commande `node --test tests/` (dossier) échoue sur Node 24 (« Cannot find module … tests »). Corrigée : `node --test "tests/*.test.js"` (`engines` >= 22). *Rectification* : le compte rendu précédent annonçait « frontend 221/221 sur Node 24 » ; ce résultat avait en réalité été obtenu avec Node 20 par défaut. Il est maintenant **réellement** mesuré sur Node 24 et Node 26.
+- **Fuite d'un code d'erreur de configuration** : sans clé d'effacement, `POST /responses` répondait 503 avec le code interne `ERASURE_KEY_UNAVAILABLE`. Détecté par le nouveau test ; le code est retiré (503 générique).
+- Référence d'effacement sans version `v0`, refusée.
+
+## Migrations 001 à 009 et privilèges SQL (`migrations.test.ts`, `schema.test.ts`)
+- Fichiers numérotés sans trou de 001 à 009, inscrits **une seule fois** dans `schema_migrations`, dans l'ordre d'exécution ; une seconde exécution n'applique rien et ne change ni inscriptions ni droits.
+- Seule la 007 s'exécute sous `survey_rate_owner`. Tous les objets du schéma `survey` appartiennent à `survey_owner` ou `survey_rate_owner` (aucun à un rôle de connexion). Aucune migration ne cite `public.` ni ne crée d'extension ; **l'instantané du schéma `public` (objets, propriétaires, droits, colonnes, fonctions, ACL) est identique avant et après**.
+- Privilèges réels comparés à la matrice de référence, table par table (survey_app et survey_erasure), séquences, fonctions SECURITY DEFINER (7, `search_path` fixé, EXECUTE retiré à PUBLIC), `survey_rate_owner` sans accès aux données métier ; `survey_app` ne peut pas lire `public.users`, supprimer/modifier réponses ou journal, lire `rate_events`, faire `SET ROLE`, créer des objets, lire des fichiers.
+- Les migrations 001 à 008 n'ont pas été réécrites ; la 009 ajoute la version de clé d'effacement.
+
+## Effacement, clé indépendante, registre, rejeu (`erasure.test.ts`, `erasureKeys.test.ts`, `erasureLedger.test.ts`)
+Données synthétiques locales uniquement :
+- référence `v<N>-` + 128 bits, remise une fois, seul le HMAC et la version sont stockés ; introuvable en clair dans aucune table ;
+- **la rotation de `SURVEY_JWT_SECRET` n'invalide aucune référence** ; rotation de la clé d'effacement : référence de version 1 utilisable avec la clé 1 conservée, échec explicite et **aucune suppression** sans elle ; sans clé, aucun entretien n'est enregistré (503 générique) ;
+- suppression complète sans tombstone, autres répondants intacts, compteurs recalculés (`meta.total` suit les entretiens conservés) ; registre et audit sans donnée personnelle ; idempotence ; atomicité ;
+- registre externe (adaptateur fichier, détection des doublons, format strict, correspondance DynamoDB et condition d'écriture) et **rejeu après « restauration »** idempotent, sans doublon ;
+- référence perdue : recherche administrative **bornée** (période obligatoire), sans nom en sortie, cas aucune / une / plusieurs correspondances ; effacement par identifiant d'**un seul** entretien sans toucher à l'homonyme.
 
 ## Non-régression SEN GP
-- `scripts/check-sengp-unchanged.js origin/main` : OK — aucun fichier de la plateforme principale n'est modifié (seuls `backend/src/survey`, `backend/tests-survey`, `backend/survey-runtime`, `backend/certs`, `Dockerfile.survey`, jest Survey, scripts de `backend/package.json`, `survey/`, `docs/survey`, `scripts/`, `.github/workflows/survey.yml`, `.gitattributes`).
-- Fichiers explicitement inchangés : `backend/src/app.ts`, `backend/src/config/cors.ts`, `backend/src/middlewares/rateLimit.middleware.ts`, routes et contrôleurs principaux, `frontend/`, `website/`, `backend/Dockerfile`, `ci.yml`.
-- Lint et tests unitaires du backend principal inchangés et verts. Les **tests d'intégration du backend principal** (`npm run test:integration`) n'ont **pas** été relancés sur cette branche (aucune de leurs dépendances n'est modifiée).
+- `scripts/check-sengp-unchanged.js origin/main` : voir l'exécution finale ci-dessous ; aucun fichier de la plateforme principale n'est modifié (seuls les chemins Survey, `backend/package.json` pour ses `scripts`, `.gitattributes`, `scripts/`, `.github/workflows/survey.yml`).
+- Backend principal : ESLint `src tests` **0 erreur** (6 avertissements préexistants), tests unitaires **35/35**, tests d'intégration du backend principal (`npm run test:integration` sur une base dédiée `sengp_main_test`) **7/7**.
+- Fichiers inchangés : `backend/src/app.ts`, `config/cors.ts`, `middlewares/rateLimit.middleware.ts`, routes et contrôleurs principaux, `frontend/`, `website/`, `backend/Dockerfile`, `ci.yml`.
 
-## Limiteur : concurrence et exactitude (tests `limiter.test.ts`, deux pools simulant deux instances)
-- 200 tentatives erronées simultanées sur un compte : **exactement 5** réservations, 15 événements en base (aucun partiel).
-- 150 échecs par adresse : limite appliquée exactement (150 autorisées, la 151e refusée, compartiment `login_ip_failure`).
-- 300 tentatives par adresse (succès compris) : exactement 300, la 301e refusée (`login_ip_total`) ; les succès ne consomment pas le quota d'échecs.
-- 40 comptes derrière une même adresse : 40 connexions valides, 40 erreurs de saisie, 40 reconnexions, **aucun blocage** ; 120 tentatives totales, 40 échecs.
-- Deux instances : compteurs partagés (5 sur 6). `rate_consume` : exactement la limite sous 60 appels concurrents.
-- Succès et échec concurrents : chacun ne touche que son `request_id`. Finalisation idempotente ; contradictoire, clé non correspondante et réservation inconnue refusées.
-- Processus interrompu après réservation : événements `pending` restent comptés ; ils expirent après 15 minutes.
-- Frontières temporelles (±1 s autour de 15 minutes) et `Retry-After` (plus ancien événement, (n − limite + 1)-ième plus ancien, maximum entre compartiments).
-- Échec fermé : sans EXECUTE sur le limiteur → login, lectures et écritures en **503 générique** ; base inaccessible → 503, `/ready` 503 sans détail, `/health` 200.
+## Limiteur : concurrence et exactitude
+Inchangé et revalidé dans les deux passes : 200 tentatives simultanées sur un compte → exactement 5 ; 150 échecs et 300 tentatives par adresse appliqués exactement ; 40 utilisateurs derrière une adresse sans blocage ; deux instances partagent les compteurs ; succès/échec concurrents isolés par `request_id` ; `pending` compté jusqu'à expiration ; frontières de fenêtre et `Retry-After` ; échec fermé (503 générique) sans limiteur ou sans base.
 
-### Performance du limiteur (mesurée, 300 appels séquentiels, machine au repos, PostgreSQL 16 local)
-| | p50 | p95 | max |
-|---|---:|---:|---:|
-| `SELECT 1` (référence) | 0,58 ms | 0,81 ms | 1,08 ms |
-| `rate_consume` | 1,99 ms | 3,02 ms | 99,2 ms |
-| réservation + finalisation (2 appels) | 4,55 ms | 5,88 ms | 62,4 ms |
+### Performance du limiteur (300 appels séquentiels, PostgreSQL 16 local, machine sans autre charge)
+| Passe | `SELECT 1` p95 | `rate_consume` p50 / p95 / max | réservation + finalisation p50 / p95 / max |
+|---|---:|---|---|
+| Node 24 | 0,26 ms | 1,4 / 2,4 / 25,9 ms | 4,4 / 6,0 / 81,8 ms |
+| Node 26 | 0,97 ms | 2,0 / 3,0 / 47,2 ms | 5,5 / **29,2** / **1 151** ms |
 
-Surcoût p95 d'une consommation : **≈ 2,2 ms** (objectif < 10 ms atteint **localement**, séquentiel, une connexion). Une première mesure sur machine chargée donnait un p95 de ≈ 52 ms : la valeur dépend fortement de la charge de la machine ; à **reconfirmer sur la CI Linux** et sous charge concurrente représentative avant de s'y fier.
+Surcoût p95 d'une consommation ≈ **2 ms** (objectif < 10 ms atteint, séquentiel, une connexion). **Réserve** : pendant la passe Node 26, la réservation + finalisation a eu un p95 de 29 ms et un maximum de 1,15 s, ce qui dépasse l'objectif ; je l'attribue à du bruit de la machine (disque, antivirus) mais **je ne l'ai pas démontré**. Mesure à refaire sur la CI Linux, sous charge concurrente représentative, avant de conclure.
 
 ## Ce qui n'a PAS été exécuté ni prouvé
-- Le workflow `.github/workflows/survey.yml` (jamais lancé), le job Docker (construction des images A et B, démarrage, absence de diagnostic dans l'image B) et le job TLS CI (serveur PostgreSQL du runner).
-- À la place, une **simulation sans Docker** a été faite : compilation, `npm ci --omit=dev` du `survey-runtime`, suppression des fichiers de diagnostic, puis démarrage réel : image B sans aucune trace du diagnostic ; `/health` 200, `/ready` 200, routes SEN GP et routes supprimées en 404, routes métier sans jeton en 401 ; jeton de diagnostic ignoré par B ; production refusant `sslmode=disable`, l'absence de `SURVEY_TRUST_PROXY_HOPS` et une adresse IP à la place du nom DNS, sans mot de passe dans les journaux ; image A : seulement `/health` et le diagnostic (204 à usage unique, aucune adresse écrite). Ce n'est **pas** une preuve de build Docker.
-- Le diagnostic `trust proxy` sur le **vrai** service App Runner (mesure à la porte G5).
-- Le test e2e navigateur (`survey/e2e`, Playwright) : non lancé ; ses textes ont seulement été alignés.
-- Les opérations AWS, Vercel et DNS.
+- Le workflow `survey.yml` (jamais lancé) ; le job Docker (construction des images A et B, démarrage, absence de diagnostic dans l'image B) ; le job TLS de la CI (serveur PostgreSQL du runner).
+- À la place, une **simulation sans Docker** (compilation, `npm ci --omit=dev` de `survey-runtime`, suppression des fichiers de diagnostic, démarrage réel) a été faite avant ces décisions ; elle n'a pas été refaite après l'ajout de la clé d'effacement obligatoire en production, et ce n'est **pas** une preuve de build Docker.
+- L'écriture réelle dans DynamoDB (table, IAM, chiffrement : non créés, non implémentés).
+- Le diagnostic `trust proxy` sur le vrai service App Runner (G5) ; le test e2e navigateur (`survey/e2e`, Playwright) ; toute opération AWS, Vercel ou DNS.

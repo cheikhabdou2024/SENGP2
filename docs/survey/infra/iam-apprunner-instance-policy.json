@@ -1,5 +1,5 @@
 {
-  "_comment": "Politique du rôle d'instance sengp-survey-apprunner-instance (approbation : tasks.apprunner.amazonaws.com). Lecture de DEUX secrets, rien d'autre. NON CRÉÉE : création = porte G2. Remplacer <ACCOUNT_ID> au moment de l'exécution. Ne modifie ni n'étend la politique secrets-apprunner de SEN GP.",
+  "_comment": "Politique du rôle d'instance sengp-survey-apprunner-instance (approbation : tasks.apprunner.amazonaws.com). Lecture de TROIS secrets (base, jetons, clé COURANTE d'effacement), rien d'autre. Le secret des clés d'effacement RETIRÉES n'est lu que par la CLI d'effacement, jamais par le service. NON CRÉÉE : création = porte G2. Remplacer <ACCOUNT_ID> au moment de l'exécution. Ne modifie ni n'étend la politique secrets-apprunner de SEN GP.",
   "Version": "2012-10-17",
   "Statement": [
     {
@@ -8,7 +8,8 @@
       "Action": ["secretsmanager:GetSecretValue"],
       "Resource": [
         "arn:aws:secretsmanager:us-east-1:<ACCOUNT_ID>:secret:sengp/survey/prod/SURVEY_DATABASE_URL-*",
-        "arn:aws:secretsmanager:us-east-1:<ACCOUNT_ID>:secret:sengp/survey/prod/SURVEY_JWT_SECRET-*"
+        "arn:aws:secretsmanager:us-east-1:<ACCOUNT_ID>:secret:sengp/survey/prod/SURVEY_JWT_SECRET-*",
+        "arn:aws:secretsmanager:us-east-1:<ACCOUNT_ID>:secret:sengp/survey/prod/SURVEY_ERASURE_HMAC_KEY-*"
       ]
     }
   ]

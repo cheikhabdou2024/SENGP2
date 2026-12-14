@@ -1,14 +1,18 @@
 /**
- * Commande : npm run survey:erase-respondent -- --ref <référence d'effacement>
+ * Commande : npm run survey:erase-respondent -- (--ref <référence> | --response-id <uuid>) --ledger-file <registre.jsonl>
  *
- * Procédure administrative CONTRÔLÉE (voir docs/survey/data-erasure-procedure.md) : à lancer seulement après vérification de l'identité du
- * demandeur. Variables : SURVEY_ERASURE_DATABASE_URL (compte de connexion membre de survey_erasure, p. ex. survey_migrator ; jamais
- * affichée) et SURVEY_JWT_SECRET (pour calculer le HMAC de la référence). Affiche UNE ligne de registre à conserver hors de la base.
+ * Procédure administrative CONTRÔLÉE (docs/survey/data-erasure-procedure.md) : à lancer seulement après vérification de l'identité du
+ * demandeur (et, pour --response-id, après la recherche administrative `survey:find-respondent` et la vérification de la correspondance).
+ * Variables (jamais affichées) : SURVEY_ERASURE_DATABASE_URL (compte de connexion membre de survey_erasure), SURVEY_ERASURE_HMAC_KEY,
+ * SURVEY_ERASURE_HMAC_KEY_VERSION et SURVEY_ERASURE_HMAC_KEYS_RETIRED. L'inscription au registre externe est OBLIGATOIRE :
+ * sans --ledger-file, la commande refuse de supprimer.
  */
 import { Client } from 'pg';
 import dotenv from 'dotenv';
 import { buildClientConfig, tlsOptionsFromEnv } from '../db';
-import { eraseByReference } from '../erasure';
+import { eraseByReference, eraseByResponseId, ledgerEntryOf } from '../erasure';
+import { FileLedger } from '../erasureLedger';
+import { requireErasureKeyring } from '../erasureKeys';
 
 dotenv.config();
 
@@ -19,17 +23,23 @@ function arg(name: string): string | undefined {
 
 (async () => {
   const ref = arg('ref');
+  const responseId = arg('response-id');
+  const ledgerFile = arg('ledger-file');
   const url = process.env.SURVEY_ERASURE_DATABASE_URL;
-  const secret = process.env.SURVEY_JWT_SECRET;
-  if (!ref || !url || !secret) {
-    console.error('Usage: npm run survey:erase-respondent -- --ref <reference>   (SURVEY_ERASURE_DATABASE_URL and SURVEY_JWT_SECRET required)');
+  if (!url || !ledgerFile || (!ref && !responseId) || (ref && responseId)) {
+    console.error('Usage: npm run survey:erase-respondent -- (--ref <reference> | --response-id <uuid>) --ledger-file <file.jsonl>   (SURVEY_ERASURE_DATABASE_URL required)');
     process.exit(1);
   }
   const client = new Client(buildClientConfig(url, tlsOptionsFromEnv()));
   await client.connect();
   try {
-    const r = await eraseByReference(client, ref, secret);
-    console.log(JSON.stringify({ v: 1, request_hmac: r.requestHmacHex, outcome: r.outcome, rows_removed: r.rowsRemoved, at: new Date().toISOString() }));
+    const r = ref ? await eraseByReference(client, ref, requireErasureKeyring()) : await eraseByResponseId(client, responseId as string);
+    if (r.requestHmacHex) {
+      const status = new FileLedger(ledgerFile).append(ledgerEntryOf(r));
+      console.log(JSON.stringify({ ...ledgerEntryOf(r), ledger: status, rows_removed: r.rowsRemoved }));
+    } else {
+      console.log(JSON.stringify({ outcome: r.outcome, ledger: 'none' }));
+    }
     process.exit(r.outcome === 'erased' ? 0 : 2);
   } finally {
     await client.end();

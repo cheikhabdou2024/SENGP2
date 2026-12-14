@@ -3,10 +3,10 @@ import net from 'net';
 
 /**
  * Clés du limiteur : HMAC-SHA-256 d'une valeur normalisée, avec une sous-clé issue de HKDF-SHA-256 à partir de SURVEY_JWT_SECRET
- * et d'un contexte propre à Survey. Les domaines `ip`, `email`, `account` et `erasure` sont SÉPARÉS : la même valeur ne donne pas la même clé.
+ * et d'un contexte propre à Survey. Les domaines `ip`, `email` et `account` sont SÉPARÉS : la même valeur ne donne pas la même clé.
  * Aucune adresse IP ni adresse e-mail n'est stockée ou journalisée en clair.
  */
-export type KeyDomain = 'ip' | 'email' | 'account' | 'erasure';
+export type KeyDomain = 'ip' | 'email' | 'account';
 
 const SALT = Buffer.from('sengp-survey/rate-limiter/v1', 'utf8');
 const derived = new Map<string, Buffer>();
