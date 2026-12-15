@@ -12,6 +12,7 @@ import { LimiterUnavailable, finalizeLogin, reserveLogin, resetAccountFailures }
 import { limitRead, limitWrite } from './rateLimit/middleware';
 import * as accounts from './accounts.service';
 import * as responses from './responses.service';
+import { collectionGate } from './collection';
 import * as campaigns from './campaigns.service';
 
 /**
@@ -492,7 +493,7 @@ router.patch(
 
 // --- Questionnaire ----------------------------------------------------------------------------
 // Le schéma versionné (questions, options, conditions, consentement) vient de la base : aucune question n'est codée en dur.
-router.get('/questionnaires/active', surveyAuth, limitRead, requireSurveyPermission('questionnaires:read'), wrap(async (_req, res) => {
+router.get('/questionnaires/active', surveyAuth, limitRead, requireSurveyPermission('questionnaires:read'), collectionGate, wrap(async (_req, res) => {
   const q = await responses.getActiveQuestionnaire();
   if (!q) return ResponseUtil.notFound(res, 'No active questionnaire');
   return ResponseUtil.success(res, q);
@@ -506,6 +507,7 @@ router.post(
   surveyAuth,
   limitWrite,
   requireSurveyPermission('responses:create'),
+  collectionGate,
   validate([
     body('client_uuid').exists().isUUID().withMessage('client_uuid is required and must be a UUID'),
     body('erasure_reference').isString().matches(/^v[1-9]\d{0,3}-[0-9a-fA-F]{4}(?:-[0-9a-fA-F]{4}){7}$/).withMessage('Invalid erasure_reference'),

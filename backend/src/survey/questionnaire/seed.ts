@@ -2,6 +2,7 @@ import { isDeepStrictEqual } from 'util';
 import { Pool } from 'pg';
 import v1 from './v1.json';
 import { checkDefinition, QuestionnaireDefinition } from './engine';
+import { publicationPrerequisitesMissing } from '../collection';
 
 export const QUESTIONNAIRE_V1 = v1 as unknown as QuestionnaireDefinition;
 
@@ -12,12 +13,35 @@ export interface SeedResult {
   created: boolean;
 }
 
+/** Publication refusée : un prérequis de collecte manque. Rien n'a été écrit. */
+export class PublicationBlockedError extends Error {
+  constructor(public missing: string[]) {
+    super(`Publication refused, missing prerequisites: ${missing.join('; ')}`);
+  }
+}
+
+export interface PublicationContext {
+  env: NodeJS.ProcessEnv;
+  /** Un registre d'effacement a été désigné (--ledger-table ou --ledger-file). */
+  ledgerConfigured: boolean;
+}
+
+/**
+ * Publication GARDÉE (seule entrée utilisée par la CLI) : refuse, avant toute écriture, de publier ou d'activer un questionnaire tant que les
+ * prérequis de collecte ne sont pas réunis (clé d'effacement valide, confirmation juridique, registre désigné).
+ */
+export async function seedQuestionnaire(pool: Pool, def: QuestionnaireDefinition, ctx: PublicationContext): Promise<SeedResult> {
+  const missing = publicationPrerequisitesMissing(ctx.env, ctx.ledgerConfigured);
+  if (missing.length) throw new PublicationBlockedError(missing);
+  return seedQuestionnaireUnchecked(pool, def);
+}
+
 /**
  * Enregistre la version 1 du questionnaire (et sa campagne) dans le schéma survey.
  * Idempotent. Une version publiée est IMMUABLE : si la base contient déjà une version 1 différente
  * du fichier, la commande échoue (il faut créer une version 2, pas modifier la 1).
  */
-export async function seedQuestionnaire(pool: Pool, def: QuestionnaireDefinition = QUESTIONNAIRE_V1): Promise<SeedResult> {
+export async function seedQuestionnaireUnchecked(pool: Pool, def: QuestionnaireDefinition = QUESTIONNAIRE_V1): Promise<SeedResult> {
   const problems = checkDefinition(def);
   if (problems.length) throw new Error(`Invalid questionnaire definition: ${problems.join('; ')}`);
   try {

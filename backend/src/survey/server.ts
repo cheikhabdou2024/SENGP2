@@ -4,7 +4,7 @@ import dotenv from 'dotenv';
 import { createSurveyApp } from './app';
 import { surveyConfig } from './config';
 import { closeSurveyPool, getSurveyPool } from './db';
-import { requireErasureKeyring } from './erasureKeys';
+import { startupCollectionState } from './collection';
 import { log } from './log';
 import { purgeRateEvents } from './rateLimit/limiter';
 
@@ -40,10 +40,12 @@ async function main(): Promise<void> {
   } else {
     const cfg = surveyConfig();
     if (production && !cfg.enabled) fail('config');
-    // Clé d'effacement indépendante et versionnée : obligatoire en production (sans elle, aucune référence d'effacement ne peut être émise).
+    // Clé d'effacement indépendante et versionnée. Absente : le service démarre (administration) et la COLLECTE reste désactivée (503
+    // COLLECTION_DISABLED, aucune écriture). Présente mais invalide : le démarrage échoue. Aucune clé provisoire n'est générée.
     if (production) {
       try {
-        requireErasureKeyring();
+        const collection = startupCollectionState(true);
+        if (!collection.enabled) log.warn({ event: 'collection_disabled', error_category: 'config' }); // clé d'effacement absente : collecte fermée
       } catch {
         fail('config');
       }

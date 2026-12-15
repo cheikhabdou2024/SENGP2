@@ -3,7 +3,7 @@ import { Application } from 'express';
 import { Pool } from 'pg';
 import { closeSurveyPool } from '../../src/survey/db';
 import { bootstrapSurvey, runSurveyMigrations } from '../../src/survey/migrate';
-import { QUESTIONNAIRE_V1, seedQuestionnaire } from '../../src/survey/questionnaire/seed';
+import { QUESTIONNAIRE_V1, seedQuestionnaireUnchecked } from '../../src/survey/questionnaire/seed';
 import { assertConnectedToTestDatabase } from '../../tests/integration/testDatabaseGuard';
 
 /**
@@ -76,7 +76,7 @@ export const api = () => {
 };
 
 /** Publie le questionnaire V1 pour les tests (CI uniquement, base jetable) : via le compte de test, le rôle applicatif ne peut pas l'écrire. */
-export const seed = (def = QUESTIONNAIRE_V1) => seedQuestionnaire(adminPool(), def);
+export const seed = (def = QUESTIONNAIRE_V1) => seedQuestionnaireUnchecked(adminPool(), def);
 
 export async function closeAll(): Promise<void> {
   await closeSurveyPool();

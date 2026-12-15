@@ -36,6 +36,20 @@ test('aucun questionnaire ouvert (404) : le bouton est désactivé, sans lien, a
   assert.match(els['interview-note'].textContent, /Aucun questionnaire n'est ouvert/);
 });
 
+test('collecte désactivée côté serveur (503 COLLECTION_DISABLED) : bouton désactivé, message « collecte pas encore ouverte »', async () => {
+  const els = await run({ ok: false, status: 503, code: 'COLLECTION_DISABLED' });
+  assert.equal(els['new-interview'].attrs.href, undefined);
+  assert.equal(els['new-interview'].attrs['aria-disabled'], 'true');
+  assert.equal(els['interview-note'].hidden, false);
+  assert.match(els['interview-note'].textContent, /La collecte n'est pas encore ouverte/);
+});
+
+test('l\'écran d\'entretien traite COLLECTION_DISABLED (chargement et envoi) sans présenter de formulaire', () => {
+  const src = fs.readFileSync(path.join(SRC, 'js', 'entretien.js'), 'utf8');
+  assert.match(src, /r\.code === 'COLLECTION_DISABLED' \? "La collecte n'est pas encore ouverte\."/);
+  assert.match(src, /COLLECTION_DISABLED' \? "La collecte n'est pas encore ouverte\. L'entretien n'a pas été enregistré\."/);
+});
+
 test('questionnaire ouvert : le bouton reste actif', async () => {
   const els = await run({ ok: true, status: 200, data: {} });
   assert.equal(els['new-interview'].attrs.href, 'entretien.html');

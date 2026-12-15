@@ -429,6 +429,7 @@
     render();
     var msg = r.status === 0 ? "Réseau indisponible. L'entretien n'est pas perdu : gardez cet écran ouvert et réessayez dès que la connexion revient."
       : r.status === 409 ? 'Cet entretien existe déjà.'
+      : r.code === 'COLLECTION_DISABLED' ? "La collecte n'est pas encore ouverte. L'entretien n'a pas été enregistré."
       : r.status === 403 ? 'Votre compte ne peut pas enregistrer d\'entretien.'
       : (r.message || "L'envoi a échoué. Réessayez.");
     var box = document.getElementById('error');
@@ -447,7 +448,8 @@
     if (!r.ok) {
       stage.textContent = '';
       stage.appendChild(h('div', { className: 'error', role: 'alert' },
-        r.status === 404 ? "Aucun questionnaire n'est ouvert pour le moment. Contactez votre superviseur."
+        r.code === 'COLLECTION_DISABLED' ? "La collecte n'est pas encore ouverte."
+        : r.status === 404 ? "Aucun questionnaire n'est ouvert pour le moment. Contactez votre superviseur."
           : (r.message || 'Impossible de charger le questionnaire.')));
       btnNext.hidden = true;
       btnPrev.textContent = 'Retour';

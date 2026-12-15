@@ -17,11 +17,14 @@
   var newBtn = document.getElementById('new-interview');
   var note = document.getElementById('interview-note');
   window.SurveyApi.activeQuestionnaire().then(function (q) {
-    if (q.ok || q.status !== 404 || !newBtn) return;
+    var closed = q.status === 404 || q.code === 'COLLECTION_DISABLED';
+    if (q.ok || !closed || !newBtn) return;
     newBtn.removeAttribute('href');
     newBtn.setAttribute('aria-disabled', 'true');
     newBtn.classList.add('is-disabled');
-    note.textContent = "Aucun questionnaire n'est ouvert pour le moment. Les entretiens ne peuvent pas encore commencer.";
+    note.textContent = q.code === 'COLLECTION_DISABLED'
+      ? "La collecte n'est pas encore ouverte. Les entretiens ne peuvent pas encore commencer."
+      : "Aucun questionnaire n'est ouvert pour le moment. Les entretiens ne peuvent pas encore commencer.";
     note.hidden = false;
   });
 

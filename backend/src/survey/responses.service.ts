@@ -1,7 +1,8 @@
 import crypto from 'crypto';
 import { getSurveyPool } from './db';
 import { SurveyError } from './http';
-import { ErasureKeyError, hmacOfReference, requireErasureKeyring } from './erasureKeys';
+import { ErasureKeyError, hmacOfReference } from './erasureKeys';
+import { requireCollectionKeyring } from './collection';
 import { SurveyUser } from './auth';
 import { QuestionnaireDefinition, validateSubmission } from './questionnaire/engine';
 
@@ -21,6 +22,7 @@ export interface ActiveQuestionnaire {
 
 /** Questionnaire publié ASSOCIÉ à la campagne en cours (une seule). Une version publiée plus tard n'en change pas. */
 export async function getActiveQuestionnaire(): Promise<ActiveQuestionnaire | null> {
+  const keyring = requireCollectionKeyring(); // 503 COLLECTION_DISABLED sans clé d'effacement, avant tout accès à la base
   const r = await getSurveyPool().query(
     `SELECT q.id, c.id AS campaign_id, c.name AS campaign_name, q.version, q.definition
        FROM survey.campaigns c JOIN survey.questionnaires q ON q.id = c.questionnaire_id
@@ -28,13 +30,11 @@ export async function getActiveQuestionnaire(): Promise<ActiveQuestionnaire | nu
       LIMIT 1`
   );
   if (!r.rows[0]) return null;
-  let keyring;
-  try { keyring = requireErasureKeyring(); }
-  catch (e) { if (e instanceof ErasureKeyError) throw new SurveyError(503, 'Service temporarily unavailable'); throw e; }
   return { ...r.rows[0], erasure_key_version: keyring.currentVersion };
 }
 
 async function loadPublishedQuestionnaire(id: string): Promise<ActiveQuestionnaire> {
+  const keyring = requireCollectionKeyring();
   const r = await getSurveyPool().query(
     `SELECT q.id, c.id AS campaign_id, c.name AS campaign_name, q.version, q.definition
        FROM survey.questionnaires q JOIN survey.campaigns c ON c.questionnaire_id = q.id
@@ -42,9 +42,6 @@ async function loadPublishedQuestionnaire(id: string): Promise<ActiveQuestionnai
     [id]
   );
   if (!r.rowCount) throw new SurveyError(400, 'Unknown or unavailable questionnaire');
-  let keyring;
-  try { keyring = requireErasureKeyring(); }
-  catch (e) { if (e instanceof ErasureKeyError) throw new SurveyError(503, 'Service temporarily unavailable'); throw e; }
   return { ...r.rows[0], erasure_key_version: keyring.currentVersion };
 }
 
@@ -75,6 +72,7 @@ export interface SubmitInterviewInput {
  * Idempotent sur client_uuid.
  */
 export async function submitInterview(user: SurveyUser, input: SubmitInterviewInput) {
+  const keyring = requireCollectionKeyring(); // 503 COLLECTION_DISABLED : aucune lecture ni écriture sans clé d'effacement
   const questionnaire = await loadPublishedQuestionnaire(input.questionnaire_id);
   const def = questionnaire.definition;
   if (input.questionnaire_version !== undefined && input.questionnaire_version !== questionnaire.version) {
@@ -99,11 +97,9 @@ export async function submitInterview(user: SurveyUser, input: SubmitInterviewIn
 
   // Le navigateur génère et conserve la même référence pendant les reprises réseau ; le serveur ne stocke que son HMAC.
   // La référence doit appartenir à la version courante annoncée par le questionnaire actif.
-  let keyring;
   let refHmac: Buffer;
   let refVersion: number;
   try {
-    keyring = requireErasureKeyring();
     const parsed = hmacOfReference(keyring, input.erasure_reference);
     if (parsed.version !== keyring.currentVersion) throw new ErasureKeyError('erasure reference version is not current');
     refHmac = parsed.hmac;

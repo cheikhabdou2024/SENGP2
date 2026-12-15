@@ -20,7 +20,7 @@ Objectif : `https://campagne.sengp.co` n'affiche que ce qui fonctionne réelleme
 
 | Élément | État affiché | Raison |
 |---|---|---|
-| « Nouvel entretien » (tableau de bord enquêteur) | grisé + « Aucun questionnaire n'est ouvert pour le moment » tant que l'API répond 404 | le questionnaire V1 n'est publié qu'après validation juridique du consentement et test de la procédure d'effacement (étape G9) |
+| « Nouvel entretien » (tableau de bord enquêteur) | grisé + « Aucun questionnaire n'est ouvert pour le moment » tant que l'API répond 404, ou « La collecte n'est pas encore ouverte » tant que la clé d'effacement n'est pas configurée (503 `COLLECTION_DISABLED`, aucune écriture) | le questionnaire V1 n'est publié qu'après validation juridique du consentement et test de la procédure d'effacement (étape G9) |
 | Activation d'une campagne | note « L'activation des campagnes n'est pas encore disponible » | non implémentée |
 | Menu Enquêtes, Questionnaires, Statistiques, Exports, Paramètres | « Bientôt », non cliquable | pas de page ni d'API |
 | Notifications (cloche) | bouton désactivé | non implémentées |
