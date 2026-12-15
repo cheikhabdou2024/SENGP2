@@ -39,7 +39,7 @@ if (dirty) {
 const commit = git('rev-parse', 'HEAD');
 fs.mkdirSync(out, { recursive: true });
 const zip = path.join(out, 'survey-src.zip');
-execFileSync('git', ['archive', '--format=zip', '--prefix=', '-o', zip, `${commit}:backend`]);
+execFileSync('git', ['-c', 'core.autocrlf=false', '-c', 'core.eol=lf', 'archive', '--format=zip', '--prefix=', '-o', zip, `${commit}:backend`]);
 fs.writeFileSync(zip, stampZipComment(fs.readFileSync(zip), commit));
 const sha = crypto.createHash('sha256').update(fs.readFileSync(zip)).digest('hex');
 const manifest = { archive: 'survey-src.zip', sha256: sha, bytes: fs.statSync(zip).size, commit, created_from: 'git archive HEAD:backend + commit SHA as ZIP comment', node_check: 'Dockerfile.survey at archive root' };
