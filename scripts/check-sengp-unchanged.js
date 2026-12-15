@@ -19,6 +19,7 @@ const ALLOWED = [
   /^backend\/survey-runtime\//,
   /^backend\/certs\//,
   /^backend\/Dockerfile\.survey$/,
+  /^backend\/survey-image-checks\.sh$/, // contrôles des images A et B (fichier propre à Survey)
   /^backend\/jest\.survey(\.integration)?\.config\.js$/,
   /^backend\/package\.json$/, // contrôlé plus bas : scripts uniquement
   /^survey\//,
