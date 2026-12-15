@@ -85,3 +85,27 @@ Surcoût p95 d'une consommation ≈ **2 ms** (objectif < 10 ms atteint, séquent
 - À la place, une **simulation sans Docker** (compilation, `npm ci --omit=dev` de `survey-runtime`, suppression des fichiers de diagnostic, démarrage réel) a été faite avant ces décisions ; elle n'a pas été refaite après l'ajout de la clé d'effacement obligatoire en production, et ce n'est **pas** une preuve de build Docker.
 - L'écriture réelle dans DynamoDB (table, IAM, chiffrement : non créés, non implémentés).
 - Le diagnostic `trust proxy` sur le vrai service App Runner (G5) ; le test e2e navigateur (`survey/e2e`, Playwright) ; toute opération AWS, Vercel ou DNS.
+
+## Validation de l'archive corrigée (15 décembre 2026) — résultats réels
+
+Exécution locale uniquement (Windows, PostgreSQL 16.16 jetable, TLS local), commit `427f8a5` + correctifs ci-dessous.
+
+| Contrôle | Node 24.24.0 | Node 26.15.0 |
+|---|---|---|
+| typecheck `src` + `tests-survey` | OK | OK |
+| ESLint `src/survey tests-survey --max-warnings 0` | OK | OK |
+| tests unitaires Survey | 168/168 (12 suites) | 168/168 |
+| intégration Survey (migrations 001–011, rôles, limiteur, effacement, trust proxy, TLS) | 354/354 (18 suites, 0 ignoré) | 354/354 |
+| frontend `survey/` | 225/225 | 225/225 |
+| backend principal (unitaires 35/35, ESLint : 0 erreur, 6 avertissements existants) | OK | — |
+| `check-sengp-unchanged.js origin/main` | aucun fichier SEN GP modifié | — |
+
+Premier passage sur l'archive telle que reçue (avant correctifs) : typecheck en échec (3 erreurs), 1 test unitaire et 53 tests d'intégration en échec. Causes, toutes corrigées :
+
+- `erasure.ts` : le paramètre par défaut `crypto.randomUUID()` était typé comme gabarit de chaîne ; annotation `string`.
+- Le rôle d'effacement n'avait pas `UPDATE` sur `erasure_log` alors que l'effacement le met à jour (8 tests). `UPDATE` ajouté à la matrice. Le rejeu n'écrit plus dans `audit_log` (le rôle n'y a pas `UPDATE`) : il ajoute une ligne `respondent.erase_replayed`.
+- Le déclencheur de la migration 010 interdit à `survey_app` de créer un administrateur : l'assistant de test `mkAccount` le faisait (40 tests). Il passe désormais par la connexion privilégiée, comme en production.
+- Tests périmés par les nouvelles règles : seuil d'écriture fixé à 120 (test limiteur), connexion d'un compte suspendu → 401 uniforme (le message du frontend le dit), ajout idempotent au registre, `target_id` d'audit = `operation_id`, simulateur DynamoDB qui mutait les paramètres enregistrés.
+- Fichiers hors périmètre Survey touchés par l'archive (`.gitignore`, `.claude/settings.local.json`, description de `backend/package.json`) : rétablis tels que dans `main`.
+
+Non exécutés (inchangé) : build Docker des images A/B, CI GitHub, benchmark Linux, DynamoDB réel, mesure `trust proxy` sur le service réel, tests e2e navigateur.

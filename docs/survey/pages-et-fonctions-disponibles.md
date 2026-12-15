@@ -1,0 +1,30 @@
+# Pages et fonctions réellement disponibles (état du code, S1)
+
+Objectif : `https://campagne.sengp.co` n'affiche que ce qui fonctionne réellement. Aucune donnée fictive, aucun compte de démonstration, aucun entretien simulé. Ce qui n'est pas opérationnel est masqué ou grisé avec une explication.
+
+## Disponible (relié à l'API du service Survey)
+
+| Page | Rôle | Fonctions réelles |
+|---|---|---|
+| `connexion.html` | tous | connexion, verrouillage temporaire après échecs (limiteur SQL) |
+| `changer-mot-de-passe.html` | tous | changement du mot de passe (obligatoire à la première connexion) |
+| `admin.html` | administrateur | « Entretiens soumis » et « Enquêteurs actifs » calculés par l'API, équipes, période |
+| `campagnes.html`, `nouvelle-campagne.html`, `detail-campagne.html` | administrateur | liste, création **en brouillon**, détail, objectif d'entretiens |
+| `comptes.html`, `nouvel-enqueteur.html`, `profil-enqueteur.html` | administrateur | liste, création, modification, suspension/réactivation, réinitialisation du mot de passe des enquêteurs |
+| `superviseurs.html`, `nouveau-superviseur.html`, `profil-superviseur.html` | administrateur | idem pour les superviseurs |
+| `supervision.html` | superviseur | liste de son équipe |
+| `enqueteur.html` | enquêteur | compteurs et derniers entretiens (réels, vides tant qu'il n'y en a pas) |
+| `entretien.html` | enquêteur | questionnaire, consentement, soumission, référence d'effacement (**uniquement si un questionnaire est publié**) |
+
+## Désactivé ou masqué, avec explication
+
+| Élément | État affiché | Raison |
+|---|---|---|
+| « Nouvel entretien » (tableau de bord enquêteur) | grisé + « Aucun questionnaire n'est ouvert pour le moment » tant que l'API répond 404 | le questionnaire V1 n'est publié qu'après validation juridique du consentement et test de la procédure d'effacement (étape G9) |
+| Activation d'une campagne | note « L'activation des campagnes n'est pas encore disponible » | non implémentée |
+| Menu Enquêtes, Questionnaires, Statistiques, Exports, Paramètres | « Bientôt », non cliquable | pas de page ni d'API |
+| Notifications (cloche) | bouton désactivé | non implémentées |
+| « Voyageurs fréquents », « Intérêt pour SEN GP », graphiques par âge et par intérêt | « Données indisponibles » | les analyses n'existent pas encore |
+
+## Ce qui n'existe pas et ne sera pas simulé
+Aucune donnée d'exemple n'est insérée en base ou dans les pages. Les comptes sont créés par l'administrateur réel (commande `survey:create-admin`, étape G4) ; les entretiens n'existent que s'ils ont été saisis par un enquêteur réel après la publication du questionnaire.
