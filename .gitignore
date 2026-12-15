@@ -20,6 +20,3 @@ ios/
 # Build files
 build/
 www/
-
-# Claude local permissions are machine-specific
-.claude/settings.local.json

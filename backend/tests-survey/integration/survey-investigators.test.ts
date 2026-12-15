@@ -249,7 +249,7 @@ describe('POST /survey/investigators/:id/status : suspension et réactivation', 
     expect(s.status).toBe(200);
     expect(s.body.data.status).toBe('suspended');
     expect((await api().get('/api/v1/survey/responses').set(H(inv))).status).toBe(401);
-    expect((await api().post('/api/v1/survey/auth/login').send({ email: inv.email, password: PW })).status).toBe(403);
+    expect((await api().post('/api/v1/survey/auth/login').send({ email: inv.email, password: PW })).status).toBe(401); // réponse uniforme : un compte suspendu n'est pas distinguable d'un mauvais mot de passe
     const r = await api().post(`${B}/${inv.id}/status`).set(H(admin)).send({ status: 'active' });
     expect(r.status).toBe(200);
     expect(r.body.data.status).toBe('active');

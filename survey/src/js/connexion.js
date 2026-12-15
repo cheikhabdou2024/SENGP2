@@ -20,7 +20,7 @@
     var r = await window.SurveyApi.login(form.email.value, form.password.value);
     btn.disabled = false;
     if (!r.ok) {
-      msg.textContent = r.status === 401 ? 'E-mail ou mot de passe incorrect.'
+      msg.textContent = r.status === 401 ? 'E-mail ou mot de passe incorrect, ou compte non actif. Contactez votre administrateur si le problème persiste.'
         : r.status === 429 ? 'Compte verrouillé temporairement. Réessayez dans quelques minutes.'
         : r.status === 403 ? 'Ce compte est suspendu. Contactez votre administrateur.'
         : r.status === 503 ? "Le service d'enquête n'est pas encore disponible."

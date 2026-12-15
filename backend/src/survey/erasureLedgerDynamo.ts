@@ -96,7 +96,9 @@ export class DynamoLedger implements LedgerStore {
 
   async begin(entry: LedgerEntry): Promise<LedgerEntry> {
     // Une nouvelle préparation ne doit jamais conserver le résultat d'une ancienne tentative.
-    const { rows_removed: _rowsRemoved, applied_at: _appliedAt, ...base } = entry;
+    const base: Partial<LedgerEntry> = { ...entry };
+    delete base.rows_removed;
+    delete base.applied_at;
     const pending = validateLedgerEntry({ ...base, status: 'pending', outcome: 'pending' });
     try {
       await this.withRetries(() => this.client.putItem({ TableName: this.table, Item: toDynamoItem(pending), ConditionExpression: DYNAMO_CONDITION }).promise());

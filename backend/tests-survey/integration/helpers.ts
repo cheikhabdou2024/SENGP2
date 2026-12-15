@@ -86,10 +86,16 @@ export async function mkAccount(
 ): Promise<Login> {
   counter += 1;
   const email = opts.email || `${role}${counter}@${opts.suffix || 'acc'}.test`;
-  const a = await createAccount(
-    { email, full_name: opts.name || `Compte ${counter}`, role, password: PW, zone: opts.zone, supervisor_id: opts.supervisor_id },
-    null
-  );
+  // Un administrateur ne peut plus être créé par le rôle applicatif (garde SQL, migration 010) : comme en production, il passe par la connexion privilégiée.
+  const a = role === 'survey_admin'
+    ? (await adminPool().query(
+        `INSERT INTO survey.accounts (email, full_name, password_hash, role, zone) VALUES ($1, $2, $3, 'survey_admin', $4) RETURNING id, email`,
+        [email, opts.name || `Compte ${counter}`, await bcrypt.hash(PW, Number(process.env.BCRYPT_ROUNDS || 4)), opts.zone || null]
+      )).rows[0]
+    : await createAccount(
+        { email, full_name: opts.name || `Compte ${counter}`, role, password: PW, zone: opts.zone, supervisor_id: opts.supervisor_id },
+        null
+      );
   await adminPool().query('UPDATE survey.accounts SET must_change_password = FALSE WHERE id = $1', [a.id]);
   const inactive = !!opts.status && opts.status !== 'active';
   if (inactive) await adminPool().query('UPDATE survey.accounts SET status = $2 WHERE id = $1', [a.id, opts.status]);

@@ -24,7 +24,7 @@ class FakeDynamo implements DynamoLike {
         if (f?.err) throw f.err;
         const key = p.Item.request_hmac.S as string;
         if (p.ConditionExpression === 'attribute_not_exists(request_hmac)' && this.items.has(key)) throw Object.assign(new Error('cond'), { code: 'ConditionalCheckFailedException' });
-        this.items.set(key, p.Item);
+        this.items.set(key, structuredClone(p.Item)); // copie : l'UpdateItem simulé ne doit pas muter les paramètres déjà enregistrés dans `calls`
         if (f?.lose) throw Object.assign(new Error('timeout after write'), { code: 'TimeoutError' }); // l'écriture a abouti, la réponse est perdue
         return {};
       },

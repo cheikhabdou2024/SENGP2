@@ -109,7 +109,9 @@ export class FileLedger implements LedgerStore {
 
   begin(entry: LedgerEntry): LedgerEntry {
     // Une nouvelle préparation ne doit jamais conserver le résultat d'une ancienne tentative.
-    const { rows_removed: _rowsRemoved, applied_at: _appliedAt, ...base } = entry;
+    const base: Partial<LedgerEntry> = { ...entry };
+    delete base.rows_removed;
+    delete base.applied_at;
     const pending = validateLedgerEntry({ ...base, status: 'pending', outcome: 'pending' });
     const existing = this.read().find((x) => x.request_hmac === pending.request_hmac);
     if (existing) return existing;

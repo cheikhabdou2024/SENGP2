@@ -37,7 +37,8 @@ export const ERASURE_PRIVILEGES: Matrix = {
   respondent_identity: ['SELECT', 'DELETE'],
   respondent_contacts: ['SELECT', 'DELETE'],
   audit_log: ['INSERT'],
-  erasure_log: ['SELECT', 'INSERT'],
+  // UPDATE : un rejeu après restauration complète le compteur et le résultat de l'entrée existante (aucune donnée personnelle dans cette table).
+  erasure_log: ['SELECT', 'INSERT', 'UPDATE'],
 };
 
 export const APP_SEQUENCES = ['audit_log_id_seq'] as const;

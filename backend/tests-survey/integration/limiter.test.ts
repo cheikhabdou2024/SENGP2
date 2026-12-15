@@ -142,15 +142,16 @@ describe('atomicité sous concurrence', () => {
   it('rate_consume : exactement la limite sous concurrence, Retry-After cohérent', async () => {
     const key = hmacKey(SURVEY_SECRET, 'account', 'acc-1');
     const rs = await Promise.all(
-      Array.from({ length: 60 }, (_, i) =>
+      Array.from({ length: 150 }, (_, i) =>
         (i % 2 ? poolA : poolB).query('SELECT * FROM survey.rate_consume($1, $2, $3)', [crypto.randomUUID(), 'write', key])
       )
     );
-    expect(rs.filter((r) => r.rows[0].allowed)).toHaveLength(7);
+    // Seuil d'écriture fixé en base (120 / 15 min) : exactement 120 acceptées sur 150 requêtes simultanées.
+    expect(rs.filter((r) => r.rows[0].allowed)).toHaveLength(120);
     const denied = rs.find((r) => !r.rows[0].allowed)!.rows[0];
     expect(denied.retry_after_seconds).toBeGreaterThanOrEqual(899);
     expect(denied.retry_after_seconds).toBeLessThanOrEqual(900);
-    expect(await counts('write', 'consumed')).toBe(7);
+    expect(await counts('write', 'consumed')).toBe(120);
   });
 
   it('les lectures et les écritures ont des compartiments distincts, par compte', async () => {

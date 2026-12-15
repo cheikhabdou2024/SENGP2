@@ -237,7 +237,7 @@ describe('POST /survey/supervisors/:id/status : suspension et réactivation', ()
     expect(s.body.data.team).toMatchObject({ total: 3, active: 1, suspended: 1, disabled: 1 });
     expect(await teamSnapshot()).toBe(before);
     expect((await api().get('/api/v1/survey/responses').set(H(sup))).status).toBe(401);
-    expect((await api().post('/api/v1/survey/auth/login').send({ email: sup.email, password: PW })).status).toBe(403);
+    expect((await api().post('/api/v1/survey/auth/login').send({ email: sup.email, password: PW })).status).toBe(401); // réponse uniforme
     // Les enquêteurs rattachés continuent de travailler : leurs sessions ne sont pas coupées.
     expect((await api().get('/api/v1/survey/responses').set(H(i1))).status).toBe(200);
     expect((await api().get('/api/v1/survey/responses').set(H(outside))).status).toBe(200);

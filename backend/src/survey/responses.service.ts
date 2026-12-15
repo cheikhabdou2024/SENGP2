@@ -155,7 +155,8 @@ export async function submitInterview(user: SurveyUser, input: SubmitInterviewIn
           Number(saved.erasure_key_version) !== refVersion) {
         throw new SurveyError(409, 'This client_uuid is already used');
       }
-      const { erasure_ref_hmac: _hmac, erasure_key_version: _version, submission_hash: _hash, ...publicResponse } = saved;
+      const publicResponse: Record<string, unknown> = { ...saved };
+      for (const internal of ['erasure_ref_hmac', 'erasure_key_version', 'submission_hash']) delete publicResponse[internal];
       return { response: { ...publicResponse, erasure_reference: input.erasure_reference }, created: false };
     }
     const response = inserted.rows[0];

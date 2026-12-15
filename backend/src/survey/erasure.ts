@@ -141,7 +141,7 @@ export async function replayErasures(
 }
 
 export async function eraseByHmac(
-  client: Client, hmac: Buffer, keyVersion: number, requestedOperationId = crypto.randomUUID(), replay = false
+  client: Client, hmac: Buffer, keyVersion: number, requestedOperationId: string = crypto.randomUUID(), replay = false
 ): Promise<ErasureResult> {
   if (hmac.length !== 32 || !Number.isInteger(keyVersion) || keyVersion < 1 || keyVersion > 9999 ||
       !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(requestedOperationId)) {
@@ -195,16 +195,15 @@ export async function eraseByHmac(
         `UPDATE survey.erasure_log SET outcome = $2, rows_removed = $3 WHERE request_hmac = $1`,
         [hmac, finalOutcome, totalRowsRemoved]
       );
-      // Une seule ligne d'audit par operation_id ; le dernier rejeu est ajouté à ses métadonnées.
-      await client.query(
-        `UPDATE survey.audit_log
-            SET metadata = metadata || jsonb_build_object(
-              'outcome', $2::text, 'rows_removed', $3::integer,
-              'last_replay_at', NOW(), 'last_replay_rows_removed', $4::integer
-            )
-          WHERE action = 'respondent.erased' AND target_type = 'erasure_log' AND target_id = $1`,
-        [String(prior.operation_id), finalOutcome, totalRowsRemoved, rowsRemoved]
-      );
+      // Le journal d'audit reste en ajout seul (le rôle d'effacement n'a pas UPDATE dessus) : un rejeu qui supprime des lignes
+      // réapparues ajoute sa propre ligne, sans modifier la ligne d'origine.
+      if (rowsRemoved > 0) {
+        await client.query(
+          `INSERT INTO survey.audit_log (actor_id, actor_role, action, target_type, target_id, metadata)
+           VALUES (NULL, 'erasure', 'respondent.erase_replayed', 'erasure_log', $1, $2)`,
+          [String(prior.operation_id), JSON.stringify({ outcome: finalOutcome, rows_removed: rowsRemoved, total_rows_removed: totalRowsRemoved, key_version: keyVersion })]
+        );
+      }
       await client.query('COMMIT');
       return {
         outcome: finalOutcome, rowsRemoved: totalRowsRemoved, requestHmacHex: hmac.toString('hex'),

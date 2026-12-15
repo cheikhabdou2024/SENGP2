@@ -13,6 +13,18 @@
       d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
   }
 
+  // N'affiche « Nouvel entretien » comme utilisable que si un questionnaire est réellement ouvert (sinon, le bouton est désactivé et expliqué).
+  var newBtn = document.getElementById('new-interview');
+  var note = document.getElementById('interview-note');
+  window.SurveyApi.activeQuestionnaire().then(function (q) {
+    if (q.ok || q.status !== 404 || !newBtn) return;
+    newBtn.removeAttribute('href');
+    newBtn.setAttribute('aria-disabled', 'true');
+    newBtn.classList.add('is-disabled');
+    note.textContent = "Aucun questionnaire n'est ouvert pour le moment. Les entretiens ne peuvent pas encore commencer.";
+    note.hidden = false;
+  });
+
   var LIMIT = 50;
   window.SurveyApi.responses(LIMIT).then(function (r) {
     if (!r.ok) { msg.textContent = r.message || 'Chargement impossible.'; return; }

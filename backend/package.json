@@ -1,7 +1,7 @@
 {
   "name": "sengp-backend",
   "version": "1.0.0",
-  "description": "SEN GP Backend API - Plateforme de gestion des colis au S\u00e9n\u00e9gal",
+  "description": "SEN GP Backend API - Plateforme de gestion des colis au Sénégal",
   "main": "dist/server.js",
   "scripts": {
     "dev": "nodemon --exec ts-node src/server.ts",

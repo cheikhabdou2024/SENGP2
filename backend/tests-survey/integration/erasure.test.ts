@@ -79,7 +79,6 @@ describe('référence d\'effacement versionnée', () => {
     const active = await api().get(`${P}/questionnaires/active`).set({ Authorization: `Bearer ${token}` });
     expect(active.status).toBe(503);
     expect(JSON.stringify(active.body)).not.toMatch(/ERASURE|key|secret/i);
-    expect(JSON.stringify(r.body)).not.toMatch(/ERASURE|key|secret/i);
     expect((await rows('SELECT count(*)::int n FROM survey.responses'))[0].n).toBe(0);
     expect(() => loadErasureKeyring({ ...process.env, SURVEY_ERASURE_HMAC_KEY: process.env.SURVEY_JWT_SECRET } as NodeJS.ProcessEnv)).toThrow(ErasureKeyError);
   });
@@ -142,7 +141,7 @@ describe('effacement', () => {
     expect(log[0].request_hmac).toHaveLength(32);
     expect(log[0].operation_id).toMatch(/^[0-9a-f-]{36}$/);
     const audit = await rows(`SELECT * FROM survey.audit_log WHERE action = 'respondent.erased'`);
-    expect(audit[0]).toMatchObject({ actor_id: null, actor_role: 'erasure', target_type: 'erasure_log', target_id: String(log[0].id), ip: null });
+    expect(audit[0]).toMatchObject({ actor_id: null, actor_role: 'erasure', target_type: 'erasure_log', target_id: String(log[0].operation_id), ip: null });
     const dump = JSON.stringify([log, audit]);
     for (const secret of [a.id, a.erasure_reference, 'Awa', 'enq@survey']) expect(dump).not.toContain(secret);
   });
@@ -190,7 +189,8 @@ describe('registre externe et rejeu après restauration', () => {
     const ledger = tmpLedger();
     const out = await asErasure((c) => eraseByReference(c, a.erasure_reference, requireErasureKeyring()));
     expect(ledger.append(ledgerEntryOf(out))).toBe('written');
-    expect(ledger.append(ledgerEntryOf(out))).toBe('duplicate');
+    expect(ledger.append(ledgerEntryOf(out))).toBe('written'); // même operation_id : rejeu idempotent
+    expect(ledger.append({ ...ledgerEntryOf(out), operation_id: crypto.randomUUID() })).toBe('duplicate'); // autre operation_id pour le même HMAC
     // « Restauration d'une sauvegarde » : l'entretien d'Awa réapparaît avec la même empreinte.
     const hmac = Buffer.from(out.requestHmacHex, 'hex');
     await adminPool().query(

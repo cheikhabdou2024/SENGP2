@@ -87,6 +87,7 @@ th { color: var(--muted); font-weight: 600; font-size: 12px; text-transform: upp
 
 /* ---- Tableau de bord de l'enquêteur ---- */
 .hero { background: linear-gradient(135deg, rgba(255, 139, 46, .22), rgba(18, 214, 197, .12)); border-color: var(--border-strong); }
+.btn.is-disabled { opacity: .45; pointer-events: none; cursor: not-allowed; }
 .hero .btn, .hero button { width: 100%; margin-top: 8px; min-height: 64px; font-size: 19px; }
 .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 16px; }
 .stat { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 16px; }
