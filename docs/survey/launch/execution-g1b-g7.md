@@ -1,0 +1,31 @@
+# Exécution G1b à G7 — 15 décembre 2026
+
+État réel après exécution (aucun secret, aucune adresse IP d'opérateur).
+
+## G1b — images
+- Premier essai CodeBuild : **échec voulu du garde-fou** avant toute poussée. `git archive` convertissait les fins de ligne en CRLF (`core.autocrlf=true` du poste) ; `set -euo pipefail\r` a fait échouer `survey-image-checks.sh`. Correction : `git -c core.autocrlf=false -c core.eol=lf archive` dans `scripts/make-survey-archive.js`.
+- Second essai : commit `88f9f8f9a76e…`, archive SHA-256 `5d281ab0…94dd0`, « ALL IMAGE CHECKS PASSED », deux poussées après les contrôles.
+- Image B (finale) : tag `88f9f8f9a76e`, digest `sha256:16a6751a…493192`. Image A (diagnostic) : tag `88f9f8f9a76e-diag`, digest `sha256:06b984fd…3c7d3`.
+
+## G3/G4 — base
+- Instantané RDS `sengp-survey-pre-migration-20261215` avant toute migration.
+- Accès temporaire : règle 5432 depuis le relais SSM + tunnel SSM, **retirés** ensuite ; il ne reste que la règle depuis `sengp-survey-apprunner`.
+- Le bootstrap a échoué une première fois sur RDS (`permission denied to alter role` : le compte maître RDS ne peut pas repositionner SUPERUSER/REPLICATION/BYPASSRLS, même vers NO). Transaction annulée, rien créé. Correction dans `migrate.ts` (commit `5dfc327`) : `ALTER ROLE` ne touche que CREATEDB/CREATEROLE ; vérification explicite qu'aucun rôle Survey n'a de privilège élevé.
+- Migrations 001 à 011 appliquées ; `survey:check-isolation` : tous les contrôles passent, en TLS `verify-full`.
+- **Restant :** désactiver `survey_migrator` (NOLOGIN ; expire de toute façon le 17 décembre) et créer le premier administrateur réel (G4c) — nécessite l'identité réelle de l'administrateur.
+
+## G5 — service
+- Service App Runner `sengp-survey` (image A puis image B), 0,25 vCPU / 512 Mo, 1 à 3 instances, contrôle TCP, déploiement automatique désactivé, VPC connecteur dédié, 2 secrets.
+- Web ACL associée dès la création. L'adresse IPv4 d'opérateur avait changé (adresse dynamique) : l'adresse courante a été ajoutée au jeu d'IP.
+- Mesure du nombre de sauts : **1 saut** (`match_1` vrai ; l'adresse falsifiée n'apparaît qu'au rang 2). **Faite depuis un seul réseau**, pas deux comme prévu au runbook.
+- Image B déployée avec `SURVEY_TRUST_PROXY_HOPS=1`, sans jeton de diagnostic (jeton consommé ; route diagnostic = 404).
+- Vérifications : santé 200, `/ready` 200, routes métier 401, route inconnue 404, CORS seulement pour `https://campagne.sengp.co`. Rétention des journaux : 30 jours.
+- **Non fait :** alarme de pulvérisation CloudWatch (aucune cible de notification définie).
+
+## G6/G7 — frontend et domaine
+- Projet Vercel `sengp-survey` (équipe `nii-peur-s-projects`, sans lien Git), déployé depuis un dossier autonome (58 fichiers, `tree_sha256` `ead1d95d…f63e1`).
+- Politique WAF publique : défaut Allow, IpReputation, KnownBadInputs, Common (SizeRestriction_BODY en Count), `rate-login` 200/5 min, `rate-general` 20 000/5 min ; essai en Count puis Block ; la liste blanche opérateur n'existe plus.
+- `campagne.sengp.co` attaché au seul projet `sengp-survey` ; certificat `*.sengp.co` (Let's Encrypt) ; pages en 200.
+
+## Reste fermé volontairement
+Collecte : réponse 503 `COLLECTION_DISABLED` ; aucune clé HMAC, aucun registre DynamoDB, aucun questionnaire publié, aucune donnée ni compte fictif.
