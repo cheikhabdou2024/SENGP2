@@ -4,10 +4,12 @@
 
 Référence d'architecture : `../architecture-service-survey.md`. Procédure d'effacement : `../data-erasure-procedure.md`. Documents d'infrastructure préparés : `../infra/`.
 
+> **Mise à jour du 15 décembre 2026 (G1a et G2 exécutées).** Survey utilise sa **propre RDS** chiffrée (`sengp-survey-db`), ses sous-réseaux privés sans route Internet, son connecteur VPC, ses groupes de sécurité, ses rôles IAM et ses secrets (`infra/g2-etat-reel.md`). `sengp-db` et les groupes de SEN GP ne sont jamais modifiés. Le service App Runner n'est **pas** encore créé (il exige l'image de G1b et la base migrée). La clé d'effacement HMAC est **reportée à G9** : sans elle, le service démarre, l'administration fonctionne, la collecte répond 503 `COLLECTION_DISABLED` et la publication/activation d'un questionnaire est refusée par la CLI.
+
 ## 0. Règles absolues
 - Profil AWS **`sengp`** uniquement (compte se terminant par 7592, `us-east-1`), **jamais** le profil `default` (autre compte). Aucun accès root, aucun contournement IAM : si un droit manque, on s'arrête et on le signale.
 - **Jamais de secret** dans une ligne de commande, un fichier, un journal, une capture ou ce document. Les secrets sont générés et lus **en mémoire** par les commandes décrites ; ne jamais copier ni consigner les valeurs complètes des variables d'un service.
-- **Jamais de port 5432 ouvert à Internet.** Accès temporaire : règle de groupe de sécurité dont la source est le **groupe du relais SSM `sengp-nat` uniquement**, retirée à la fin de G4d.
+- **Jamais de port 5432 ouvert à Internet.** Accès temporaire : règle d'entrée sur le groupe `sengp-survey-rds` (jamais sur un groupe de SEN GP) dont la source est le **groupe du relais SSM `sengp-nat-sg` uniquement**, retirée à la fin de G4d.
 - **Aucune donnée fictive, même temporaire, dans un environnement réel** : ni compte de test, ni enquêteur, ni entretien, ni campagne de démonstration. Les vérifications en environnement réel se font **sans écriture** (lecture, santé, en-têtes), avec le seul compte administrateur réel. Les tests avec données synthétiques n'existent qu'en CI. **L'ancienne porte G8 est supprimée.**
 - Ne **jamais** toucher à `sengp.co`, `www.sengp.co`, au projet Vercel `sengp` ni `sengp-site`, à `frontend/`, `website/`, au service `sengp-backend`, à la politique `secrets-apprunner`, au connecteur VPC ni au groupe de sécurité de SEN GP. Ne jamais lancer `vercel` depuis la racine du dépôt (un lien `.vercel` vers `sengp` y existe) : toujours depuis le dossier généré, avec `--scope nii-peur-s-projects`.
 - **Retour arrière : jamais de destruction de données métier.** Aucun secret, rôle IAM, schéma ou donnée n'est supprimé sans décision distincte.
@@ -20,7 +22,7 @@ Référence d'architecture : `../architecture-service-survey.md`. Procédure d'e
 | **G0** | Périmètre, consentement, conditions juridiques | décision juridique/produit (aucune opération technique) |
 | **G1a** | Lecture AWS seule : réseau, RDS, App Runner, IAM, éligibilité | lecture seule autorisée séparément |
 | **G1b** | ECR, CodeBuild, archive S3, construction des images A et B | création de ressources |
-| **G2** | Secrets, rôles IAM, groupe de sécurité, connecteur VPC, règle RDS permanente | création de ressources |
+| **G2** | Réseau privé, RDS dédiée chiffrée, groupes de sécurité, connecteur VPC, ECR, rôles IAM, secrets, WAF, projet CodeBuild — **exécutée le 15 décembre 2026** (sauf le service App Runner) | création de ressources |
 | **G3** | Instantané RDS, règle temporaire, tunnel SSM | accès base |
 | **G4a** | Création des rôles SQL et du schéma (compte maître) | migration |
 | **G4b** | Migrations, vérification TLS et isolation | migration |
@@ -49,7 +51,8 @@ Bloquants de collecte (cases à cocher dans `../data-erasure-procedure.md` §9, 
 **Vérification :** les deux tags existent ; l'image B passe le test d'absence de diagnostic (le build échoue sinon).
 **Retour arrière :** supprimer les tags d'images ; rien n'est déployé.
 
-## G2 — Secrets, IAM, réseau
+## G2 — Réseau, RDS dédiée, secrets, IAM, WAF (EXÉCUTÉE le 15 décembre 2026)
+État réel et limites : `../infra/g2-etat-reel.md`. Le texte ci-dessous est l'ancien plan (RDS partagée) conservé pour mémoire ; **il est remplacé** par : RDS `sengp-survey-db` dédiée (compte maître géré par RDS, base `sengp_survey`), secrets `SURVEY_DATABASE_URL` et `SURVEY_JWT_SECRET` seulement (la clé HMAC et les URL opérateur viennent avec G9/G4), rôle d'instance limité à ces deux secrets.
 1. Secrets (valeurs générées **en mémoire**, jamais affichées) : `sengp/survey/prod/SURVEY_JWT_SECRET` (≥ 32 caractères aléatoires, différent de `JWT_SECRET`) ; `sengp/survey/prod/SURVEY_ERASURE_HMAC_KEY` (clé d'effacement courante, **indépendante** de la précédente) et, pour la CLI d'effacement seulement, `sengp/survey/prod/SURVEY_ERASURE_HMAC_KEYS_RETIRED` (voir `data-erasure-procedure.md` §2) ; `sengp/survey/prod/SURVEY_DATABASE_URL` (compte `survey_app`) ; `SURVEY_ERASURE_DATABASE_URL` (compte `survey_erasure_operator`, réservé aux CLI d'effacement) ; `SURVEY_PUBLISHER_DATABASE_URL` (compte `survey_publisher_operator`, temporaire pour le bootstrap d'administrateur et la publication). Tous utilisent le DNS RDS et `sslmode=verify-full`.
 2. Rôles `sengp-survey-apprunner-instance` et `sengp-survey-apprunner-access` (`infra/iam-apprunner-*.json`).
 3. Groupe de sécurité `sengp-survey-apprunner`, connecteur VPC dédié, règle d'entrée RDS permanente depuis ce groupe (`infra/security-groups.md`).
@@ -57,7 +60,7 @@ Bloquants de collecte (cases à cocher dans `../data-erasure-procedure.md` §9, 
 **Retour arrière :** planifier la suppression des secrets (fenêtre de récupération 7 jours), supprimer rôles, groupe et connecteur dédiés.
 
 ## G3 — Instantané et accès temporaire
-Instantané RDS manuel **avant toute migration** (attendre `available`) ; règle temporaire (source = groupe du relais `sengp-nat`) ; tunnel SSM. **Ne jamais lancer les tests d'intégration en local pendant qu'un tunnel vers une base distante est actif.**
+Instantané manuel de la RDS **dédiée** `sengp-survey-db` **avant toute migration** (attendre `available`) ; règle temporaire sur `sengp-survey-rds` (source = groupe du relais `sengp-nat-sg`) ; tunnel SSM. **Ne jamais lancer les tests d'intégration en local pendant qu'un tunnel vers une base distante est actif.**
 
 ## G4a — Rôles SQL et schéma (compte maître, une fois)
 `npm run survey:bootstrap` avec `SURVEY_MASTER_DATABASE_URL`, `SURVEY_APP_PASSWORD`, `SURVEY_MIGRATOR_PASSWORD`, `SURVEY_ERASURE_OPERATOR_PASSWORD` et `SURVEY_PUBLISHER_OPERATOR_PASSWORD` (tous ≥ 24 caractères, générés indépendamment), plus `SURVEY_MIGRATOR_VALID_UNTIL` (date proche). Crée `survey_owner`, `survey_rate_owner`, `survey_erasure` (NOLOGIN), `survey_migrator` (temporaire, membre seulement des propriétaires), `survey_erasure_operator` (membre seulement de `survey_erasure`), `survey_publisher_operator` (NOLOGIN par défaut, membre seulement de `survey_owner`) et `survey_app`. Aucun `REVOKE` sur `PUBLIC` : le schéma `public` n'est pas touché. Renseigner ensuite les trois URL dédiées : `SURVEY_DATABASE_URL`, `SURVEY_ERASURE_DATABASE_URL` et `SURVEY_PUBLISHER_DATABASE_URL`.
@@ -74,6 +77,7 @@ Activer temporairement le rôle de publication via `npm run survey:enable-publis
 `npm run survey:disable-migrator` (migrateur en NOLOGIN) et `npm run survey:disable-publisher` (publication en NOLOGIN). `survey_erasure_operator` reste une identité séparée pour les demandes autorisées d'effacement ; son accès doit être protégé, audité et ses secrets conservés hors du service HTTP. Retirer la règle temporaire de groupe de sécurité ; fermer le tunnel ; vérifier l'absence de toute règle 5432 non prévue.
 
 ## G5 — Service App Runner, WAF opérateur, mesures
+0. Prérequis : image A et image B dans ECR (G1b), base migrée (G4), WAF `sengp-survey-waf` existant. **Le jeu d'IP des opérateurs ne contient qu'une adresse IPv4 (/32) : la mesure de G5 exige deux réseaux distincts, donc ajouter l'adresse publique du second réseau (autorisation WAF distincte) avant l'étape 3.**
 1. Créer le service `sengp-survey` avec l'**image A** (port 8080, contrôle de santé **TCP**, déploiement automatique désactivé, rôle d'instance `sengp-survey-apprunner-instance`, connecteur VPC dédié, 3 instances au plus). Variables : `NODE_ENV=production`, `SURVEY_TRUST_PROXY_HOPS=0`, `SURVEY_DIAG_TOKEN` (jeton aléatoire à usage unique, **non consigné**), références aux deux secrets.
 2. Créer la Web ACL (action par défaut **BLOCK**, règle `allow-operators`) et l'associer **immédiatement** (`infra/waf.md`) : l'URL du service est publique dès sa création, donc la Web ACL doit être en place avant tout trafic. Vérifier que le service reste « Running » avec le contrôle TCP.
 3. **Mesure du nombre de sauts de proxy** (image A, depuis deux réseaux d'opérateurs, URL HTTPS directe) : l'opérateur calcule localement `HMAC-SHA-256(jeton, <son adresse publique>)` et appelle `GET /api/v1/survey/_proxy-diagnostic` avec `X-Diag-Token`, `X-Diag-Expect` (et, pour le test falsifié, `X-Forwarded-For: <adresse falsifiée>, <vraie>` + `X-Diag-Spoof`). Lire **uniquement** la ligne `proxy_diagnostic` des journaux (booléens et un nombre : aucune IP). Contrôle négatif : la valeur falsifiée ne doit pas correspondre au nombre de sauts retenu. **Si la mesure contredit l'attente (1 saut), s'arrêter et rendre compte.** Le jeton ne sert qu'une fois (relancer le service pour un nouvel essai).
@@ -97,7 +101,7 @@ Activer temporairement le rôle de publication via `npm run survey:enable-publis
 **Retour arrière :** WAF : revenir à BLOCK + opérateurs ; retirer le domaine du projet `sengp-survey` ; voir §3.
 
 ## G9 — Collecte
-Conditions : G0 entièrement validé, procédure d'effacement **opérationnelle et testée de bout en bout**, **registre externe DynamoDB créé (autorisation AWS distincte), chiffré, écriture PENDING, mise à jour APPLIED et rejeu testés**, clés d'effacement en place. Activer ponctuellement l'opérateur avec `npm run survey:enable-publisher`, puis publier : `SURVEY_CONFIRM_PUBLISH_V1=legal-consent-validated npm run survey:seed-questionnaire` avec `SURVEY_PUBLISHER_DATABASE_URL`. Désactiver immédiatement `survey_publisher_operator` avec `npm run survey:disable-publisher`. Ouverture **progressive** (quelques enquêteurs réels d'abord), suivi des alertes, vérification des sauvegardes.
+Conditions : G0 entièrement validé, **clé d'effacement HMAC générée en mémoire et enregistrée dans `sengp/survey/prod/SURVEY_ERASURE_HMAC_KEY`, ARN ajouté à la politique du rôle d'instance et service redéployé avec la référence au secret (autorisations distinctes ; sans cette clé, la collecte reste en 503 et `survey:seed-questionnaire` refuse de publier)**, G0 entièrement validé, procédure d'effacement **opérationnelle et testée de bout en bout**, **registre externe DynamoDB créé (autorisation AWS distincte), chiffré, écriture PENDING, mise à jour APPLIED et rejeu testés**, clés d'effacement en place. Activer ponctuellement l'opérateur avec `npm run survey:enable-publisher`, puis publier : `SURVEY_CONFIRM_PUBLISH_V1=legal-consent-validated npm run survey:seed-questionnaire` avec `SURVEY_PUBLISHER_DATABASE_URL`. Désactiver immédiatement `survey_publisher_operator` avec `npm run survey:disable-publisher`. Ouverture **progressive** (quelques enquêteurs réels d'abord), suivi des alertes, vérification des sauvegardes.
 
 ---
 
