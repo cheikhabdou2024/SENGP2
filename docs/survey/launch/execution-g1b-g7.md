@@ -36,3 +36,9 @@ Collecte : réponse 503 `COLLECTION_DISABLED` ; aucune clé HMAC, aucun registre
 - Registre DynamoDB `sengp-survey-erasure-ledger` : à la demande, PITR activé, protection contre la suppression, chiffrement par défaut de DynamoDB (la clé gérée `aws/dynamodb` est introuvable dans le compte ; aucune clé personnalisée créée). Adaptateur validé contre une table jetable (début idempotent, lecture cohérente, marquage appliqué, rejeu) puis table jetable supprimée. Aucune donnée écrite dans la vraie table.
 - Secret `sengp/survey/prod/SURVEY_ERASURE_HMAC_KEY` créé (généré en mémoire), ARN ajouté au rôle d'instance, service redéployé (image B inchangée), démarrage sain.
 - **Non fait, à autoriser :** publication du questionnaire V1 (`SURVEY_CONFIRM_PUBLISH_V1=legal-consent-validated`, exige la validation juridique du consentement V1) ; essai d'effacement de bout en bout sur la base réelle impossible sans donnée réelle (essais faits localement).
+
+## Publication du questionnaire V1 (15 décembre 2026)
+- Consentement V1 déclaré validé juridiquement par l'opérateur ; `survey:seed-questionnaire` exécuté avec `SURVEY_CONFIRM_PUBLISH_V1=legal-consent-validated`, la clé d'effacement valide et `--ledger-table sengp-survey-erasure-ledger` : « Questionnaire v1 published » (la campagne est activée par la même commande).
+- Rôle `survey_publisher_operator` activé le temps de l'opération puis remis en NOLOGIN ; accès temporaire à la base (règle de groupe de sécurité, tunnel SSM) retiré.
+- Après publication : `/ready` 200, `campagne.sengp.co` 200, registre DynamoDB vide (0 entrée). Aucune donnée ni compte fictif.
+- Reste : création des comptes réels, ouverture progressive, essai d'effacement réel dès qu'une donnée réelle existe.
