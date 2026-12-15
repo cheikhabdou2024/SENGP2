@@ -1,6 +1,7 @@
+import crypto from 'crypto';
 import { getSurveyPool } from './db';
 import { SurveyError } from './http';
-import { ErasureKeyError, erasureHmac, newErasureReference, requireErasureKeyring } from './erasureKeys';
+import { ErasureKeyError, hmacOfReference, requireErasureKeyring } from './erasureKeys';
 import { SurveyUser } from './auth';
 import { QuestionnaireDefinition, validateSubmission } from './questionnaire/engine';
 
@@ -14,6 +15,8 @@ export interface ActiveQuestionnaire {
   campaign_name: string;
   version: number;
   definition: QuestionnaireDefinition;
+  /** Version publique de la clé utilisée pour créer localement la référence d'effacement. */
+  erasure_key_version: number;
 }
 
 /** Questionnaire publié ASSOCIÉ à la campagne en cours (une seule). Une version publiée plus tard n'en change pas. */
@@ -24,7 +27,11 @@ export async function getActiveQuestionnaire(): Promise<ActiveQuestionnaire | nu
       WHERE c.status = 'active' AND q.status = 'published'
       LIMIT 1`
   );
-  return r.rows[0] || null;
+  if (!r.rows[0]) return null;
+  let keyring;
+  try { keyring = requireErasureKeyring(); }
+  catch (e) { if (e instanceof ErasureKeyError) throw new SurveyError(503, 'Service temporarily unavailable'); throw e; }
+  return { ...r.rows[0], erasure_key_version: keyring.currentVersion };
 }
 
 async function loadPublishedQuestionnaire(id: string): Promise<ActiveQuestionnaire> {
@@ -35,7 +42,10 @@ async function loadPublishedQuestionnaire(id: string): Promise<ActiveQuestionnai
     [id]
   );
   if (!r.rowCount) throw new SurveyError(400, 'Unknown or unavailable questionnaire');
-  return r.rows[0];
+  let keyring;
+  try { keyring = requireErasureKeyring(); }
+  catch (e) { if (e instanceof ErasureKeyError) throw new SurveyError(503, 'Service temporarily unavailable'); throw e; }
+  return { ...r.rows[0], erasure_key_version: keyring.currentVersion };
 }
 
 function contactKind(value: string): 'email' | 'phone' | 'other' {
@@ -46,6 +56,7 @@ function contactKind(value: string): 'email' | 'phone' | 'other' {
 
 export interface SubmitInterviewInput {
   client_uuid: string;
+  erasure_reference: string;
   questionnaire_id: string;
   questionnaire_version?: number;
   consent_given: boolean;
@@ -86,17 +97,35 @@ export async function submitInterview(user: SurveyUser, input: SubmitInterviewIn
     if (!Number.isNaN(d.getTime()) && d.getTime() <= Date.now() + 5 * 60 * 1000) startedAt = d;
   }
 
-  // Référence d'effacement : 128 bits aléatoires, remise UNE fois au répondant ; seul son HMAC est stocké.
-  // Clé d'effacement INDÉPENDANTE du secret des jetons, versionnée ; absente : l'entretien n'est pas enregistré (503 générique côté route).
+  // Le navigateur génère et conserve la même référence pendant les reprises réseau ; le serveur ne stocke que son HMAC.
+  // La référence doit appartenir à la version courante annoncée par le questionnaire actif.
   let keyring;
+  let refHmac: Buffer;
+  let refVersion: number;
   try {
     keyring = requireErasureKeyring();
+    const parsed = hmacOfReference(keyring, input.erasure_reference);
+    if (parsed.version !== keyring.currentVersion) throw new ErasureKeyError('erasure reference version is not current');
+    refHmac = parsed.hmac;
+    refVersion = parsed.version;
   } catch (e) {
-    if (e instanceof ErasureKeyError) throw new SurveyError(503, 'Service temporarily unavailable');
+    if (e instanceof ErasureKeyError) throw new SurveyError(400, 'Invalid erasure reference');
     throw e;
   }
-  const erasureRef = newErasureReference(keyring.currentVersion);
-  const refHmac = erasureHmac(keyring, keyring.currentVersion, erasureRef.replace(/^v\d+-/, '').replace(/-/g, ''));
+
+  const canonicalize = (value: unknown): unknown => {
+    if (Array.isArray(value)) return value.map(canonicalize);
+    if (value && typeof value === 'object') {
+      const object = value as Record<string, unknown>;
+      return Object.keys(object).sort().reduce<Record<string, unknown>>((out, key) => { out[key] = canonicalize(object[key]); return out; }, {});
+    }
+    return value;
+  };
+  const submissionHash = crypto.createHash('sha256').update(JSON.stringify(canonicalize({
+    investigator_id: user.id, questionnaire_id: questionnaire.id, questionnaire_version: questionnaire.version,
+    consent_given: true, consent_text_version: def.consent.version, language: input.language || null,
+    started_at: startedAt?.toISOString() || null, respondent: clean.respondent, answers: clean.answers, contact: clean.contact || null,
+  }))).digest();
 
   const client = await getSurveyPool().connect();
   try {
@@ -104,21 +133,30 @@ export async function submitInterview(user: SurveyUser, input: SubmitInterviewIn
     const inserted = await client.query(
       `INSERT INTO survey.responses
           (client_uuid, campaign_id, questionnaire_id, questionnaire_version, investigator_id, status,
-           consent_given, consent_text_version, consent_at, language, started_at, submitted_at, erasure_ref_hmac, erasure_key_version)
-       VALUES ($1, $2, $3, $4, $5, 'submitted', TRUE, $6, NOW(), $7, $8, NOW(), $9, $10)
+           consent_given, consent_text_version, consent_at, language, started_at, submitted_at, erasure_ref_hmac, erasure_key_version, submission_hash)
+       VALUES ($1, $2, $3, $4, $5, 'submitted', TRUE, $6, NOW(), $7, $8, NOW(), $9, $10, $11)
        ON CONFLICT (client_uuid) DO NOTHING
        RETURNING ${COLUMNS}`,
       [input.client_uuid, questionnaire.campaign_id, questionnaire.id, questionnaire.version, user.id,
-        def.consent.version, input.language || null, startedAt, refHmac, keyring.currentVersion]
+        def.consent.version, input.language || null, startedAt, refHmac, refVersion, submissionHash]
     );
     if (!inserted.rowCount) {
       await client.query('ROLLBACK');
       const existing = await getSurveyPool().query(
-        `SELECT ${COLUMNS} FROM survey.responses WHERE client_uuid = $1 AND investigator_id = $2`,
+        `SELECT ${COLUMNS}, erasure_ref_hmac, erasure_key_version, submission_hash
+           FROM survey.responses WHERE client_uuid = $1 AND investigator_id = $2`,
         [input.client_uuid, user.id]
       );
       if (!existing.rowCount) throw new SurveyError(409, 'This client_uuid is already used');
-      return { response: existing.rows[0], created: false };
+      const saved = existing.rows[0] as typeof existing.rows[number] & { erasure_ref_hmac: Buffer | null; erasure_key_version: number | null; submission_hash: Buffer | null };
+      if (!saved.erasure_ref_hmac || !saved.erasure_key_version || !saved.submission_hash ||
+          saved.erasure_ref_hmac.length !== refHmac.length || saved.submission_hash.length !== submissionHash.length ||
+          !crypto.timingSafeEqual(saved.erasure_ref_hmac, refHmac) || !crypto.timingSafeEqual(saved.submission_hash, submissionHash) ||
+          Number(saved.erasure_key_version) !== refVersion) {
+        throw new SurveyError(409, 'This client_uuid is already used');
+      }
+      const { erasure_ref_hmac: _hmac, erasure_key_version: _version, submission_hash: _hash, ...publicResponse } = saved;
+      return { response: { ...publicResponse, erasure_reference: input.erasure_reference }, created: false };
     }
     const response = inserted.rows[0];
     for (const [key, value] of Object.entries(clean.answers)) {
@@ -136,8 +174,14 @@ export async function submitInterview(user: SurveyUser, input: SubmitInterviewIn
         [response.id, contactKind(clean.contact), clean.contact]
       );
     }
+    // L'audit fait partie de la même transaction que l'entretien : aucune réponse ne peut être validée sans sa trace.
+    await client.query(
+      `INSERT INTO survey.audit_log (actor_id, actor_role, action, target_type, target_id, metadata)
+       VALUES ($1, $2, 'response.submitted', 'response', $3, $4)`,
+      [user.id, user.role, response.id, JSON.stringify({ questionnaire_version: response.questionnaire_version })]
+    );
     await client.query('COMMIT');
-    return { response: { ...response, erasure_reference: erasureRef }, created: true };
+    return { response: { ...response, erasure_reference: input.erasure_reference }, created: true };
   } catch (e) {
     await client.query('ROLLBACK').catch(() => undefined);
     throw e;

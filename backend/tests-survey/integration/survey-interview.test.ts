@@ -79,7 +79,8 @@ describe('enregistrement d\'un entretien', () => {
   it('remet la référence d\'effacement UNE seule fois (8 groupes de 4 hex) et ne stocke que son empreinte', async () => {
     const inv = await mk('investigator');
     const client_uuid = '33333333-3333-4333-8333-333333333333';
-    const res = await post(inv, interview({ client_uuid }));
+    const body = interview({ client_uuid });
+    const res = await post(inv, body);
     expect(res.status).toBe(201);
     const ref: string = res.body.data.erasure_reference;
     expect(ref).toMatch(/^v1-[0-9a-f]{4}(-[0-9a-f]{4}){7}$/);
@@ -89,9 +90,9 @@ describe('enregistrement d\'un entretien', () => {
     expect(other.body.data.erasure_reference).toMatch(/^v1-[0-9a-f]{4}(-[0-9a-f]{4}){7}$/);
     expect(other.body.data.erasure_reference).not.toBe(ref);
     // Rejeu : pas de seconde remise ; la liste ne la montre pas non plus.
-    const again = await post(inv, interview({ client_uuid }));
+    const again = await post(inv, body);
     expect(again.status).toBe(200);
-    expect(again.body.data.erasure_reference).toBeUndefined();
+    expect(again.body.data.erasure_reference).toBe(ref);
     const list = await api().get(`${API}/responses`).set(sAuth(inv));
     expect(JSON.stringify(list.body)).not.toMatch(/erasure/);
     // En base : empreinte seulement (jamais la référence ni sa forme hexadécimale brute).
@@ -165,16 +166,29 @@ describe('enregistrement d\'un entretien', () => {
     expect(JSON.stringify(list.body)).not.toMatch(/"answers"|"q5"/);
   });
 
+  it('exige une identité de reprise et une référence d’effacement côté client', async () => {
+    const inv = await mk('investigator');
+    const missingClient = interview() as Record<string, any>;
+    delete missingClient.client_uuid;
+    const missingReference = interview() as Record<string, any>;
+    delete missingReference.erasure_reference;
+    expect((await post(inv, missingClient)).status).toBe(400);
+    expect((await post(inv, missingReference)).status).toBe(400);
+    expect((await sql('SELECT count(*)::int n FROM survey.responses')).rows[0].n).toBe(0);
+  });
+
   it('est idempotent sur client_uuid et refuse celui d\'un autre enquêteur', async () => {
     const a = await mk('investigator');
     const b = await mk('investigator');
     const client_uuid = '22222222-2222-4222-8222-222222222222';
-    const first = await post(a, interview({ client_uuid }));
-    const again = await post(a, interview({ client_uuid }));
+    const body = interview({ client_uuid });
+    const first = await post(a, body);
+    const again = await post(a, body);
     expect(first.status).toBe(201);
     expect(again.status).toBe(200);
     expect(again.body.data.id).toBe(first.body.data.id);
-    expect((await post(b, interview({ client_uuid }))).status).toBe(409);
+    expect((await post(a, { ...body, respondent: { first_name: 'Different', last_name: 'Respondent' } })).status).toBe(409);
+    expect((await post(b, body)).status).toBe(409);
     expect((await sql('SELECT COUNT(*)::int AS n FROM survey.responses')).rows[0].n).toBe(1);
     expect((await sql('SELECT COUNT(*)::int AS n FROM survey.respondent_identity')).rows[0].n).toBe(1);
   });

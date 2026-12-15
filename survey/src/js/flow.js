@@ -75,6 +75,7 @@
   function buildPayload(def, questionnaire, state, clientUuid) {
     return {
       client_uuid: clientUuid,
+      erasure_reference: state.erasureReference,
       questionnaire_id: questionnaire.id,
       questionnaire_version: questionnaire.version,
       consent_given: state.consent === true,

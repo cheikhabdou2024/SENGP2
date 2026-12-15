@@ -4,7 +4,6 @@
  * dans un dossier AUTONOME, `js/config.js` (adresse de l'API) ET `vercel.json` (directive CSP `connect-src`). Les deux ne peuvent donc pas diverger.
  *
  * Usage : SURVEY_API_ORIGIN=https://<id>.us-east-1.awsapprunner.com node scripts/prepare-deploy.js --out <dossier>
- *         node scripts/prepare-deploy.js --out <dossier> --fixture      (CI uniquement : origine de FIXTURE, jamais déployable)
  *
  * Le build de production est IMPOSSIBLE tant que l'origine réelle n'est pas fournie et valide : HTTPS, domaine App Runner attendu, sans chemin,
  * ni paramètre, ni joker, ni valeur de fixture, ni ancienne adresse du backend principal. Aucune adresse d'API de production n'est écrite dans le dépôt.
@@ -90,13 +89,13 @@ function prepare({ out, origin: rawOrigin, fixture = false }) {
   if (!sw.includes('__BUILD_ID__')) throw new DeployError('sw.js: placeholder __BUILD_ID__ introuvable');
   fs.writeFileSync(swPath, sw.replace(/__BUILD_ID__/g, treeHash(outDir).slice(0, 8)));
 
-  verify(outDir, origin);
+  verify(outDir, origin, { allowFixture: fixture });
   const files = walk(outDir);
   return { origin, fixture, files: files.length, tree_sha256: treeHash(outDir) };
 }
 
 /** Contrôles de concordance sur le dossier PRODUIT : une seule origine API, identique dans config.js et dans la CSP. */
-function verify(outDir, origin) {
+function verify(outDir, origin, { allowFixture = false } = {}) {
   const config = fs.readFileSync(path.join(outDir, 'js', 'config.js'), 'utf8');
   const m = config.match(/window\.SURVEY_API_BASE = "([^"]+)"/);
   if (!m || m[1] !== `${origin}/api/v1/survey`) throw new DeployError('config.js does not match the origin');
@@ -110,6 +109,7 @@ function verify(outDir, origin) {
     if (values.includes("'unsafe-inline'") || values.includes("'unsafe-eval'") || values.includes('*')) throw new DeployError(`CSP ${name} is too permissive`);
     if (name !== 'connect-src') for (const v of values) if (/^https?:/.test(v)) throw new DeployError(`CSP ${name} allows an external origin: ${v}`);
   }
+  if (!allowFixture && fs.existsSync(path.join(outDir, 'FIXTURE_BUILD.txt'))) throw new DeployError('fixture build marker present: this directory is not deployable');
   for (const f of walk(outDir)) {
     if (!/\.(html|js|json|css|txt|webmanifest|svg)$/.test(f)) continue;
     const text = fs.readFileSync(f, 'utf8');
@@ -125,7 +125,8 @@ if (require.main === module) {
     return i >= 0 ? process.argv[i + 1] : undefined;
   };
   try {
-    const summary = prepare({ out: arg('out'), origin: process.env.SURVEY_API_ORIGIN, fixture: process.argv.includes('--fixture') });
+    if (process.argv.includes('--fixture')) throw new DeployError('--fixture is test-only and cannot be used from the deployment CLI');
+    const summary = prepare({ out: arg('out'), origin: process.env.SURVEY_API_ORIGIN });
     console.log(JSON.stringify(summary, null, 2));
   } catch (e) {
     if (!(e instanceof DeployError)) throw e;

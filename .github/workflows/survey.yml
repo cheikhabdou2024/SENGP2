@@ -1,6 +1,9 @@
 name: Survey CI
 
 # Contrôles du service SEN GP Survey (isolé de la plateforme principale). Fichier séparé de ci.yml : il ne modifie aucun job existant.
+permissions:
+  contents: read
+
 on:
   push:
     branches: [main, 'integration/**']
@@ -151,6 +154,8 @@ jobs:
       SURVEY_MASTER_DATABASE_URL: postgres://postgres:postgres@localhost:5432/sengp_test?sslmode=disable
       SURVEY_APP_PASSWORD: ci-survey-app-password-0123456789
       SURVEY_MIGRATOR_PASSWORD: ci-survey-migrator-password-0123456789
+      SURVEY_ERASURE_OPERATOR_PASSWORD: ci-survey-erasure-operator-password-0123456789
+      SURVEY_PUBLISHER_OPERATOR_PASSWORD: ci-survey-publisher-operator-password-0123456789
       SURVEY_MIGRATOR_DATABASE_URL: postgres://survey_migrator:ci-survey-migrator-password-0123456789@localhost:5432/sengp_test?sslmode=disable
       CI_SURVEY_SECRET: ci-survey-jwt-secret-0123456789abcdef-xyz
     steps:
@@ -226,11 +231,11 @@ jobs:
           set +e
           docker run --rm --name survey-prod1 -e NODE_ENV=production -e PORT=8082 -e SURVEY_TRUST_PROXY_HOPS=1 \
             -e "SURVEY_DATABASE_URL=postgres://survey_app:ci-never-logged-password@localhost:5432/sengp_test?sslmode=disable" \
-            -e "SURVEY_JWT_SECRET=${CI_SURVEY_SECRET}" sengp-survey:ci > prod1.log 2>&1
+            -e "SURVEY_JWT_SECRET=${CI_SURVEY_SECRET}" -e SURVEY_ERASURE_HMAC_KEY=ci-erasure-key-0123456789abcdef0123456789abcdef -e SURVEY_ERASURE_HMAC_KEY_VERSION=1 sengp-survey:ci > prod1.log 2>&1
           rc1=$?
           docker run --rm --name survey-prod2 -e NODE_ENV=production -e PORT=8083 \
             -e "SURVEY_DATABASE_URL=postgres://survey_app:ci-never-logged-password@db.example.test:5432/sengp?sslmode=verify-full" \
-            -e "SURVEY_JWT_SECRET=${CI_SURVEY_SECRET}" sengp-survey:ci > prod2.log 2>&1
+            -e "SURVEY_JWT_SECRET=${CI_SURVEY_SECRET}" -e SURVEY_ERASURE_HMAC_KEY=ci-erasure-key-0123456789abcdef0123456789abcdef -e SURVEY_ERASURE_HMAC_KEY_VERSION=1 sengp-survey:ci > prod2.log 2>&1
           rc2=$?
           cat prod1.log prod2.log
           test "$rc1" != 0 && test "$rc2" != 0

@@ -1,26 +1,41 @@
 # Registre externe des effacements — DynamoDB `sengp-survey-erasure-ledger` (conçu, NON créé)
 
-Création, permissions IAM et chiffrement : **autorisation AWS distincte** (porte dédiée avant G9). Rien n'est simulé en production.
+Création, permissions IAM et chiffrement : **autorisation AWS distincte**. Rien n'est simulé en production.
 
-## Contenu : aucune donnée personnelle
+## Schéma de la table
+
+Table dédiée avec `request_hmac` (S, clé de partition, 64 caractères hexadécimaux). Aucun attribut personnel, nom, contact, réponse, référence en clair ni identifiant d'entretien/répondant n'est enregistré.
+
 | Attribut | Type | Rôle |
 |---|---|---|
-| `request_hmac` | S (64 hex) — **clé de partition** | HMAC-SHA-256 de la référence ; clé de détection des doublons |
+| `request_hmac` | S | HMAC-SHA-256 de la référence ; clé de partition et détection des doublons |
 | `key_version` | N | version de la clé d'effacement utilisée |
-| `operation_id` | S (UUID) | identifiant de l'opération (même valeur que `survey.erasure_log.operation_id`) |
-| `outcome` | S | `erased` ou `not_found` |
-| `erased_at` | S (ISO 8601) | date de l'opération |
-| `schema_version` | N | 1 |
+| `operation_id` | S | UUID canonique partagé avec `survey.erasure_log.operation_id` |
+| `status` | S | `pending` puis `applied` |
+| `outcome` | S | `pending`, `erased` ou `not_found` |
+| `rows_removed` | N | nombre de lignes supprimées, initialisé à 0 puis confirmé par RDS |
+| `erased_at` | S | date de préparation (ISO 8601) |
+| `applied_at` | S | date de confirmation après commit RDS |
+| `schema_version` | N | `2` |
 
-Jamais de nom, contact, réponse, référence en clair, identifiant d'entretien ou de répondant.
+## Protocole transactionnel
 
-## Écriture et doublons
-`PutItem` avec `ConditionExpression: attribute_not_exists(request_hmac)` : une seconde demande identique échoue la condition (doublon détecté, aucune écriture). Le code de référence (`erasureLedger.ts`) fournit la validation stricte des champs, la correspondance d'élément et la condition.
+DynamoDB et RDS ne partagent pas de transaction distribuée. Le protocole est donc une saga récupérable :
+
+1. `PutItem` conditionnel (`attribute_not_exists(request_hmac)`) crée l'entrée `PENDING` **avant** toute suppression RDS. Une demande concurrente retrouve l'opération canonique par `GetItem` fortement cohérent.
+2. La transaction RDS prend un verrou par HMAC, supprime les données, écrit `erasure_log` et `audit_log`, puis commit.
+3. `UpdateItem` conditionnel (même `operation_id`, état absent/`pending`/`applied`) passe le registre à `APPLIED`, écrit le résultat, le nombre de lignes et `applied_at`.
+4. Si l'étape 3 échoue après le commit RDS, le registre reste `PENDING`. `survey:replay-erasures` relit toutes les entrées avec `Scan` fortement cohérent, rebalaye RDS, répare les données réapparues après restauration, puis confirme `APPLIED`. Une répétition est idempotente.
+
+Les demandes concurrentes pour un même HMAC sont sérialisées dans RDS. Le `operation_id` du registre doit toujours correspondre à celui de `survey.erasure_log` ; une divergence bloque le rejeu au lieu de créer une seconde opération.
 
 ## Propriétés à réaliser à la création
-- Table dédiée, mode à la demande, **chiffrement** par clé gérée, **récupération à un instant donné (PITR) activée**, protection contre la suppression.
-- Rôle IAM **d'administration d'effacement** (poste d'opérateur, hors service HTTP) : `dynamodb:PutItem` (avec la condition ci-dessus), `dynamodb:GetItem`, `dynamodb:Scan` sur cette table **uniquement** ; aucun accès pour le rôle d'instance App Runner (le service n'écrit pas dans le registre).
-- Export régulier (JSON Lines) vers un stockage chiffré distinct pour le rejeu `npm run survey:replay-erasures`.
 
-## Rejeu
-Après restauration RDS et **avant** de rouvrir les accès : lire toutes les entrées (HMAC + `key_version`), supprimer toute donnée correspondante, sans doublon. Idempotent.
+- Table dédiée, mode à la demande, **chiffrement** (clé gérée ou CMK approuvée), **PITR activé** et protection contre la suppression.
+- Politique IAM du poste d'administration d'effacement : `dynamodb:PutItem`, `dynamodb:GetItem`, `dynamodb:UpdateItem` et `dynamodb:Scan` sur cette table **uniquement**. Restreindre les ressources et conditions au maximum ; aucun accès pour le rôle d'instance App Runner (le serveur HTTP n'écrit pas dans ce registre).
+- `GetItem` doit utiliser `ConsistentRead=true` pour résoudre une création dont la réponse a été perdue. `Scan` utilise `ConsistentRead=true` et gère `LastEvaluatedKey` jusqu'à la dernière page.
+- Export régulier chiffré vers un stockage distinct pour le rejeu, avec accès contrôlé et test périodique de restauration.
+
+## État de validation
+
+L'adaptateur de code et son client simulé n'établissent pas que la table existe, que l'IAM est correct, que le chiffrement/PITR est activé ou que les écritures réelles fonctionnent. Ces contrôles exigent un environnement AWS de test et une autorisation distincte avant toute mise en production.

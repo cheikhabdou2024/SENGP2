@@ -1,10 +1,14 @@
 import fs from 'fs';
+import crypto from 'crypto';
 import os from 'os';
 import path from 'path';
 import { spawnSync } from 'child_process';
+import { Client } from 'pg';
+import { eraseByReference } from '../../src/survey/erasure';
+import { requireErasureKeyring } from '../../src/survey/erasureKeys';
 import { createAccount } from '../../src/survey/accounts.service';
 import { QUESTIONNAIRE_V1 } from '../../src/survey/questionnaire/seed';
-import { adminPool, api, closeAll, migratorUrl, resetData, resetSurveyDatabase, seed } from './harness';
+import { adminPool, api, closeAll, erasureOperatorUrl, resetData, resetSurveyDatabase, seed } from './harness';
 
 /** Les commandes d'administration, exécutées pour de vrai (processus séparé, base jetable, données synthétiques). */
 const PW = 'Survey-Passw0rd!x';
@@ -30,6 +34,7 @@ afterAll(closeAll);
 async function submit(firstName: string, lastName = 'Diop') {
   const act = (await api().get(`${P}/questionnaires/active`).set({ Authorization: `Bearer ${token}` })).body.data;
   const r = await api().post(`${P}/responses`).set({ Authorization: `Bearer ${token}` }).send({
+    client_uuid: crypto.randomUUID(), erasure_reference: (() => { const h = crypto.randomBytes(16).toString('hex'); return `v1-${h.match(/.{4}/g)!.join('-')}`; })(),
     questionnaire_id: act.id, consent_given: true, consent_text_version: QUESTIONNAIRE_V1.consent.version,
     respondent: { ...q.respondent, first_name: firstName, last_name: lastName }, answers: q.answers, contact: q.contact,
   });
@@ -39,7 +44,7 @@ async function submit(firstName: string, lastName = 'Diop') {
 function cli(script: string, args: string[]) {
   const r = spawnSync(process.execPath, [path.join(BACKEND, 'tests-survey', 'bench', 'run-cli.js'), script, ...args], {
     cwd: BACKEND, encoding: 'utf8', timeout: 90000,
-    env: { ...process.env, SURVEY_ERASURE_DATABASE_URL: migratorUrl(), TS_NODE_TRANSPILE_ONLY: '1', TS_NODE_PROJECT: path.join(BACKEND, 'tests-survey', 'tsconfig.json') },
+    env: { ...process.env, SURVEY_ERASURE_DATABASE_URL: erasureOperatorUrl(), TS_NODE_TRANSPILE_ONLY: '1', TS_NODE_PROJECT: path.join(BACKEND, 'tests-survey', 'tsconfig.json') },
   });
   return { status: r.status, out: r.stdout, err: r.stderr };
 }
@@ -47,20 +52,41 @@ const ledgerPath = () => path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'survey
 const count = async () => (await adminPool().query('SELECT count(*)::int n FROM survey.responses')).rows[0].n as number;
 
 describe('survey:erase-respondent (processus réel)', () => {
-  it('efface par référence, inscrit le registre, puis une répétition donne « not_found » (code 2) sans doublon', async () => {
+  it('prépare le registre avant l\'effacement, puis une répétition reste idempotente sans doublon', async () => {
     const a = await submit('Awa');
     await submit('Bineta');
     const ledger = ledgerPath();
     const r1 = cli('src/survey/cli/erase-respondent.ts', ['--ref', a.erasure_reference, '--ledger-file', ledger]);
     expect(r1.status).toBe(0);
     const line = JSON.parse(r1.out.trim().split('\n').pop() as string);
-    expect(line).toMatchObject({ outcome: 'erased', ledger: 'written', key_version: 1 });
+    expect(line).toMatchObject({ outcome: 'erased', status: 'applied', key_version: 1 });
     expect(await count()).toBe(1);
     expect(fs.readFileSync(ledger, 'utf8').trim().split('\n')).toHaveLength(1);
     const r2 = cli('src/survey/cli/erase-respondent.ts', ['--ref', a.erasure_reference, '--ledger-file', ledger]);
-    expect(r2.status).toBe(2);
+    expect(r2.status).toBe(0);
     expect(fs.readFileSync(ledger, 'utf8').trim().split('\n')).toHaveLength(1); // aucun doublon
+    expect(JSON.parse(fs.readFileSync(ledger, 'utf8').trim())).toMatchObject({ status: 'applied', outcome: 'erased' });
     expect(r1.out + r1.err + r2.out + r2.err).not.toMatch(/Awa|enq@survey|postgres:\/\//);
+  }, 120000);
+
+  it("reprend un ancien effacement RDS sans entrée externe et adopte l'operation_id historique", async () => {
+    const a = await submit('Awa');
+    const oldClient = new Client({ connectionString: erasureOperatorUrl() });
+    await oldClient.connect();
+    let oldOperationId = '';
+    try {
+      const prior = await eraseByReference(oldClient, a.erasure_reference, requireErasureKeyring());
+      oldOperationId = prior.operationId;
+    } finally {
+      await oldClient.end();
+    }
+    expect(await count()).toBe(0);
+    const ledger = ledgerPath(); // aucun registre n'a été écrit par l'ancienne version
+    const resumed = cli('src/survey/cli/erase-respondent.ts', ['--ref', a.erasure_reference, '--ledger-file', ledger]);
+    expect(resumed.status).toBe(0);
+    const item = JSON.parse(fs.readFileSync(ledger, 'utf8').trim());
+    expect(item).toMatchObject({ operation_id: oldOperationId, status: 'applied', outcome: 'erased' });
+    expect((await adminPool().query('SELECT count(*)::int n FROM survey.erasure_log')).rows[0].n).toBe(1);
   }, 120000);
 
   it('refuse de supprimer sans destination de registre, avec deux destinations, ou si le registre est illisible : rien n\'est supprimé', async () => {

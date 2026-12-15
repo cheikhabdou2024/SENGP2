@@ -108,10 +108,12 @@ Jetons : secret propre `SURVEY_JWT_SECRET` (≥ 32 caractères, différent de `J
 | `survey_owner` | NOLOGIN | propriétaire du schéma `survey` et des tables métier |
 | `survey_rate_owner` | NOLOGIN | propriétaire **exclusif** de `rate_events`, `rate_state` et des fonctions `rate_*` ; aucun accès aux données de répondants ni aux comptes |
 | `survey_migrator` | LOGIN temporaire, sans héritage, 2 connexions | migrations : `SET LOCAL ROLE survey_owner` (ou `survey_rate_owner` si l'en-tête `-- survey-role:` le demande) ; repassé NOLOGIN en G4d |
+| `survey_erasure_operator` | LOGIN, sans héritage, 2 connexions | seul membre de `survey_erasure`, utilisé uniquement par les CLI d'effacement et de rejeu |
+| `survey_publisher_operator` | NOLOGIN par défaut, sans héritage, 2 connexions | membre de `survey_owner`, activé ponctuellement par G4c/G9 puis immédiatement désactivé |
 | `survey_app` | LOGIN, 15 connexions | exécution normale : aucun DDL, aucun SUPERUSER/CREATEROLE/CREATEDB/REPLICATION/BYPASSRLS ; membre d'aucun rôle |
-| `survey_erasure` | NOLOGIN | suppression contrôlée, uniquement par la CLI administrative (jamais par le processus HTTP) |
+| `survey_erasure` | NOLOGIN | suppression contrôlée, uniquement par `survey_erasure_operator` via `SET ROLE` (jamais par le processus HTTP) |
 
-Le bootstrap (`npm run survey:bootstrap`, compte maître, G4a) crée ces rôles et le schéma (propriétaire `survey_owner`). **Rien n'est retiré à `PUBLIC` sur le schéma `public`** (SEN GP n'est pas touché ; un test compare l'ACL de `public` avant/après).
+Le bootstrap (`npm run survey:bootstrap`, compte maître, G4a) crée ces rôles et le schéma (propriétaire `survey_owner`) ; `survey_publisher_operator` est créé NOLOGIN et n'est activé qu'au moment d'une opération autorisée. **Rien n'est retiré à `PUBLIC` sur le schéma `public`** (SEN GP n'est pas touché ; un test compare l'ACL de `public` avant/après).
 
 ### 6.2 Matrice des privilèges (source unique : `backend/src/survey/grants.ts`, appliquée par les migrations, comparée à PostgreSQL par `schema.test.ts`)
 | Table | `survey_app` | `survey_erasure` | Propriétaire |
@@ -144,10 +146,10 @@ Table **journalisée** `survey.rate_events (id, request_id, bucket, key_hash, oc
 
 | Fonction (propriétaire `survey_rate_owner`, SECURITY DEFINER, `search_path = pg_catalog, survey, pg_temp`, `EXECUTE` retiré à PUBLIC et donné à `survey_app`) | Rôle |
 |---|---|
-| `rate_reserve_login(request_id, ip, account, limite_ip_total, limite_ip_échecs, limite_compte)` | Réserve **atomiquement** 3 événements `pending` (`login_ip_total`, `login_ip_failure`, `login_account_failure`) ou refuse (429) sans aucune trace partielle ; renvoie les compteurs et `Retry-After` |
+| `rate_reserve_login(request_id, ip, account)` | Réserve **atomiquement** 3 événements `pending` (`login_ip_total`, `login_ip_failure`, `login_account_failure`) ou refuse (429) sans aucune trace partielle ; renvoie les compteurs et `Retry-After` |
 | `rate_finalize_login(request_id, ip, account, succès)` | Succès : l'événement de tentative totale reste compté, les deux événements de quota d'échec cessent de compter ; échec : les trois comptent. Idempotente ; un résultat contradictoire, une clé qui ne correspond pas ou une réservation inconnue sont refusés |
 | `rate_reset_account(account)` | Remise à zéro des échecs d'**un** compte (réinitialisation du mot de passe par un administrateur ; l'opération est auditée) |
-| `rate_consume(request_id, bucket, key, limite)` | Lectures/écritures authentifiées par compte : refus 429 ou événement `consumed` |
+| `rate_consume(request_id, bucket, key)` | Lectures/écritures authentifiées par compte : refus 429 ou événement `consumed` ; les seuils (300/150/5 et 600/120) sont définis dans les fonctions SQL, non fournis par le rôle applicatif |
 | `rate_purge()` | Supprime les événements de plus de 24 h, au plus une fois par minute, sous verrou global |
 
 Une réservation jamais finalisée (processus interrompu) reste `pending`, **comptée comme échec**, et expire d'elle-même après 15 minutes : une interruption ne permet jamais de contourner le limiteur. Les anciennes colonnes `failed_attempts`/`locked_until` ne sont plus écrites (pas de second mécanisme). `Retry-After` = sortie de la fenêtre de l'événement dont le départ libère la limite (le (n − limite + 1)-ième plus ancien), le plus long des compartiments bloquants.

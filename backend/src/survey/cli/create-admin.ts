@@ -4,7 +4,7 @@
  * Crée le PREMIER compte survey_admin (il n'existe volontairement aucune route publique pour cela).
  * Le mot de passe provisoire est lu dans SURVEY_ADMIN_PASSWORD ; s'il est absent, un mot de passe
  * aléatoire est généré et affiché une seule fois dans ce terminal. Le compte devra le changer
- * à la première connexion.
+ * à la première connexion. Cette commande utilise l'identité publisher séparée, jamais survey_app.
  */
 import crypto from 'crypto';
 import dotenv from 'dotenv';
@@ -25,10 +25,13 @@ function arg(name: string): string | undefined {
     console.error('Usage: npm run survey:create-admin -- --email <email> --name "<full name>"');
     process.exit(1);
   }
-  if (!process.env.SURVEY_DATABASE_URL) {
-    console.error('SURVEY_DATABASE_URL is required.');
+  const publisherUrl = process.env.SURVEY_PUBLISHER_DATABASE_URL;
+  if (!publisherUrl) {
+    console.error('SURVEY_PUBLISHER_DATABASE_URL is required.');
     process.exit(1);
   }
+  process.env.SURVEY_DATABASE_URL = publisherUrl;
+  process.env.SURVEY_DB_ROLE = 'survey_owner';
   const provided = process.env.SURVEY_ADMIN_PASSWORD;
   const password = provided || crypto.randomBytes(15).toString('base64url');
   const account = await createAccount({ email, full_name: fullName, role: 'survey_admin', password }, null);

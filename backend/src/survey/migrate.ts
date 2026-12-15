@@ -2,7 +2,7 @@ import fs from 'fs';
 import path from 'path';
 import { Client } from 'pg';
 import {
-  ROLE_APP, ROLE_ERASURE, ROLE_MIGRATOR, ROLE_OWNER, ROLE_RATE_OWNER, SURVEY_SCHEMA,
+  ROLE_APP, ROLE_ERASURE, ROLE_ERASURE_OPERATOR, ROLE_MIGRATOR, ROLE_OWNER, ROLE_PUBLISHER_OPERATOR, ROLE_RATE_OWNER, SURVEY_SCHEMA,
 } from './config';
 import { buildClientConfig, tlsOptionsFromEnv } from './db';
 import { grantStatements } from './grants';
@@ -10,7 +10,7 @@ import { grantStatements } from './grants';
 /**
  * Création des rôles (bootstrap) et migrations du schéma `survey`, exécutées EXPLICITEMENT, jamais au démarrage du serveur.
  *
- *  - `bootstrapSurvey` : compte maître RDS, une seule fois (étape G4a). Crée les cinq rôles et le schéma, propriété de survey_owner.
+ *  - `bootstrapSurvey` : compte maître RDS, une seule fois (étape G4a). Crée les rôles métier et les comptes opérateurs séparés et le schéma, propriété de survey_owner.
  *  - `runSurveyMigrations` : connexion `survey_migrator` (temporaire, sans héritage). Chaque migration est exécutée sous
  *    `SET LOCAL ROLE survey_owner` (ou survey_rate_owner si l'en-tête `-- survey-role:` le demande) : AUCUN objet n'appartient au migrateur.
  *  - Les droits de survey_app sont ensuite (ré)appliqués à partir de la matrice `grants.ts`.
@@ -31,6 +31,8 @@ export interface BootstrapOptions {
   masterUrl: string;
   appPassword: string;
   migratorPassword: string;
+  erasureOperatorPassword: string;
+  publisherOperatorPassword: string;
   /** Date limite de connexion du migrateur (VALID UNTIL), ex. « 2026-12-31 ». Recommandé en production. */
   migratorValidUntil?: string;
   log?: (msg: string) => void;
@@ -49,7 +51,7 @@ async function createRole(c: Client, name: string, options: string, password?: s
 
 export async function bootstrapSurvey(opts: BootstrapOptions): Promise<void> {
   const log = opts.log || (() => undefined);
-  if (opts.appPassword.length < 24 || opts.migratorPassword.length < 24) throw new Error('role passwords must be at least 24 characters');
+  if ([opts.appPassword, opts.migratorPassword, opts.erasureOperatorPassword, opts.publisherOperatorPassword].some((p) => p.length < 24)) throw new Error('role passwords must be at least 24 characters');
   const c = await connect(opts.masterUrl);
   try {
     await c.query('BEGIN');
@@ -59,10 +61,14 @@ export async function bootstrapSurvey(opts: BootstrapOptions): Promise<void> {
     await createRole(c, ROLE_ERASURE, `NOLOGIN NOINHERIT ${hard}`, undefined, log);
     const until = opts.migratorValidUntil ? ` VALID UNTIL ${c.escapeLiteral(opts.migratorValidUntil)}` : '';
     await createRole(c, ROLE_MIGRATOR, `LOGIN NOINHERIT ${hard} CONNECTION LIMIT 2${until}`, opts.migratorPassword, log);
+    await createRole(c, ROLE_ERASURE_OPERATOR, `LOGIN NOINHERIT ${hard} CONNECTION LIMIT 2`, opts.erasureOperatorPassword, log);
+    await createRole(c, ROLE_PUBLISHER_OPERATOR, `NOLOGIN NOINHERIT ${hard} CONNECTION LIMIT 2`, opts.publisherOperatorPassword, log);
     await createRole(c, ROLE_APP, `LOGIN NOINHERIT ${hard} CONNECTION LIMIT 15`, opts.appPassword, log);
-    // Le migrateur peut devenir (SET ROLE) les propriétaires et le rôle d'effacement, sans en hériter automatiquement.
-    // Le compte maître doit pouvoir créer le schéma au nom du propriétaire.
-    await c.query(`GRANT ${ROLE_OWNER}, ${ROLE_RATE_OWNER}, ${ROLE_ERASURE} TO ${ROLE_MIGRATOR}`);
+    // Séparation des identités : migrateur temporaire, opérateur d'effacement permanent, opérateur de publication activé seulement pendant G4c/G9.
+    // NOINHERIT impose un SET ROLE explicite dans les outils privilégiés.
+    await c.query(`GRANT ${ROLE_OWNER}, ${ROLE_RATE_OWNER} TO ${ROLE_MIGRATOR}`);
+    await c.query(`GRANT ${ROLE_ERASURE} TO ${ROLE_ERASURE_OPERATOR}`);
+    await c.query(`GRANT ${ROLE_OWNER} TO ${ROLE_PUBLISHER_OPERATOR}`);
     await c.query(`GRANT ${ROLE_OWNER} TO CURRENT_USER`).catch((e) => {
       if (e?.code !== '0LP01') throw e;
     });
@@ -168,6 +174,20 @@ export async function disableMigrator(masterUrl: string): Promise<void> {
   }
 }
 
+/** Active temporairement le compte de publication ; à désactiver immédiatement après la commande autorisée. */
+export async function enablePublisherOperator(masterUrl: string): Promise<void> {
+  const c = await connect(masterUrl);
+  try { await c.query(`ALTER ROLE ${ROLE_PUBLISHER_OPERATOR} LOGIN`); }
+  finally { await c.end(); }
+}
+
+/** Désactive le compte de publication après le bootstrap initial ou le lancement du questionnaire. */
+export async function disablePublisherOperator(masterUrl: string): Promise<void> {
+  const c = await connect(masterUrl);
+  try { await c.query(`ALTER ROLE ${ROLE_PUBLISHER_OPERATOR} NOLOGIN`); }
+  finally { await c.end(); }
+}
+
 export interface IsolationCheck {
   check: string;
   ok: boolean;
@@ -176,7 +196,7 @@ export interface IsolationCheck {
 /**
  * Se connecte comme le rôle applicatif et vérifie, sans lire ni écrire de données, qu'il ne peut PAS :
  * toucher aux tables de l'application, modifier ou supprimer les réponses et le journal, lire les compteurs du limiteur,
- * créer des objets, ni devenir propriétaire ou migrateur. À lancer après chaque migration (`npm run survey:check-isolation`).
+ * créer des objets, ni devenir propriétaire, migrateur, opérateur de publication ou opérateur d'effacement. À lancer après chaque migration (`npm run survey:check-isolation`).
  */
 export async function checkIsolation(surveyUrl: string): Promise<IsolationCheck[]> {
   const client = await connect(surveyUrl);
@@ -229,7 +249,7 @@ export async function checkIsolation(surveyUrl: string): Promise<IsolationCheck[
     await denied('cannot read survey.rate_events', `SELECT 1 FROM ${s}.rate_events LIMIT 1`);
     await denied('cannot write survey.rate_events', `DELETE FROM ${s}.rate_events WHERE false`);
     await denied('cannot read survey.schema_migrations', `SELECT 1 FROM ${s}.schema_migrations LIMIT 1`);
-    for (const r of [ROLE_OWNER, ROLE_RATE_OWNER, ROLE_MIGRATOR, ROLE_ERASURE]) {
+    for (const r of [ROLE_OWNER, ROLE_RATE_OWNER, ROLE_MIGRATOR, ROLE_ERASURE, ROLE_ERASURE_OPERATOR, ROLE_PUBLISHER_OPERATOR]) {
       await denied(`cannot SET ROLE ${r}`, `SET ROLE ${r}`);
     }
     await denied('cannot read server files', `SELECT pg_read_file('/etc/passwd')`);

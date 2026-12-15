@@ -2,9 +2,9 @@ import { Pool } from 'pg';
 import {
   APP_FUNCTIONS, APP_PRIVILEGES, APP_SEQUENCES, ERASURE_PRIVILEGES, ERASURE_SEQUENCES, OWNER_TABLES, RATE_TABLES, Privilege,
 } from '../../src/survey/grants';
-import { ROLE_APP, ROLE_ERASURE, ROLE_MIGRATOR, ROLE_OWNER, ROLE_RATE_OWNER } from '../../src/survey/config';
-import { bootstrapSurvey, checkIsolation, disableMigrator, runSurveyMigrations } from '../../src/survey/migrate';
-import { adminPool, APP_PASSWORD, appUrl, closeAll, MIGRATOR_PASSWORD, migratorUrl, resetSurveyDatabase, urlFor } from './harness';
+import { ROLE_APP, ROLE_ERASURE, ROLE_ERASURE_OPERATOR, ROLE_MIGRATOR, ROLE_OWNER, ROLE_PUBLISHER_OPERATOR, ROLE_RATE_OWNER } from '../../src/survey/config';
+import { bootstrapSurvey, checkIsolation, disableMigrator, disablePublisherOperator, enablePublisherOperator, runSurveyMigrations } from '../../src/survey/migrate';
+import { adminPool, APP_PASSWORD, appUrl, closeAll, ERASURE_OPERATOR_PASSWORD, MIGRATOR_PASSWORD, PUBLISHER_OPERATOR_PASSWORD, migratorUrl, resetSurveyDatabase, urlFor } from './harness';
 
 /** Propriété réelle des objets et privilèges effectifs, comparés à la matrice de référence (src/survey/grants.ts). */
 const ALL: Privilege[] = ['SELECT', 'INSERT', 'UPDATE', 'DELETE'];
@@ -23,32 +23,40 @@ describe('rôles', () => {
   it('attributs : aucun superuser/createdb/createrole/replication/bypassrls ; connexion et limites prévues', async () => {
     const rows = await q<any>(`SELECT rolname, rolcanlogin, rolsuper, rolcreatedb, rolcreaterole, rolreplication, rolbypassrls, rolinherit, rolconnlimit FROM pg_roles WHERE rolname LIKE 'survey\\_%' ORDER BY rolname`);
     const byName = Object.fromEntries(rows.map((r) => [r.rolname, r]));
-    expect(Object.keys(byName).sort()).toEqual([ROLE_APP, ROLE_ERASURE, ROLE_MIGRATOR, ROLE_OWNER, ROLE_RATE_OWNER].sort());
+    expect(Object.keys(byName).sort()).toEqual([ROLE_APP, ROLE_ERASURE, ROLE_ERASURE_OPERATOR, ROLE_MIGRATOR, ROLE_OWNER, ROLE_PUBLISHER_OPERATOR, ROLE_RATE_OWNER].sort());
     for (const r of rows) expect([r.rolsuper, r.rolcreatedb, r.rolcreaterole, r.rolreplication, r.rolbypassrls]).toEqual([false, false, false, false, false]);
     expect(byName[ROLE_OWNER].rolcanlogin).toBe(false);
     expect(byName[ROLE_RATE_OWNER].rolcanlogin).toBe(false);
     expect(byName[ROLE_ERASURE].rolcanlogin).toBe(false);
+    expect(byName[ROLE_ERASURE_OPERATOR].rolcanlogin).toBe(true);
+    expect(byName[ROLE_PUBLISHER_OPERATOR].rolcanlogin).toBe(false);
     expect(byName[ROLE_APP].rolcanlogin).toBe(true);
     expect(byName[ROLE_MIGRATOR].rolcanlogin).toBe(true);
     expect(byName[ROLE_MIGRATOR].rolinherit).toBe(false); // pas d'héritage automatique
     expect(byName[ROLE_APP].rolconnlimit).toBe(15);
     expect(byName[ROLE_MIGRATOR].rolconnlimit).toBe(2);
+    expect(byName[ROLE_ERASURE_OPERATOR].rolinherit).toBe(false);
+    expect(byName[ROLE_PUBLISHER_OPERATOR].rolinherit).toBe(false);
   });
 
-  it('survey_app n\'est membre d\'aucun rôle ; le migrateur peut SET ROLE vers les propriétaires et le rôle d\'effacement, sans hériter', async () => {
+  it('survey_app n\'est membre d\'aucun rôle ; les opérateurs séparés ne peuvent prendre que leur rôle de fonction', async () => {
     expect(await q(`SELECT 1 FROM pg_auth_members m JOIN pg_roles r ON r.oid = m.member WHERE r.rolname = $1`, [ROLE_APP])).toEqual([]);
     const m = await q<{ role: string }>(`SELECT g.rolname AS role FROM pg_auth_members am JOIN pg_roles g ON g.oid = am.roleid JOIN pg_roles r ON r.oid = am.member WHERE r.rolname = $1 ORDER BY 1`, [ROLE_MIGRATOR]);
-    expect(m.map((x) => x.role)).toEqual([ROLE_ERASURE, ROLE_OWNER, ROLE_RATE_OWNER].sort());
+    expect(m.map((x) => x.role)).toEqual([ROLE_OWNER, ROLE_RATE_OWNER].sort());
+    const e = await q<{ role: string }>(`SELECT g.rolname AS role FROM pg_auth_members am JOIN pg_roles g ON g.oid = am.roleid JOIN pg_roles r ON r.oid = am.member WHERE r.rolname = $1`, [ROLE_ERASURE_OPERATOR]);
+    expect(e.map((x) => x.role)).toEqual([ROLE_ERASURE]);
+    const p = await q<{ role: string }>(`SELECT g.rolname AS role FROM pg_auth_members am JOIN pg_roles g ON g.oid = am.roleid JOIN pg_roles r ON r.oid = am.member WHERE r.rolname = $1`, [ROLE_PUBLISHER_OPERATOR]);
+    expect(p.map((x) => x.role)).toEqual([ROLE_OWNER]);
   });
 
   it('bootstrap et migrations sont idempotents (deuxième exécution : rien à appliquer, aucune erreur)', async () => {
-    await bootstrapSurvey({ masterUrl: process.env.TEST_DATABASE_URL as string, appPassword: APP_PASSWORD, migratorPassword: MIGRATOR_PASSWORD });
+    await bootstrapSurvey({ masterUrl: process.env.TEST_DATABASE_URL as string, appPassword: APP_PASSWORD, migratorPassword: MIGRATOR_PASSWORD, erasureOperatorPassword: ERASURE_OPERATOR_PASSWORD, publisherOperatorPassword: PUBLISHER_OPERATOR_PASSWORD });
     const r = await runSurveyMigrations({ migratorUrl: migratorUrl() });
     expect(r.applied).toEqual([]);
   });
 
   it('refuse des mots de passe de rôle trop courts', async () => {
-    await expect(bootstrapSurvey({ masterUrl: process.env.TEST_DATABASE_URL as string, appPassword: 'short', migratorPassword: MIGRATOR_PASSWORD })).rejects.toThrow(/24 characters/);
+    await expect(bootstrapSurvey({ masterUrl: process.env.TEST_DATABASE_URL as string, appPassword: 'short', migratorPassword: MIGRATOR_PASSWORD, erasureOperatorPassword: ERASURE_OPERATOR_PASSWORD, publisherOperatorPassword: PUBLISHER_OPERATOR_PASSWORD })).rejects.toThrow(/24 characters/);
   });
 });
 
@@ -68,7 +76,7 @@ describe('propriété réelle des objets', () => {
     for (const f of fns) expect({ f: f.proname, owner: f.owner }).toEqual({ f: f.proname, owner: /^rate_/.test(f.proname) ? ROLE_RATE_OWNER : ROLE_OWNER });
     const types = await q<any>(`SELECT t.typname, pg_get_userbyid(t.typowner) AS owner FROM pg_type t JOIN pg_namespace n ON n.oid = t.typnamespace WHERE n.nspname = 'survey' AND t.typtype <> 'b' AND t.typname NOT LIKE '\\_%'`);
     for (const t of types) expect([ROLE_OWNER, ROLE_RATE_OWNER]).toContain(t.owner);
-    for (const role of [ROLE_MIGRATOR, ROLE_APP, ROLE_ERASURE]) {
+    for (const role of [ROLE_MIGRATOR, ROLE_APP, ROLE_ERASURE, ROLE_ERASURE_OPERATOR, ROLE_PUBLISHER_OPERATOR]) {
       expect(await q(`SELECT 1 FROM pg_class WHERE relowner = (SELECT oid FROM pg_roles WHERE rolname = $1)`, [role])).toEqual([]);
       expect(await q(`SELECT 1 FROM pg_proc WHERE proowner = (SELECT oid FROM pg_roles WHERE rolname = $1)`, [role])).toEqual([]);
       expect(await q(`SELECT 1 FROM pg_namespace WHERE nspowner = (SELECT oid FROM pg_roles WHERE rolname = $1)`, [role])).toEqual([]);
@@ -205,3 +213,23 @@ describe('désactivation du migrateur (G4d)', () => {
     await adminPool().query(`ALTER ROLE ${ROLE_MIGRATOR} LOGIN`); // remis pour les tests suivants
   });
 });
+
+describe('identités opérateur séparées', () => {
+  it('l’opérateur d’effacement reste distinct du migrateur ; la publication peut être désactivée puis réactivée ponctuellement', async () => {
+    const erasure = new Pool({ connectionString: urlFor('survey_erasure_operator', ERASURE_OPERATOR_PASSWORD), max: 1 });
+    try {
+      await expect(erasure.query('SELECT 1')).resolves.toBeTruthy();
+      await expect(erasure.query('SET ROLE survey_erasure')).resolves.toBeTruthy();
+    } finally { await erasure.end(); }
+    await disablePublisherOperator(process.env.TEST_DATABASE_URL as string);
+    const p = new Pool({ connectionString: urlFor('survey_publisher_operator', PUBLISHER_OPERATOR_PASSWORD), max: 1 });
+    await expect(p.query('SELECT 1')).rejects.toBeTruthy();
+    await p.end().catch(() => undefined);
+    await enablePublisherOperator(process.env.TEST_DATABASE_URL as string);
+    const enabled = new Pool({ connectionString: urlFor('survey_publisher_operator', PUBLISHER_OPERATOR_PASSWORD), max: 1 });
+    try { await expect(enabled.query('SET ROLE survey_owner')).resolves.toBeTruthy(); }
+    finally { await enabled.end(); }
+    await disablePublisherOperator(process.env.TEST_DATABASE_URL as string);
+  });
+});
+

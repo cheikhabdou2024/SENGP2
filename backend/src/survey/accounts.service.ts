@@ -6,11 +6,16 @@ import { SURVEY_ROLES, SurveyRole } from './permissions';
 const MIN_PASSWORD = 10;
 const MAX_PASSWORD = 72; // limite de bcrypt
 
-// Hash factice : on compare toujours quelque chose, pour ne pas révéler par le temps de réponse
-// si l'e-mail existe.
-const DUMMY_HASH = bcrypt.hashSync('not-a-real-password', 4);
-
-const rounds = () => parseInt(process.env.BCRYPT_ROUNDS || '12', 10);
+// En production, le coût factice doit être identique au coût des comptes réels afin de limiter l'énumération par temporisation.
+const rounds = (): number => {
+  const raw = process.env.BCRYPT_ROUNDS || '12';
+  if (!/^\d+$/.test(raw)) throw new Error('BCRYPT_ROUNDS must be an integer');
+  const value = Number(raw);
+  const minimum = process.env.NODE_ENV === 'production' ? 10 : 4;
+  if (!Number.isInteger(value) || value < minimum || value > 14) throw new Error(`BCRYPT_ROUNDS must be between ${minimum} and 14`);
+  return value;
+};
+const DUMMY_HASH = bcrypt.hashSync('not-a-real-password', rounds());
 
 export interface SurveyAccount {
   id: string;
@@ -489,13 +494,18 @@ export async function verifyCredentials(emailInput: string, password: string): P
   );
   const row = r.rows[0];
   const fail = new SurveyError(401, 'Invalid credentials');
+  // bcrypt ne prend en compte que 72 octets : un mot de passe plus long pourrait partager le même préfixe valide.
+  // Refuser AVANT toute comparaison avec le hash du compte, avec la même réponse que les autres échecs.
+  if (typeof password !== 'string' || Buffer.byteLength(password, 'utf8') > MAX_PASSWORD) {
+    await bcrypt.compare('not-a-real-password', DUMMY_HASH);
+    throw fail;
+  }
   if (!row) {
     await bcrypt.compare(password, DUMMY_HASH);
     throw fail;
   }
   const ok = await bcrypt.compare(password, row.password_hash);
-  if (!ok) throw fail;
-  if (row.status !== 'active') throw new SurveyError(403, 'Account is not active');
+  if (!ok || row.status !== 'active') throw fail;
   await pool.query(`UPDATE survey.accounts SET last_login_at = NOW() WHERE id = $1`, [row.id]);
   // On ne renvoie que les colonnes publiques : ni empreinte du mot de passe, ni compteurs internes.
   const account = {} as Record<string, unknown>;

@@ -1,7 +1,7 @@
 /**
  * Commande explicite : npm run survey:migrate   (étape G4b)
  *
- * Variable : SURVEY_MIGRATOR_DATABASE_URL (connexion de survey_migrator, jamais affichée). Chaque migration est exécutée sous
+ * Variable : SURVEY_MIGRATOR_DATABASE_URL (connexion temporaire de survey_migrator, jamais affichée). Chaque migration est exécutée sous
  * `SET ROLE survey_owner` (ou survey_rate_owner) ; les droits de survey_app sont ensuite appliqués depuis la matrice de référence.
  */
 import dotenv from 'dotenv';

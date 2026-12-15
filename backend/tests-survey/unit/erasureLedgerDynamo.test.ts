@@ -34,6 +34,45 @@ class FakeDynamo implements DynamoLike {
     this.calls.push({ op: 'get', params: p });
     return { promise: async () => { const f = this.nextFailure('get') as any; if (f?.err) throw f.err; return { Item: this.items.get(p.Key.request_hmac.S) }; } };
   }
+  updateItem(p: any) {
+    this.calls.push({ op: 'update', params: p });
+    return {
+      promise: async () => {
+        const f = this.nextFailure('update') as any;
+        if (f?.err) throw f.err;
+        const key = p.Key.request_hmac.S as string;
+        const item = this.items.get(key);
+        const values = p.ExpressionAttributeValues;
+        const names = p.ExpressionAttributeNames;
+        if (p.UpdateExpression === 'SET #operationId = :canonicalId') {
+          if (!item || item[names['#operationId']]?.S !== values[':expectedId']?.S || item[names['#status']]?.S !== values[':pending']?.S) {
+            throw Object.assign(new Error('cond'), { code: 'ConditionalCheckFailedException' });
+          }
+          item[names['#operationId']] = values[':canonicalId'];
+        } else {
+          const status = item?.status?.S;
+          const currentOutcome = item?.outcome?.S;
+          const currentRows = Number(item?.rows_removed?.N || 0);
+          const nextOutcome = values[':outcome']?.S;
+          const nextRows = Number(values[':rows']?.N || 0);
+          const monotonicApplied = status === 'applied' && (
+            (currentOutcome === nextOutcome && nextRows >= currentRows) ||
+            (currentOutcome === 'not_found' && nextOutcome === 'erased')
+          );
+          if (!item || item.operation_id?.S !== values[':operationId']?.S ||
+              !(status === undefined || status === 'pending' || monotonicApplied)) {
+            throw Object.assign(new Error('cond'), { code: 'ConditionalCheckFailedException' });
+          }
+          for (const [name, value] of [
+            ['#status', ':applied'], ['#outcome', ':outcome'], ['#rows', ':rows'],
+            ['#applied', ':appliedAt'], ['#erased', ':erasedAt'], ['#version', ':version'],
+          ]) item[names[name]] = values[value];
+        }
+        if (f?.lose) throw Object.assign(new Error('timeout after update'), { code: 'TimeoutError' });
+        return {};
+      },
+    };
+  }
   scan(p: any) {
     this.calls.push({ op: 'scan', params: p });
     return {
@@ -49,7 +88,7 @@ class FakeDynamo implements DynamoLike {
   }
 }
 const err = (code: string, statusCode?: number) => Object.assign(new Error(code), { code, statusCode });
-const entry = (o: Partial<LedgerEntry> = {}): LedgerEntry => ({ v: 1, operation_id: crypto.randomUUID(), request_hmac: crypto.randomBytes(32).toString('hex'), key_version: 1, outcome: 'erased', erased_at: new Date().toISOString(), ...o });
+const entry = (o: Partial<LedgerEntry> = {}): LedgerEntry => ({ v: 1, operation_id: crypto.randomUUID(), request_hmac: crypto.randomBytes(32).toString('hex'), key_version: 1, status: 'applied', outcome: 'erased', rows_removed: 0, erased_at: new Date().toISOString(), applied_at: new Date().toISOString(), ...o });
 const make = (d: FakeDynamo, o: Partial<ConstructorParameters<typeof DynamoLedger>[0]> = {}) => new DynamoLedger({ client: d, tableName: 'sengp-survey-erasure-ledger', sleep: async () => undefined, random: () => 0.5, ...o });
 
 describe('adaptateur DynamoDB du registre (client simulé)', () => {
@@ -60,7 +99,8 @@ describe('adaptateur DynamoDB du registre (client simulé)', () => {
     expect(await l.append(e)).toBe('written');
     expect(await l.append({ ...e, operation_id: crypto.randomUUID() })).toBe('duplicate');
     expect(d.items.size).toBe(1);
-    expect(d.calls[0].params).toMatchObject({ TableName: 'sengp-survey-erasure-ledger', ConditionExpression: 'attribute_not_exists(request_hmac)', Item: toDynamoItem(e) });
+    const pending = { ...e, status: 'pending' as const, outcome: 'pending' as const, rows_removed: undefined, applied_at: undefined };
+    expect(d.calls[0].params).toMatchObject({ TableName: 'sengp-survey-erasure-ledger', ConditionExpression: 'attribute_not_exists(request_hmac)', Item: toDynamoItem(pending) });
   });
 
   it('idempotence : rejouer la même entrée (même operation_id) après un succès renvoie « written », sans second élément', async () => {
@@ -78,7 +118,7 @@ describe('adaptateur DynamoDB du registre (client simulé)', () => {
     const e = entry();
     expect(await make(d).append(e)).toBe('written');
     expect(d.items.size).toBe(1);
-    expect(d.calls.map((c) => c.op)).toEqual(['put', 'put', 'get']);
+    expect(d.calls.map((c) => c.op)).toEqual(['put', 'put', 'get', 'update']);
   });
 
   it('erreurs transitoires : reprises avec attente exponentielle croissante, puis succès', async () => {
@@ -100,6 +140,47 @@ describe('adaptateur DynamoDB du registre (client simulé)', () => {
     await expect(l.append(entry())).rejects.toMatchObject({ name: 'Error', retryable: true });
     expect(d.calls.filter((c) => c.op === 'put')).toHaveLength(3);
     expect(d.items.size).toBe(0);
+  });
+
+  it('PENDING avant mutation puis UpdateItem conditionnel vers APPLIED', async () => {
+    const d = new FakeDynamo();
+    const l = make(d);
+    const pending = { ...entry(), status: 'pending' as const, outcome: 'pending' as const, rows_removed: undefined, applied_at: undefined };
+    const prepared = await l.begin(pending);
+    expect(prepared).toMatchObject({ status: 'pending', outcome: 'pending' });
+    expect(d.items.get(prepared.request_hmac)?.status?.S).toBe('pending');
+    expect(d.calls[0].op).toBe('put');
+    const applied = { ...prepared, status: 'applied' as const, outcome: 'erased' as const, rows_removed: 4, applied_at: new Date().toISOString() };
+    await l.markApplied(applied);
+    expect(d.items.get(prepared.request_hmac)).toMatchObject({ status: { S: 'applied' }, outcome: { S: 'erased' }, rows_removed: { N: '4' }, schema_version: { N: '2' } });
+    expect(d.calls.at(-1)?.op).toBe('update');
+    expect(d.calls.at(-1)?.params.ConditionExpression).toContain('operation_id = :operationId');
+    await expect(l.markApplied({ ...applied, outcome: 'not_found', rows_removed: 0 })).rejects.toBeInstanceOf(LedgerError);
+    expect(d.items.get(prepared.request_hmac)).toMatchObject({ outcome: { S: 'erased' }, rows_removed: { N: '4' } });
+  });
+
+  it('UpdateItem : une réponse perdue après la transition APPLIED est reconnue par lecture cohérente', async () => {
+    const d = new FakeDynamo();
+    const l = make(d, { maxAttempts: 1 });
+    const pending = { ...entry(), status: 'pending' as const, outcome: 'pending' as const, rows_removed: undefined, applied_at: undefined };
+    const prepared = await l.begin(pending);
+    const applied = { ...prepared, status: 'applied' as const, outcome: 'erased' as const, rows_removed: 2, applied_at: new Date().toISOString() };
+    d.failures.push({ op: 'update', lose: true });
+    await expect(l.markApplied(applied)).resolves.toBeUndefined();
+    expect(d.items.get(prepared.request_hmac)?.status?.S).toBe('applied');
+    expect(d.calls.map((c) => c.op)).toEqual(['put', 'update', 'get']);
+  });
+
+  it("réconcilie un PENDING avec l'operation_id canonique déjà écrit dans le journal RDS historique", async () => {
+    const d = new FakeDynamo();
+    const l = make(d);
+    const pending = { ...entry(), status: 'pending' as const, outcome: 'pending' as const, rows_removed: undefined, applied_at: undefined };
+    const prepared = await l.begin(pending);
+    const canonical = crypto.randomUUID();
+    await l.adoptOperationId(prepared.request_hmac, prepared.operation_id, canonical);
+    expect(d.items.get(prepared.request_hmac)?.operation_id?.S).toBe(canonical);
+    await l.adoptOperationId(prepared.request_hmac, prepared.operation_id, canonical); // idempotent après concurrence
+    await expect(l.adoptOperationId(prepared.request_hmac, prepared.operation_id, crypto.randomUUID())).rejects.toBeInstanceOf(LedgerError);
   });
 
   it('erreurs permanentes (droits, table absente, validation) : échec immédiat, aucune reprise, aucun contenu sensible dans le message', async () => {

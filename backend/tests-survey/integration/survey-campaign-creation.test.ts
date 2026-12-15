@@ -298,7 +298,7 @@ describe('invariants métier à la création', () => {
     const inv = await mk('investigator');
     const interviewBody = () => ({
       questionnaire_id: seededQuestionnaireId, consent_given: true, consent_text_version: 'consent-v1', language: 'fr',
-      client_uuid: crypto.randomUUID(), respondent: { first_name: 'Test', last_name: 'Partage' }, answers: JSON.parse(JSON.stringify(base.answers)),
+      client_uuid: crypto.randomUUID(), erasure_reference: `v1-${crypto.randomBytes(16).toString('hex').match(/.{4}/g)!.join('-')}`, respondent: { first_name: 'Test', last_name: 'Partage' }, answers: JSON.parse(JSON.stringify(base.answers)),
     });
     const first = await api().post('/api/v1/survey/responses').set(H(inv)).send(interviewBody());
     expect(first.status).toBe(201);

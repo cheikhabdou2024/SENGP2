@@ -1,7 +1,7 @@
 {
   "name": "sengp-backend",
   "version": "1.0.0",
-  "description": "SEN GP Backend API - Plateforme de gestion des colis au Sénégal",
+  "description": "SEN GP Backend API - Plateforme de gestion des colis au S\u00e9n\u00e9gal",
   "main": "dist/server.js",
   "scripts": {
     "dev": "nodemon --exec ts-node src/server.ts",
@@ -30,7 +30,9 @@
     "start:survey": "NODE_ENV=production node dist/survey/server.js",
     "survey:replay-erasures": "ts-node src/survey/cli/replay-erasures.ts",
     "survey:find-respondent": "ts-node src/survey/cli/find-respondent.ts",
-    "survey:bench": "node tests-survey/bench/run.js"
+    "survey:bench": "node tests-survey/bench/run.js",
+    "survey:disable-publisher": "ts-node src/survey/cli/disable-publisher.ts",
+    "survey:enable-publisher": "ts-node src/survey/cli/enable-publisher.ts"
   },
   "keywords": [
     "sengp",

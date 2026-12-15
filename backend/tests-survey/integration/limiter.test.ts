@@ -3,6 +3,7 @@ import { Pool } from 'pg';
 import { adminPool, api, appUrl, closeAll, resetData, resetSurveyDatabase, SURVEY_SECRET } from './harness';
 import { createAccount } from '../../src/survey/accounts.service';
 import { hmacKey } from '../../src/survey/rateLimit/keys';
+import { mk as mkTestUser } from './helpers';
 import {
   LimiterUnavailable, consume, finalizeLogin, purgeRateEvents, reserveLogin, resetAccountFailures,
 } from '../../src/survey/rateLimit/limiter';
@@ -142,7 +143,7 @@ describe('atomicité sous concurrence', () => {
     const key = hmacKey(SURVEY_SECRET, 'account', 'acc-1');
     const rs = await Promise.all(
       Array.from({ length: 60 }, (_, i) =>
-        (i % 2 ? poolA : poolB).query('SELECT * FROM survey.rate_consume($1, $2, $3, $4)', [crypto.randomUUID(), 'write', key, 7])
+        (i % 2 ? poolA : poolB).query('SELECT * FROM survey.rate_consume($1, $2, $3)', [crypto.randomUUID(), 'write', key])
       )
     );
     expect(rs.filter((r) => r.rows[0].allowed)).toHaveLength(7);
@@ -242,18 +243,26 @@ describe('purge', () => {
 });
 
 describe('contrôles des fonctions', () => {
-  it('refusent des arguments invalides (limite hors bornes, mauvais compartiment, clé de mauvaise longueur)', async () => {
+  it('refusent les clés mal formées, les compartiments invalides et les anciennes signatures à seuil contrôlé par le client', async () => {
     const q = (sql: string, p: unknown[]) => poolA.query(sql, p);
-    await expect(q('SELECT * FROM survey.rate_reserve_login($1,$2,$3,$4,$5,$6)', [crypto.randomUUID(), ipKey('1.1.1.1'), accountKey(), 0, 1, 1])).rejects.toMatchObject({ code: '22023' });
-    await expect(q('SELECT * FROM survey.rate_reserve_login($1,$2,$3,$4,$5,$6)', [crypto.randomUUID(), Buffer.from('short'), accountKey(), 1, 1, 1])).rejects.toMatchObject({ code: '22023' });
-    await expect(q('SELECT * FROM survey.rate_consume($1,$2,$3,$4)', [crypto.randomUUID(), 'login_ip_total', accountKey(), 5])).rejects.toMatchObject({ code: '22023' });
-    await expect(q('SELECT * FROM survey.rate_consume($1,$2,$3,$4)', [crypto.randomUUID(), 'read', accountKey(), 100001])).rejects.toMatchObject({ code: '22023' });
+    await expect(q('SELECT * FROM survey.rate_reserve_login($1,$2,$3)', [crypto.randomUUID(), Buffer.from('short'), accountKey()])).rejects.toMatchObject({ code: '22023' });
+    await expect(q('SELECT * FROM survey.rate_reserve_login($1,$2,$3)', [crypto.randomUUID(), accountKey(), Buffer.from('short')])).rejects.toMatchObject({ code: '22023' });
+    await expect(q('SELECT * FROM survey.rate_consume($1,$2,$3)', [crypto.randomUUID(), 'login_ip_total', accountKey()])).rejects.toMatchObject({ code: '22023' });
+    await expect(q('SELECT * FROM survey.rate_consume($1,$2,$3)', [crypto.randomUUID(), 'read', Buffer.from('short')])).rejects.toMatchObject({ code: '22023' });
+    await expect(q('SELECT * FROM survey.rate_consume($1,$2,$3)', [crypto.randomUUID(), null, accountKey()])).rejects.toMatchObject({ code: '22023' });
+    // Les anciennes signatures avec paramètres de seuil ne sont plus exposées.
+    await expect(q('SELECT * FROM survey.rate_reserve_login($1,$2,$3,$4,$5,$6)', [crypto.randomUUID(), accountKey(), accountKey(), 1, 1, 1])).rejects.toMatchObject({ code: '42883' });
+    await expect(q('SELECT * FROM survey.rate_consume($1,$2,$3,$4)', [crypto.randomUUID(), 'read', accountKey(), 1])).rejects.toMatchObject({ code: '42883' });
   });
 });
 
 describe('échec fermé : le limiteur ou la base indisponible', () => {
   const PW = 'Survey-Passw0rd!x';
   async function admin(role: 'survey_admin' | 'investigator') {
+    if (role === 'survey_admin') {
+      const user = await mkTestUser('survey_admin');
+      return { token: user.token, email: user.email };
+    }
     const email = `${role}-${crypto.randomUUID().slice(0, 8)}@survey.test`;
     const a = await createAccount({ email, full_name: 'Test', role, password: PW }, null);
     await adminPool().query('UPDATE survey.accounts SET must_change_password = FALSE WHERE id = $1', [a.id]);
@@ -265,9 +274,9 @@ describe('échec fermé : le limiteur ou la base indisponible', () => {
   it('sans EXECUTE sur le limiteur : login, lectures et écritures répondent 503 générique, jamais 200', async () => {
     const u = await admin('survey_admin');
     const sql = (verb: 'REVOKE' | 'GRANT') =>
-      adminPool().query(`${verb} EXECUTE ON FUNCTION survey.rate_consume(uuid,text,bytea,integer) ${verb === 'REVOKE' ? 'FROM' : 'TO'} survey_app`);
+      adminPool().query(`${verb} EXECUTE ON FUNCTION survey.rate_consume(uuid,text,bytea) ${verb === 'REVOKE' ? 'FROM' : 'TO'} survey_app`);
     const sql2 = (verb: 'REVOKE' | 'GRANT') =>
-      adminPool().query(`${verb} EXECUTE ON FUNCTION survey.rate_reserve_login(uuid,bytea,bytea,integer,integer,integer) ${verb === 'REVOKE' ? 'FROM' : 'TO'} survey_app`);
+      adminPool().query(`${verb} EXECUTE ON FUNCTION survey.rate_reserve_login(uuid,bytea,bytea) ${verb === 'REVOKE' ? 'FROM' : 'TO'} survey_app`);
     await sql('REVOKE');
     await sql2('REVOKE');
     try {
@@ -343,10 +352,8 @@ describe('connexion par l\'API : limiteur de bout en bout', () => {
 
   it('la remise à zéro du mot de passe par un administrateur débloque le compte et est auditée', async () => {
     const email = await mk(2);
-    const adminEmail = 'adm@survey.test';
-    const adm = await createAccount({ email: adminEmail, full_name: 'Adm', role: 'survey_admin', password: PW }, null);
-    await adminPool().query('UPDATE survey.accounts SET must_change_password = FALSE WHERE id = $1', [adm.id]);
-    const token = (await login(adminEmail, PW)).body.data.token;
+    const adm = await mkTestUser('survey_admin');
+    const token = adm.token;
     for (let i = 0; i < 5; i++) await login(email, 'faux');
     expect((await login(email, PW)).status).toBe(429);
     const id = (await adminPool().query('SELECT id FROM survey.accounts WHERE email = $1', [email])).rows[0].id;

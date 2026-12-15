@@ -38,9 +38,18 @@
     return h.slice(0, 8) + '-' + h.slice(8, 12) + '-' + h.slice(12, 16) + '-' + h.slice(16, 20) + '-' + h.slice(20);
   }
 
+  function newErasureReference(version) {
+    var bytes = new Uint8Array(16);
+    window.crypto.getRandomValues(bytes);
+    var hex = Array.prototype.map.call(bytes, function (x) { return ('0' + x.toString(16)).slice(-2); }).join('');
+    var grouped = hex.match(/.{4}/g).join('-');
+    return 'v' + String(version) + '-' + grouped;
+  }
+
   function freshState() {
     return {
       clientUuid: newUuid(),
+      erasureReference: '',
       startedAt: new Date().toISOString(),
       respondent: { first_name: '', last_name: '' },
       consent: false,
@@ -401,8 +410,8 @@
     var r = await Api.submitInterview(payload);
     submitting = false;
     if (r.ok) {
-      // La référence d'effacement n'est affichée qu'UNE fois (le serveur n'en garde que l'empreinte) ; elle n'est jamais conservée.
-      erasureRef = r.data && typeof r.data.erasure_reference === 'string' ? r.data.erasure_reference : '';
+      // La même référence est conservée pendant les reprises de l'envoi ; le serveur ne garde que son HMAC.
+      erasureRef = r.data && typeof r.data.erasure_reference === 'string' ? r.data.erasure_reference : state.erasureReference;
       // L'identité du répondant ne reste pas en mémoire une fois l'entretien enregistré.
       state = freshState();
       done = true;
@@ -447,6 +456,7 @@
     }
     questionnaire = r.data;
     def = r.data.definition;
+    state.erasureReference = newErasureReference(r.data.erasure_key_version);
     go('identity', false);
   });
 })();

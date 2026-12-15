@@ -8,7 +8,7 @@
 import { Client } from 'pg';
 import dotenv from 'dotenv';
 import { buildClientConfig, tlsOptionsFromEnv } from '../db';
-import { replayErasures } from '../erasure';
+import { eraseByHmac, ErasureResult, ledgerEntryOf } from '../erasure';
 import { openLedger } from './ledgerArg';
 
 dotenv.config();
@@ -24,7 +24,22 @@ dotenv.config();
   const client = new Client(buildClientConfig(url, tlsOptionsFromEnv()));
   await client.connect();
   try {
-    const r = await replayErasures(client, entries);
+    // Rejoue chaque entrée avec son operation_id canonique, puis marque APPLIED.
+    // C'est essentiel lorsqu'un crash a eu lieu après le commit RDS mais avant markApplied().
+    const r: ErasureResult[] = [];
+    const seen = new Set<string>();
+    for (const entry of entries) {
+      if (seen.has(entry.request_hmac)) continue;
+      seen.add(entry.request_hmac);
+      const result = await eraseByHmac(
+        client, Buffer.from(entry.request_hmac, 'hex'), entry.key_version, entry.operation_id, true
+      );
+      if (result.operationId !== entry.operation_id) {
+        await ledger.adoptOperationId(entry.request_hmac, entry.operation_id, result.operationId);
+      }
+      await ledger.markApplied(ledgerEntryOf(result));
+      r.push(result);
+    }
     console.log(`${r.length} registry entries replayed; ${r.filter((x) => x.outcome === 'erased').length} had data to remove.`);
   } finally {
     await client.end();

@@ -13,6 +13,8 @@ export const ROLE_RATE_OWNER = 'survey_rate_owner';
 export const ROLE_MIGRATOR = 'survey_migrator';
 export const ROLE_APP = 'survey_app';
 export const ROLE_ERASURE = 'survey_erasure';
+export const ROLE_ERASURE_OPERATOR = 'survey_erasure_operator';
+export const ROLE_PUBLISHER_OPERATOR = 'survey_publisher_operator';
 export const SURVEY_DB_ROLE = ROLE_APP;
 
 export interface SurveyConfig {

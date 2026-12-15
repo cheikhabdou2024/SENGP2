@@ -121,7 +121,9 @@ export function getSurveyPool(): Pool {
     idle_in_transaction_session_timeout: 15000,
     application_name: 'sengp-survey',
     // Filet de sécurité en plus du rôle : toute requête non qualifiée vise le schéma survey.
-    options: '-c search_path=survey',
+    options: process.env.SURVEY_DB_ROLE === 'survey_owner'
+      ? '-c role=survey_owner -c search_path=survey'
+      : '-c search_path=survey',
   };
   pool = new Pool(config);
   pool.on('error', () => log.error({ event: 'db_pool_error', error_category: 'db_unavailable' }));

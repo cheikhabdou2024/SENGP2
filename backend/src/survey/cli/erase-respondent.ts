@@ -1,17 +1,12 @@
 /**
- * Commande : npm run survey:erase-respondent -- (--ref <référence> | --response-id <uuid>) --ledger-file <registre.jsonl> | --ledger-table <table DynamoDB>
- *
- * Procédure administrative CONTRÔLÉE (docs/survey/data-erasure-procedure.md) : à lancer seulement après vérification de l'identité du
- * demandeur (et, pour --response-id, après la recherche administrative `survey:find-respondent` et la vérification de la correspondance).
- * Variables (jamais affichées) : SURVEY_ERASURE_DATABASE_URL (compte de connexion membre de survey_erasure), SURVEY_ERASURE_HMAC_KEY,
- * SURVEY_ERASURE_HMAC_KEY_VERSION et SURVEY_ERASURE_HMAC_KEYS_RETIRED. L'inscription au registre externe est OBLIGATOIRE :
- * sans destination de registre, la commande refuse de supprimer ; si le registre est injoignable, elle s'arrête AVANT de supprimer
- * (lecture de contrôle), et après une suppression l'écriture du registre est réessayée par l'adaptateur (idempotente) ; si elle échoue quand même, l'entrée (HMAC seulement) est affichée pour inscription manuelle et le code de sortie est 3.
+ * Commande : npm run survey:erase-respondent -- (--ref <référence> | --response-id <uuid>) --ledger-file <file.jsonl> | --ledger-table <table DynamoDB>
+ * Le registre PENDING est écrit AVANT toute suppression RDS. Après commit RDS, l'entrée est passée à APPLIED.
+ * En cas de panne à n'importe quel moment, une entrée PENDING ou APPLIED permet le rejeu avant la réouverture des accès.
  */
 import { Client } from 'pg';
 import dotenv from 'dotenv';
 import { buildClientConfig, tlsOptionsFromEnv } from '../db';
-import { eraseByReference, eraseByResponseId, ledgerEntryOf } from '../erasure';
+import { eraseByHmac, erasureTargetFromReference, ledgerEntryOf, pendingLedgerEntry, resolveErasureTargetByResponseId } from '../erasure';
 import { openLedger } from './ledgerArg';
 import { requireErasureKeyring } from '../erasureKeys';
 
@@ -31,31 +26,47 @@ function arg(name: string): string | undefined {
     console.error('Usage: npm run survey:erase-respondent -- (--ref <reference> | --response-id <uuid>) (--ledger-file <file.jsonl> | --ledger-table <name>)   (SURVEY_ERASURE_DATABASE_URL required)');
     process.exit(1);
   }
-  // Contrôle préalable : le registre doit être lisible AVANT toute suppression.
+
+  // Contrôle préalable : le registre doit être lisible avant toute mutation, puis la cible est résolue sans suppression.
   await ledger.readAll();
   const client = new Client(buildClientConfig(url, tlsOptionsFromEnv()));
   await client.connect();
   try {
-    const r = ref ? await eraseByReference(client, ref, requireErasureKeyring()) : await eraseByResponseId(client, responseId as string);
-    if (r.requestHmacHex) {
-      let status: string;
-      try {
-        status = await ledger.append(ledgerEntryOf(r));
-      } catch {
-        // Les données sont supprimées mais le registre est injoignable : l'entrée (HMAC seulement) est affichée pour inscription MANUELLE immédiate.
-        console.log(JSON.stringify({ ...ledgerEntryOf(r), ledger: 'FAILED_RECORD_MANUALLY', rows_removed: r.rowsRemoved }));
-        console.error('LEDGER WRITE FAILED after erasure: record the line above in the ledger now (it holds no personal data).');
-        process.exit(3);
-      }
-      console.log(JSON.stringify({ ...ledgerEntryOf(r), ledger: status, rows_removed: r.rowsRemoved }));
-    } else {
-      console.log(JSON.stringify({ outcome: r.outcome, ledger: 'none' }));
+    const target = ref
+      ? erasureTargetFromReference(ref, requireErasureKeyring())
+      : await resolveErasureTargetByResponseId(client, responseId as string);
+    if (!target) {
+      console.log(JSON.stringify({ outcome: 'not_found', ledger: 'not_required' }));
+      process.exitCode = 2;
+      return;
     }
-    process.exit(r.outcome === 'erased' ? 0 : 2);
+
+    // Si un opérateur précédent a déjà préparé cette cible, on reprend son operation_id canonique.
+    const prepared = await ledger.begin(pendingLedgerEntry(target.requestHmacHex, target.keyVersion));
+    const result = await eraseByHmac(
+      client, Buffer.from(target.requestHmacHex, 'hex'), target.keyVersion,
+      prepared.operation_id
+    );
+    const applied = ledgerEntryOf(result);
+    try {
+      // Compatibilité de transition : un ancien journal RDS peut déjà contenir un operation_id
+      // canonique alors qu'aucune entrée DynamoDB n'avait été écrite après la suppression.
+      if (result.operationId !== prepared.operation_id) {
+        await ledger.adoptOperationId(target.requestHmacHex, prepared.operation_id, result.operationId);
+      }
+      await ledger.markApplied(applied);
+    } catch {
+      // L'effacement RDS est déjà validé, mais le registre reste PENDING : le rejeu le réparera. Ne jamais prétendre que tout est terminé.
+      console.error(JSON.stringify({ operation_id: result.operationId, request_hmac: result.requestHmacHex, ledger: 'PENDING_RECOVERY_REQUIRED' }));
+      process.exitCode = 3;
+      return;
+    }
+    console.log(JSON.stringify({ ...applied, rows_removed: result.rowsRemoved }));
+    process.exitCode = result.outcome === 'erased' ? 0 : 2;
   } finally {
     await client.end();
   }
 })().catch((e) => {
-  console.error(`Erasure failed: ${e.message}`);
-  process.exit(1);
+  console.error(`Erasure failed before confirmed completion: ${e.message}`);
+  process.exitCode = 1;
 });

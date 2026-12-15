@@ -1,5 +1,20 @@
 # Rapport de tests — S1 (SEN GP Survey isolé), version actualisée
 
+## Addendum — corrections de revue appliquées à l'archive de travail (15 décembre 2026)
+
+Le rapport historique ci-dessous documente les validations effectuées avant les correctifs de cette archive. Les nouvelles corrections (migrations 010/011, saga PENDING/APPLIED, opérateurs SQL distincts, idempotence de POST, correctifs d'authentification et CI) **n'ont pas été validées par les anciennes exécutions Node 24/26 mentionnées plus bas**. Ne pas interpréter ces anciens résultats comme une validation de la présente archive corrigée.
+
+Vérifications réellement exécutées sur la copie corrigée par la revue :
+- Frontend `survey`: **221/221 tests passés** sous Node 22.16.0.
+- `node --check` : tous les fichiers JavaScript de `survey/` et `backend/` passés.
+- Transpilation syntaxique TypeScript via TypeScript 5.8.3 : **101 fichiers analysés, aucune erreur syntaxique**. Ce contrôle ne remplace pas `tsc --noEmit` ni une vérification de types.
+- Workflow GitHub Actions YAML : syntaxe parsée correctement par PyYAML.
+- Les tests Jest/backend, PostgreSQL, TLS, migrations 001–011, intégration, Docker, CI GitHub, benchmark Linux et AWS réel **n'ont pas été exécutés** dans l'environnement de revue. Le runtime présent était Node 22.16.0 alors que `backend/package.json` exige Node 24 ou 26 ; l'installation des dépendances a expiré ; Docker et PostgreSQL étaient absents.
+
+L'adaptateur DynamoDB et sa simulation ont été étendus à `UpdateItem`, transition conditionnelle, réconciliation conditionnelle d'un identifiant historique et garde-fous monotones, mais les tests correspondants restent à rejouer sous Node 24/26 dans l'environnement backend prévu.
+
+---
+
 Exécutions **locales** (Windows, PostgreSQL 16.16 embarqué jetable, bases `sengp_test` et `sengp_main_test`), données **synthétiques**. **Aucune CI GitHub n'a tourné** et **Docker n'a jamais été exécuté** (rien n'est poussé ; Docker absent de la machine). Rien n'a été exécuté contre AWS, la vraie base RDS, Vercel ou le DNS.
 
 ## Compléments après la revue (registre DynamoDB, performance du limiteur)
@@ -34,11 +49,11 @@ Les suites TLS tournent contre un serveur PostgreSQL local **avec TLS** et une C
 - **Fuite d'un code d'erreur de configuration** : sans clé d'effacement, `POST /responses` répondait 503 avec le code interne `ERASURE_KEY_UNAVAILABLE`. Détecté par le nouveau test ; le code est retiré (503 générique).
 - Référence d'effacement sans version `v0`, refusée.
 
-## Migrations 001 à 009 et privilèges SQL (`migrations.test.ts`, `schema.test.ts`)
-- Fichiers numérotés sans trou de 001 à 009, inscrits **une seule fois** dans `schema_migrations`, dans l'ordre d'exécution ; une seconde exécution n'applique rien et ne change ni inscriptions ni droits.
+## Historique des tests de migrations 001 à 009 (avant la présente copie corrigée)
+- Les assertions ci-dessous portent sur l’état historique testé avant l’ajout des migrations 010 et 011. Elles ne valident pas ces deux migrations dans la présente copie.
 - Seule la 007 s'exécute sous `survey_rate_owner`. Tous les objets du schéma `survey` appartiennent à `survey_owner` ou `survey_rate_owner` (aucun à un rôle de connexion). Aucune migration ne cite `public.` ni ne crée d'extension ; **l'instantané du schéma `public` (objets, propriétaires, droits, colonnes, fonctions, ACL) est identique avant et après**.
 - Privilèges réels comparés à la matrice de référence, table par table (survey_app et survey_erasure), séquences, fonctions SECURITY DEFINER (7, `search_path` fixé, EXECUTE retiré à PUBLIC), `survey_rate_owner` sans accès aux données métier ; `survey_app` ne peut pas lire `public.users`, supprimer/modifier réponses ou journal, lire `rate_events`, faire `SET ROLE`, créer des objets, lire des fichiers.
-- Les migrations 001 à 008 n'ont pas été réécrites ; la 009 ajoute la version de clé d'effacement.
+- Les migrations correctives 010/011 et les nouveaux tests correspondants restent à exécuter sous Node 24/26 et PostgreSQL avant fusion.
 
 ## Effacement, clé indépendante, registre, rejeu (`erasure.test.ts`, `erasureKeys.test.ts`, `erasureLedger.test.ts`)
 Données synthétiques locales uniquement :

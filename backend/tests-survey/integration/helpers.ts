@@ -1,4 +1,6 @@
 import fs from 'fs';
+import crypto from 'crypto';
+import bcrypt from 'bcryptjs';
 import path from 'path';
 import { createAccount } from '../../src/survey/accounts.service';
 import { SurveyRole } from '../../src/survey/permissions';
@@ -20,10 +22,15 @@ let counter = 0;
 export async function mk(role: SurveyRole, opts: { supervisor_id?: string; mustChange?: boolean; zone?: string } = {}): Promise<Login> {
   counter += 1;
   const email = `${role}${counter}@survey.test`;
-  const a = await createAccount(
-    { email, full_name: `Test ${role}`, role, password: PW, supervisor_id: opts.supervisor_id, zone: opts.zone },
-    null
-  );
+  const a = role === 'survey_admin'
+    ? (await adminPool().query(
+        `INSERT INTO survey.accounts (email, full_name, password_hash, role) VALUES ($1, $2, $3, 'survey_admin') RETURNING id, email`,
+        [email, `Test ${role}`, await bcrypt.hash(PW, Number(process.env.BCRYPT_ROUNDS || 4))]
+      )).rows[0]
+    : await createAccount(
+        { email, full_name: `Test ${role}`, role, password: PW, supervisor_id: opts.supervisor_id, zone: opts.zone },
+        null
+      );
   // Préparation directe : le rôle applicatif n'a pas besoin de ce droit, le compte de test, si.
   if (!opts.mustChange) await adminPool().query('UPDATE survey.accounts SET must_change_password = FALSE WHERE id = $1', [a.id]);
   const res = await api().post(`${API}/auth/login`).send({ email, password: PW });
@@ -46,8 +53,15 @@ export const conformance = JSON.parse(fs.readFileSync(path.join(__dirname, '..',
 export const base = conformance.base;
 
 /** Corps d'un entretien valide (Q5 = Non), prêt à être modifié. */
+export function newErasureReference(version = Number(process.env.SURVEY_ERASURE_HMAC_KEY_VERSION || 1)): string {
+  const hex = crypto.randomBytes(16).toString('hex');
+  return `v${version}-${hex.match(/.{4}/g)!.join('-')}`;
+}
+
 export function interviewBody(questionnaireId: string, over: Record<string, any> = {}) {
   return {
+    client_uuid: crypto.randomUUID(),
+    erasure_reference: newErasureReference(),
     questionnaire_id: questionnaireId,
     questionnaire_version: 1,
     consent_given: true,

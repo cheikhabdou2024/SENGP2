@@ -6,7 +6,7 @@ import { getSurveyPool } from '../../src/survey/db';
 import { bootstrapSurvey, runSurveyMigrations } from '../../src/survey/migrate';
 import { QUESTIONNAIRE_V1 } from '../../src/survey/questionnaire/seed';
 import {
-  adminPool, api, APP_PASSWORD, closeAll, MIGRATOR_PASSWORD, migratorUrl, resetData, resetSurveyDatabase, seed,
+  adminPool, api, APP_PASSWORD, closeAll, ERASURE_OPERATOR_PASSWORD, MIGRATOR_PASSWORD, PUBLISHER_OPERATOR_PASSWORD, migratorUrl, resetData, resetSurveyDatabase, seed,
 } from './harness';
 import { API, base, Login, mk, sAuth as H, sql } from './helpers';
 
@@ -65,7 +65,7 @@ async function insertResponse(campaignId: string, investigatorId: string, status
 }
 const interview = (questionnaireId: string, version?: number) => ({
   questionnaire_id: questionnaireId, ...(version ? { questionnaire_version: version } : {}), consent_given: true, consent_text_version: 'consent-v1', language: 'fr',
-  client_uuid: crypto.randomUUID(), respondent: { first_name: 'Test', last_name: 'Modèle' }, answers: JSON.parse(JSON.stringify(base.answers)),
+  client_uuid: crypto.randomUUID(), erasure_reference: `v1-${crypto.randomBytes(16).toString('hex').match(/.{4}/g)!.join('-')}`, respondent: { first_name: 'Test', last_name: 'Modèle' }, answers: JSON.parse(JSON.stringify(base.answers)),
 });
 
 // =================================================================================================
@@ -503,12 +503,12 @@ describe('D. recherche insensible à la casse et aux accents', () => {
 
 // =================================================================================================
 describe('migration 004 : reprise des données existantes', () => {
-  const ALL_AFTER_003 = ['004_campaign_model.sql', '005_campaign_creation.sql', '006_idempotency_keys.sql', '007_rate_limiter.sql', '008_erasure_and_idempotency_purge.sql', '009_erasure_key_version.sql'];
+  const ALL_AFTER_003 = ['004_campaign_model.sql', '005_campaign_creation.sql', '006_idempotency_keys.sql', '007_rate_limiter.sql', '008_erasure_and_idempotency_purge.sql', '009_erasure_key_version.sql', '010_security_and_idempotency.sql', '011_rate_limiter_fixed_thresholds.sql'];
   async function legacySchema() {
     // Reconstitue une base « avant 004 » : migrations 001 à 003 seulement (même chemin que la production : bootstrap puis migrateur).
     const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'survey-legacy-'));
     await adminPool().query('DROP SCHEMA IF EXISTS survey CASCADE');
-    await bootstrapSurvey({ masterUrl: process.env.TEST_DATABASE_URL as string, appPassword: APP_PASSWORD, migratorPassword: MIGRATOR_PASSWORD });
+    await bootstrapSurvey({ masterUrl: process.env.TEST_DATABASE_URL as string, appPassword: APP_PASSWORD, migratorPassword: MIGRATOR_PASSWORD, erasureOperatorPassword: ERASURE_OPERATOR_PASSWORD, publisherOperatorPassword: PUBLISHER_OPERATOR_PASSWORD });
     // Le lanceur applique à la fin la matrice de droits COMPLÈTE (tables des étapes ultérieures comprises) : il ne peut donc pas s'arrêter
     // à la migration 003. On rejoue 001 à 003 sous le rôle propriétaire (comme le lanceur) et on les enregistre, puis le vrai lanceur
     // applique la suite.

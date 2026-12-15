@@ -3,7 +3,7 @@
  * Publie la version 1 du questionnaire (et sa campagne) dans le schéma survey. Idempotent.
  *
  * Garde-fous : refuse de s'exécuter sans SURVEY_CONFIRM_PUBLISH_V1=legal-consent-validated (consentement V1 validé juridiquement ET procédure
- * d'effacement opérationnelle). Utilise SURVEY_MIGRATOR_DATABASE_URL sous `SET ROLE survey_owner` : le rôle applicatif ne peut pas écrire les questionnaires.
+ * d'effacement opérationnelle). Utilise SURVEY_PUBLISHER_DATABASE_URL sous `SET ROLE survey_owner` : le migrateur a déjà été désactivé après G4d.
  */
 import { Pool } from 'pg';
 import dotenv from 'dotenv';
@@ -18,9 +18,9 @@ dotenv.config();
     console.error('Set SURVEY_CONFIRM_PUBLISH_V1=legal-consent-validated once both conditions are met (runbook G9).');
     process.exit(1);
   }
-  const url = process.env.SURVEY_MIGRATOR_DATABASE_URL;
+  const url = process.env.SURVEY_PUBLISHER_DATABASE_URL;
   if (!url) {
-    console.error('SURVEY_MIGRATOR_DATABASE_URL is required.');
+    console.error('SURVEY_PUBLISHER_DATABASE_URL is required.');
     process.exit(1);
   }
   const pool = new Pool({ ...buildClientConfig(url, tlsOptionsFromEnv()), max: 1, options: '-c role=survey_owner -c search_path=survey' });

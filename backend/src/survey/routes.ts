@@ -1,4 +1,3 @@
-import crypto from 'crypto';
 import { NextFunction, Response, Router } from 'express';
 import { body, param, query } from 'express-validator';
 import { ResponseUtil, SurveyError, validate } from './http';
@@ -508,7 +507,8 @@ router.post(
   limitWrite,
   requireSurveyPermission('responses:create'),
   validate([
-    body('client_uuid').optional().isUUID().withMessage('Invalid client_uuid'),
+    body('client_uuid').exists().isUUID().withMessage('client_uuid is required and must be a UUID'),
+    body('erasure_reference').isString().matches(/^v[1-9]\d{0,3}-[0-9a-fA-F]{4}(?:-[0-9a-fA-F]{4}){7}$/).withMessage('Invalid erasure_reference'),
     body('consent_given').isBoolean({ strict: true }).withMessage('consent_given must be a boolean'),
     body('consent_text_version').isString().trim().isLength({ min: 1, max: 40 }).withMessage('consent_text_version is required'),
     body('questionnaire_id').isUUID().withMessage('questionnaire_id is required'),
@@ -520,9 +520,10 @@ router.post(
     body('contact').optional({ values: 'null' }).isString().isLength({ max: 500 }),
   ]),
   wrap(async (req, res) => {
-    const client_uuid = req.body.client_uuid || crypto.randomUUID();
+    const client_uuid = req.body.client_uuid;
     const { response, created } = await responses.submitInterview(req.surveyUser!, {
       client_uuid,
+      erasure_reference: req.body.erasure_reference,
       questionnaire_id: req.body.questionnaire_id,
       questionnaire_version: req.body.questionnaire_version ?? undefined,
       consent_given: req.body.consent_given,
@@ -533,7 +534,6 @@ router.post(
       answers: req.body.answers,
       contact: req.body.contact,
     });
-    if (created) await surveyAudit(actorOf(req), 'response.submitted', { type: 'response', id: response.id }, undefined, { questionnaire_version: response.questionnaire_version });
     return created ? ResponseUtil.created(res, response) : ResponseUtil.success(res, response);
   })
 );

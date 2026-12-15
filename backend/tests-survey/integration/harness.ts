@@ -12,6 +12,8 @@ import { assertConnectedToTestDatabase } from '../../tests/integration/testDatab
  */
 export const APP_PASSWORD = 'survey-app-test-password-0123456789';
 export const MIGRATOR_PASSWORD = 'survey-migrator-test-password-0123456789';
+export const ERASURE_OPERATOR_PASSWORD = 'survey-erasure-operator-test-password-0123456789';
+export const PUBLISHER_OPERATOR_PASSWORD = 'survey-publisher-operator-test-password-0123456789';
 export const SURVEY_SECRET = process.env.SURVEY_JWT_SECRET as string;
 
 let admin: Pool | null = null;
@@ -31,6 +33,8 @@ export function urlFor(user: string, password: string): string {
 }
 export const appUrl = () => urlFor('survey_app', APP_PASSWORD);
 export const migratorUrl = () => urlFor('survey_migrator', MIGRATOR_PASSWORD);
+export const erasureOperatorUrl = () => urlFor('survey_erasure_operator', ERASURE_OPERATOR_PASSWORD);
+export const publisherOperatorUrl = () => urlFor('survey_publisher_operator', PUBLISHER_OPERATOR_PASSWORD);
 
 /** Tables de SEN GP simulées (vides) pour prouver que le rôle Survey ne les atteint pas. */
 async function createMainAppStandIns(pool: Pool): Promise<void> {
@@ -49,7 +53,7 @@ export async function resetSurveyDatabase(): Promise<void> {
   await closeSurveyPool();
   await pool.query('DROP SCHEMA IF EXISTS survey CASCADE');
   await createMainAppStandIns(pool);
-  await bootstrapSurvey({ masterUrl: process.env.TEST_DATABASE_URL as string, appPassword: APP_PASSWORD, migratorPassword: MIGRATOR_PASSWORD });
+  await bootstrapSurvey({ masterUrl: process.env.TEST_DATABASE_URL as string, appPassword: APP_PASSWORD, migratorPassword: MIGRATOR_PASSWORD, erasureOperatorPassword: ERASURE_OPERATOR_PASSWORD, publisherOperatorPassword: PUBLISHER_OPERATOR_PASSWORD });
   await runSurveyMigrations({ migratorUrl: migratorUrl() });
   process.env.SURVEY_DATABASE_URL = appUrl();
 }

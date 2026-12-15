@@ -3,7 +3,7 @@ import path from 'path';
 import { runSurveyMigrations } from '../../src/survey/migrate';
 import { adminPool, closeAll, migratorUrl, resetSurveyDatabase } from './harness';
 
-/** Ordre, inscription, idempotence des migrations 001 à 009, et absence de toute modification du schéma principal `public`. */
+/** Ordre, inscription, idempotence des migrations 001 à 011, et absence de toute modification du schéma principal `public`. */
 const DIR = path.join(__dirname, '..', '..', 'src', 'survey', 'migrations');
 const publicSnapshot = async () => {
   const p = adminPool();
@@ -25,11 +25,11 @@ beforeAll(async () => {
 });
 afterAll(closeAll);
 
-describe('migrations 001 à 009', () => {
+describe('migrations 001 à 011', () => {
   const files = fs.readdirSync(DIR).filter((f) => /^\d{3}_.+\.sql$/.test(f)).sort();
 
   it('les fichiers sont numérotés sans trou, de 001 à 009', () => {
-    expect(files.map((f) => f.slice(0, 3))).toEqual(['001', '002', '003', '004', '005', '006', '007', '008', '009']);
+    expect(files.map((f) => f.slice(0, 3))).toEqual(['001', '002', '003', '004', '005', '006', '007', '008', '009', '010', '011']);
   });
 
   it('chacune est inscrite dans schema_migrations, une seule fois, dans l\'ordre d\'exécution', async () => {
@@ -50,7 +50,7 @@ describe('migrations 001 à 009', () => {
 
   it('les en-têtes de rôle sont respectés : seule la 007 s\'exécute sous survey_rate_owner', () => {
     const roles = files.map((f) => ({ f, role: (/^--\s*survey-role:\s*(\w+)/m.exec(fs.readFileSync(path.join(DIR, f), 'utf8').split('\n').slice(0, 3).join('\n')) || [])[1] || 'survey_owner' }));
-    expect(roles.filter((r) => r.role === 'survey_rate_owner').map((r) => r.f)).toEqual(['007_rate_limiter.sql']);
+    expect(roles.filter((r) => r.role === 'survey_rate_owner').map((r) => r.f)).toEqual(['007_rate_limiter.sql', '011_rate_limiter_fixed_thresholds.sql']);
   });
 
   it('aucune migration n\'écrit hors du schéma survey (aucun objet public créé, modifié ou supprimé)', async () => {

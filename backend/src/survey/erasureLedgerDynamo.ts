@@ -1,46 +1,29 @@
 import { LedgerEntry, LedgerStore, DYNAMO_CONDITION, toDynamoItem, validateLedgerEntry } from './erasureLedger';
 
-/**
- * Adaptateur de PRODUCTION du registre des effacements : table DynamoDB `sengp-survey-erasure-ledger` (voir docs/survey/infra/dynamodb-erasure-ledger.md).
- * Outil d'ADMINISTRATION uniquement (CLI d'effacement et de rejeu, poste d'opérateur) : jamais chargé par le service HTTP, qui n'écrit pas dans le registre.
- *
- *  - écriture CONDITIONNELLE (`attribute_not_exists(request_hmac)`) : un HMAC n'est inscrit qu'une fois (détection des doublons) ;
- *  - idempotente, y compris après une réponse perdue : si une écriture tentée échoue sur la condition, on relit l'élément (lecture fortement cohérente) ;
- *    s'il porte NOTRE `operation_id`, c'est notre tentative précédente qui a réussi → `written`, sinon → `duplicate` ;
- *  - reprises avec attente exponentielle et gigue sur les erreurs transitoires (limitation de débit, 5xx, réseau, délais) ; erreurs permanentes
- *    (droits, table absente, validation) : échec immédiat, sans reprise ;
- *  - lecture par `Scan` paginé, fortement cohérent, chaque élément validé strictement avant rejeu.
- *
- * Ne crée JAMAIS la table et ne configure aucun rôle IAM. Le SDK `aws-sdk` n'est chargé qu'à la demande (la CLI d'un poste d'administration) : il n'est
- * pas une dépendance d'exécution du service Survey ni de son image.
- */
+/** Adaptateur DynamoDB réservé aux CLI administratives ; jamais importé par le serveur HTTP. */
 export class LedgerError extends Error {
-  constructor(message: string, public readonly retryable = false) {
-    super(message);
-  }
+  constructor(message: string, public readonly retryable = false) { super(message); }
 }
 
 type AwsRequest<T> = { promise(): Promise<T> };
-/** Sous-ensemble du client `AWS.DynamoDB` (SDK v2) utilisé ici : permet un client simulé dans les tests. */
+type Attribute = { S?: string; N?: string };
+type Item = Record<string, Attribute>;
 export interface DynamoLike {
   putItem(p: { TableName: string; Item: Record<string, unknown>; ConditionExpression: string }): AwsRequest<unknown>;
-  getItem(p: { TableName: string; Key: Record<string, unknown>; ConsistentRead: boolean }): AwsRequest<{ Item?: Record<string, { S?: string; N?: string }> }>;
+  getItem(p: { TableName: string; Key: Record<string, unknown>; ConsistentRead: boolean }): AwsRequest<{ Item?: Item }>;
+  updateItem(p: {
+    TableName: string; Key: Record<string, unknown>; UpdateExpression: string;
+    ConditionExpression: string; ExpressionAttributeNames: Record<string, string>;
+    ExpressionAttributeValues: Record<string, unknown>;
+  }): AwsRequest<unknown>;
   scan(p: { TableName: string; ConsistentRead: boolean; ExclusiveStartKey?: Record<string, unknown> }): AwsRequest<{
-    Items?: Array<Record<string, { S?: string; N?: string }>>;
-    LastEvaluatedKey?: Record<string, unknown>;
+    Items?: Item[]; LastEvaluatedKey?: Record<string, unknown>;
   }>;
 }
 
 export interface DynamoLedgerOptions {
-  client: DynamoLike;
-  tableName: string;
-  /** Nombre maximal de tentatives par opération (défaut 5). */
-  maxAttempts?: number;
-  baseDelayMs?: number;
-  /** Injectable pour les tests (attente) ; par défaut `setTimeout`. */
-  sleep?: (ms: number) => Promise<void>;
-  /** Injectable pour les tests (gigue) ; par défaut `Math.random`. */
-  random?: () => number;
+  client: DynamoLike; tableName: string; maxAttempts?: number; baseDelayMs?: number;
+  sleep?: (ms: number) => Promise<void>; random?: () => number;
 }
 
 const TRANSIENT_CODES = new Set([
@@ -57,6 +40,15 @@ export function isTransientDynamoError(e: unknown): boolean {
   return x?.retryable === true;
 }
 
+function decodeItem(it: Item): LedgerEntry {
+  return validateLedgerEntry({
+    v: 1, operation_id: it.operation_id?.S, request_hmac: it.request_hmac?.S,
+    key_version: Number(it.key_version?.N), status: it.status?.S,
+    outcome: it.outcome?.S, rows_removed: it.rows_removed?.N === undefined ? undefined : Number(it.rows_removed.N),
+    erased_at: it.erased_at?.S, applied_at: it.applied_at?.S,
+  });
+}
+
 export class DynamoLedger implements LedgerStore {
   private readonly client: DynamoLike;
   private readonly table: string;
@@ -67,21 +59,18 @@ export class DynamoLedger implements LedgerStore {
 
   constructor(o: DynamoLedgerOptions) {
     if (!/^[A-Za-z0-9_.-]{3,255}$/.test(o.tableName)) throw new LedgerError('invalid DynamoDB table name');
-    this.client = o.client;
-    this.table = o.tableName;
+    this.client = o.client; this.table = o.tableName;
     this.maxAttempts = Math.min(Math.max(o.maxAttempts ?? 5, 1), 10);
     this.baseDelay = o.baseDelayMs ?? 100;
     this.sleep = o.sleep ?? ((ms) => new Promise((r) => setTimeout(r, ms)));
     this.random = o.random ?? Math.random;
   }
 
-  /** Exécute `op` avec reprises sur erreurs transitoires (attente exponentielle plafonnée, avec gigue). */
   private async withRetries<T>(op: () => Promise<T>): Promise<T> {
     let last: unknown;
     for (let attempt = 1; attempt <= this.maxAttempts; attempt++) {
-      try {
-        return await op();
-      } catch (e) {
+      try { return await op(); }
+      catch (e) {
         last = e;
         if (!isTransientDynamoError(e) || attempt === this.maxAttempts) break;
         await this.sleep(Math.min(this.baseDelay * 2 ** (attempt - 1), 5000) * (0.5 + this.random() / 2));
@@ -96,30 +85,96 @@ export class DynamoLedger implements LedgerStore {
     return new LedgerError(`DynamoDB ledger operation failed${code ? ` (${code})` : ''}`, isTransientDynamoError(e));
   }
 
-  async append(entry: LedgerEntry): Promise<'written' | 'duplicate'> {
-    const valid = validateLedgerEntry(entry);
+  private async get(hmac: string): Promise<LedgerEntry | null> {
     try {
-      await this.withRetries(() => this.client.putItem({ TableName: this.table, Item: toDynamoItem(valid), ConditionExpression: DYNAMO_CONDITION }).promise());
-      return 'written';
-    } catch (e) {
-      // Condition non satisfaite (l'élément existe : doublon, OU notre tentative précédente a abouti sans que la réponse nous parvienne), ou erreur
-      // transitoire persistante (résultat incertain) : on relit l'élément pour trancher. Toute autre erreur (droits, table absente…) est définitive.
-      const code = (e as { code?: string })?.code;
-      if (code !== 'ConditionalCheckFailedException' && !isTransientDynamoError(e)) throw DynamoLedger.wrap(e);
-    }
-    return this.resolveAfterConflict(valid);
+      const got = await this.withRetries(() => this.client.getItem({
+        TableName: this.table, Key: { request_hmac: { S: hmac } }, ConsistentRead: true,
+      }).promise());
+      return got.Item ? decodeItem(got.Item) : null;
+    } catch (e) { throw DynamoLedger.wrap(e); }
   }
 
-  /** Après un échec de la condition (ou une erreur définitive), relit l'élément pour décider « écrit par nous » ou « doublon ». */
-  private async resolveAfterConflict(valid: LedgerEntry): Promise<'written' | 'duplicate'> {
-    let got: { Item?: Record<string, { S?: string; N?: string }> };
+  async begin(entry: LedgerEntry): Promise<LedgerEntry> {
+    // Une nouvelle préparation ne doit jamais conserver le résultat d'une ancienne tentative.
+    const { rows_removed: _rowsRemoved, applied_at: _appliedAt, ...base } = entry;
+    const pending = validateLedgerEntry({ ...base, status: 'pending', outcome: 'pending' });
     try {
-      got = await this.withRetries(() => this.client.getItem({ TableName: this.table, Key: { request_hmac: { S: valid.request_hmac } }, ConsistentRead: true }).promise());
+      await this.withRetries(() => this.client.putItem({ TableName: this.table, Item: toDynamoItem(pending), ConditionExpression: DYNAMO_CONDITION }).promise());
+      return pending;
     } catch (e) {
-      throw DynamoLedger.wrap(e);
+      const code = (e as { code?: string })?.code;
+      if (code !== 'ConditionalCheckFailedException' && !isTransientDynamoError(e)) throw DynamoLedger.wrap(e);
+      const existing = await this.get(pending.request_hmac);
+      if (!existing) throw new LedgerError('DynamoDB ledger prepare failed and the entry is absent', true);
+      return existing;
     }
-    if (!got.Item) throw new LedgerError('DynamoDB ledger write failed and the entry is absent');
-    return got.Item.operation_id?.S === valid.operation_id ? 'written' : 'duplicate';
+  }
+
+  async markApplied(entry: LedgerEntry): Promise<void> {
+    const applied = validateLedgerEntry({ ...entry, status: 'applied' });
+    const monotonicCondition = applied.outcome === 'erased'
+      ? '(#outcome = :erased AND (attribute_not_exists(#rows) OR #rows <= :rows) OR #outcome = :notFound)'
+      : '(#outcome = :notFound AND (attribute_not_exists(#rows) OR #rows <= :rows))';
+    try {
+      await this.withRetries(() => this.client.updateItem({
+        TableName: this.table,
+        Key: { request_hmac: { S: applied.request_hmac } },
+        UpdateExpression: 'SET #status = :applied, #outcome = :outcome, #rows = :rows, #applied = :appliedAt, #erased = :erasedAt, #version = :version',
+        ConditionExpression: `operation_id = :operationId AND (attribute_not_exists(#status) OR #status = :pending OR (#status = :applied AND ${monotonicCondition}))`,
+        ExpressionAttributeNames: { '#status': 'status', '#outcome': 'outcome', '#rows': 'rows_removed', '#applied': 'applied_at', '#erased': 'erased_at', '#version': 'schema_version' },
+        ExpressionAttributeValues: {
+          ':operationId': { S: applied.operation_id }, ':pending': { S: 'pending' }, ':applied': { S: 'applied' },
+          ':outcome': { S: applied.outcome }, ':notFound': { S: 'not_found' },
+          ...(applied.outcome === 'erased' ? { ':erased': { S: 'erased' } } : {}),
+          ':rows': { N: String(applied.rows_removed ?? 0) },
+          ':appliedAt': { S: applied.applied_at || new Date().toISOString() }, ':erasedAt': { S: applied.erased_at }, ':version': { N: '2' },
+        },
+      }).promise());
+      return;
+    } catch (e) {
+      const code = (e as { code?: string })?.code;
+      if (code !== 'ConditionalCheckFailedException' && !isTransientDynamoError(e)) throw DynamoLedger.wrap(e);
+      const existing = await this.get(applied.request_hmac);
+      if (existing && existing.operation_id === applied.operation_id && existing.status === 'applied' &&
+          existing.outcome === applied.outcome && (existing.rows_removed ?? 0) === (applied.rows_removed ?? 0)) return;
+      throw new LedgerError('DynamoDB ledger apply failed or operation id mismatched', isTransientDynamoError(e));
+    }
+  }
+
+  async adoptOperationId(requestHmac: string, expectedOperationId: string, canonicalOperationId: string): Promise<void> {
+    if (!/^[0-9a-f]{64}$/i.test(requestHmac) ||
+        !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(expectedOperationId) ||
+        !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(canonicalOperationId)) {
+      throw new LedgerError('invalid ledger operation reconciliation');
+    }
+    try {
+      await this.withRetries(() => this.client.updateItem({
+        TableName: this.table,
+        Key: { request_hmac: { S: requestHmac } },
+        UpdateExpression: 'SET #operationId = :canonicalId',
+        ConditionExpression: '#operationId = :expectedId AND #status = :pending',
+        ExpressionAttributeNames: { '#operationId': 'operation_id', '#status': 'status' },
+        ExpressionAttributeValues: {
+          ':expectedId': { S: expectedOperationId }, ':canonicalId': { S: canonicalOperationId }, ':pending': { S: 'pending' },
+        },
+      }).promise());
+      return;
+    } catch (e) {
+      const code = (e as { code?: string })?.code;
+      if (code !== 'ConditionalCheckFailedException' && !isTransientDynamoError(e)) throw DynamoLedger.wrap(e);
+      const existing = await this.get(requestHmac);
+      // Un autre opérateur a pu effectuer la même réconciliation avant nous.
+      if (existing && existing.operation_id === canonicalOperationId) return;
+      throw new LedgerError('DynamoDB ledger operation reconciliation failed', isTransientDynamoError(e));
+    }
+  }
+
+  async append(entry: LedgerEntry): Promise<'written' | 'duplicate'> {
+    const valid = validateLedgerEntry({ ...entry, status: 'applied' });
+    const canonical = await this.begin({ ...valid, status: 'pending', outcome: 'pending' });
+    if (canonical.operation_id !== valid.operation_id) return 'duplicate';
+    await this.markApplied(valid);
+    return 'written';
   }
 
   async readAll(): Promise<LedgerEntry[]> {
@@ -127,24 +182,16 @@ export class DynamoLedger implements LedgerStore {
     let key: Record<string, unknown> | undefined;
     do {
       let page: Awaited<ReturnType<ReturnType<DynamoLike['scan']>['promise']>>;
-      try {
-        page = await this.withRetries(() => this.client.scan({ TableName: this.table, ConsistentRead: true, ExclusiveStartKey: key }).promise());
-      } catch (e) {
-        throw DynamoLedger.wrap(e);
-      }
-      for (const it of page.Items ?? []) {
-        out.push(validateLedgerEntry({
-          v: Number(it.schema_version?.N), operation_id: it.operation_id?.S, request_hmac: it.request_hmac?.S, key_version: Number(it.key_version?.N),
-          outcome: it.outcome?.S, erased_at: it.erased_at?.S,
-        }));
-      }
+      try { page = await this.withRetries(() => this.client.scan({ TableName: this.table, ConsistentRead: true, ExclusiveStartKey: key }).promise()); }
+      catch (e) { throw DynamoLedger.wrap(e); }
+      for (const item of page.Items ?? []) out.push(decodeItem(item));
       key = page.LastEvaluatedKey;
     } while (key);
     return out;
   }
 }
 
-/** Crée le client SDK v2 à la demande (poste d'administration, identifiants de la chaîne par défaut). N'écrit rien et ne crée aucune ressource. */
+/** Client SDK v2 historique conservé ici pour compatibilité de cette version ; migration vers SDK v3 à réaliser avant mise en production. */
 export function createDynamoLedger(tableName: string, region = process.env.AWS_REGION || 'us-east-1'): DynamoLedger {
   let AWS: { DynamoDB: new (c: { region: string; maxRetries: number }) => DynamoLike };
   try {

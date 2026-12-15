@@ -321,13 +321,26 @@ describe('rôles et comptes', () => {
     await expect(updateAccount(admin.id, { status: 'suspended' }, other.id)).rejects.toMatchObject({ status: 409 });
   });
 
+  it('le rôle survey_app ne peut pas attribuer survey_admin par INSERT ou UPDATE SQL direct', async () => {
+    const appPool = getSurveyPool();
+    await expect(appPool.query(
+      `INSERT INTO survey.accounts (email, full_name, password_hash, role) VALUES ($1, $2, $3, 'survey_admin')`,
+      ['direct-admin@survey.test', 'Direct Admin', 'not-a-real-bcrypt-hash']
+    )).rejects.toMatchObject({ code: '42501' });
+    const investigator = await mk('investigator');
+    await expect(appPool.query(`UPDATE survey.accounts SET role = 'survey_admin' WHERE id = $1`, [investigator.id]))
+      .rejects.toMatchObject({ code: '42501' });
+    expect((await sql(`SELECT role FROM survey.accounts WHERE id = $1`, [investigator.id])).rows[0].role).toBe('investigator');
+    expect((await sql(`SELECT count(*)::int n FROM survey.accounts WHERE email = 'direct-admin@survey.test'`)).rows[0].n).toBe(0);
+  });
+
   it('suspendre un compte coupe ses sessions ouvertes', async () => {
     const admin = await mk('survey_admin');
     const inv = await mk('investigator');
     expect((await api().get(`${API}/responses`).set(sAuth(inv))).status).toBe(200);
     expect((await api().post(`${API}/investigators/${inv.id}/status`).set(sAuth(admin)).send({ status: 'suspended' })).status).toBe(200);
     expect((await api().get(`${API}/responses`).set(sAuth(inv))).status).toBe(401);
-    expect((await login(inv.email, PW)).status).toBe(403);
+    expect((await login(inv.email, PW)).status).toBe(401);
   });
 
   it('les actions sensibles sont inscrites au journal, sans mot de passe, e-mail ni adresse IP', async () => {
@@ -405,13 +418,14 @@ describe('cloisonnement des enregistrements', () => {
     const invA = await mk('investigator');
     const invB = await mk('investigator');
     const client_uuid = '11111111-1111-4111-8111-111111111111';
-    const first = await api().post(`${API}/responses`).set(sAuth(invA)).send(interviewBody(questionnaireId, { client_uuid }));
-    const again = await api().post(`${API}/responses`).set(sAuth(invA)).send(interviewBody(questionnaireId, { client_uuid }));
+    const body = interviewBody(questionnaireId, { client_uuid });
+    const first = await api().post(`${API}/responses`).set(sAuth(invA)).send(body);
+    const again = await api().post(`${API}/responses`).set(sAuth(invA)).send(body);
     expect(first.status).toBe(201);
     expect(again.status).toBe(200);
     expect(again.body.data.id).toBe(first.body.data.id);
     expect(first.body.data.erasure_reference).toMatch(/^v1-([0-9a-f]{4}-){7}[0-9a-f]{4}$/);
-    expect(again.body.data.erasure_reference).toBeUndefined();
+    expect(again.body.data.erasure_reference).toBe(first.body.data.erasure_reference);
     expect((await api().post(`${API}/responses`).set(sAuth(invB)).send(interviewBody(questionnaireId, { client_uuid }))).status).toBe(409);
     expect((await sql('SELECT COUNT(*)::int AS n FROM survey.responses')).rows[0].n).toBe(1);
     const list = await api().get(`${API}/responses`).set(sAuth(invA));

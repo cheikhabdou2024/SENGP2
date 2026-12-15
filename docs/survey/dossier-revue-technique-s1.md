@@ -1,8 +1,16 @@
 # Dossier de revue technique — S1 (SEN GP Survey isolé)
 
+## Addendum après revue corrective — archive de travail du 15 décembre 2026
+
+La revue a porté sur une copie de `SENGP2-S1-source(1).zip` ; l'archive originale n'a pas été modifiée et ce ZIP ne contient pas de métadonnées Git permettant de vérifier son historique. La copie corrigée contient deux nouvelles migrations (`010_security_and_idempotency.sql`, `011_rate_limiter_fixed_thresholds.sql`), le protocole d'effacement PENDING/APPLIED, les rôles opérateurs séparés et les correctifs de soumission, authentification, CI et frontend. Voir `AUDIT-CORRECTIONS-S1.md` et `CLAUDE-HANDOFF-S1.md` à la racine de l'archive pour le relevé complet et les contrôles qui restent obligatoires.
+
+Les résultats historiques du rapport précédent ne valident pas les nouveaux correctifs : les tests backend/Jest, PostgreSQL et Docker doivent être rejoués par Claude sous Node 24 et 26 dans un environnement de test isolé avant toute fusion ou opération d'infrastructure.
+
+---
+
 **Branche locale** `integration/sengp-survey-isolated-s1` — base `main` = `42f44a522fb4eda762b8a0c762a200d996fa1aee`. **Non poussée, aucune PR.** Aucune opération AWS, Vercel, DNS ou sur la vraie base n'a été effectuée.
 
-## 1. Historique (jamais réécrit)
+## 1. Historique de l’archive source (état historique, avant corrections de cette copie)
 | Commit | Contenu |
 |---|---|
 | `dc18d2b` S1-A | module Survey, 25 routes, migrations 001–008, rôles et droits SQL, TLS RDS, limiteur exact, effacement |
@@ -12,11 +20,11 @@
 | `f44636e` | clé d'effacement indépendante et versionnée (migration 009), registre externe (format + adaptateur fichier), référence perdue, tests de migrations |
 | *(commit courant)* | adaptateur DynamoDB (client simulé), CLI avec `--ledger-table`, benchmark du limiteur et son workflow Linux, tests CLI réels, rapports |
 
-Les migrations **001 à 008 n'ont pas changé** depuis S1-A ; seule la **009** a été ajoutée.
+Cette chronologie décrit l’archive reçue, avant les corrections de cette copie. La copie corrigée conserve les migrations historiques 001–009 et ajoute `010_security_and_idempotency.sql` ainsi que `011_rate_limiter_fixed_thresholds.sql`.
 
 ## 2. Par où commencer (ordre de revue conseillé)
 1. `docs/survey/architecture-service-survey.md` — modèle, flux réseau, privilèges.
-2. **Isolation SQL** : `backend/src/survey/grants.ts` (matrice), `migrate.ts` (bootstrap + `SET ROLE`), `migrations/007_rate_limiter.sql`, `008_…`, `009_…` ; tests `schema.test.ts`, `migrations.test.ts`.
+2. **Isolation SQL** : `backend/src/survey/grants.ts` (matrice), `migrate.ts` (bootstrap + `SET ROLE`), `migrations/007_rate_limiter.sql`, `008_…`, `009_…`, puis `010_…` et `011_…` ; tests `schema.test.ts`, `migrations.test.ts`.
 3. **Limiteur** : `rateLimit/*`, fonctions SQL de la 007 (verrous consultatifs ordonnés, fenêtre exacte, réservation atomique) ; tests `limiter.test.ts`, `trustProxy.test.ts`.
 4. **Authentification et routes** : `auth.ts`, `routes.ts`, `permissions.ts`, `http.ts` ; test de surface `surface.test.ts` (25 routes, limite explicite sur chacune).
 5. **Effacement** : `erasureKeys.ts`, `erasure.ts`, `erasureLedger.ts`, `erasureLedgerDynamo.ts`, `cli/*` ; `data-erasure-procedure.md` ; tests `erasure*.test.ts`, `erasureCli.test.ts`.
@@ -46,7 +54,7 @@ node scripts/check-sengp-unchanged.js origin/main     # depuis la racine du dép
 ```
 
 ## 5. Résultats et limites
-Voir `test-report-s1.md` (résultats réels) et `limiter-performance.md` (enquête sur les latences). **Non prouvé** : Docker (images A et B), CI GitHub (`survey.yml`), benchmark Linux (`survey-bench.yml`), écriture DynamoDB réelle (table, IAM, chiffrement non créés), diagnostic `trust proxy` sur le vrai service, e2e navigateur.
+Voir `test-report-s1.md` (résultats historiques et addendum de cette copie) et `limiter-performance.md` (enquête sur les latences). **Pour cette copie corrigée, non prouvé** : tests backend/Jest sous Node 24/26, PostgreSQL (migrations et intégration), Docker (images A et B), CI GitHub (`survey.yml`), benchmark Linux (`survey-bench.yml`), écriture DynamoDB réelle (table, IAM, chiffrement non créés), diagnostic `trust proxy` sur le vrai service, e2e navigateur.
 
 ## 6. Décisions déjà prises (ne pas rouvrir sans motif)
 Service App Runner dédié ; une seule branche S1 / une PR ; suppression complète sans tombstone ; clé d'effacement indépendante `SURVEY_ERASURE_HMAC_KEY` (secret séparé, versions conservées) ; registre `sengp-survey-erasure-ledger` (DynamoDB, distinct de RDS) ; référence perdue : procédure administrative manuelle, aucune recherche publique ; migrations 001–008 non réécrites ; limiteur non réécrit (problème non reproduit au niveau du limiteur).

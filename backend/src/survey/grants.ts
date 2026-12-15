@@ -45,10 +45,10 @@ export const ERASURE_SEQUENCES = ['audit_log_id_seq', 'erasure_log_id_seq'] as c
 
 /** Fonctions exécutables par le rôle applicatif (signature complète), toutes SECURITY DEFINER avec search_path fixé. */
 export const APP_FUNCTIONS = [
-  'rate_reserve_login(uuid,bytea,bytea,integer,integer,integer)',
+  'rate_reserve_login(uuid,bytea,bytea)',
   'rate_finalize_login(uuid,bytea,bytea,boolean)',
   'rate_reset_account(bytea)',
-  'rate_consume(uuid,text,bytea,integer)',
+  'rate_consume(uuid,text,bytea)',
   'rate_purge()',
   'idempotency_purge_expired(integer)',
   'supervision_changed_since(uuid,timestamp with time zone)',

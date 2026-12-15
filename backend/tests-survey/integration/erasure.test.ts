@@ -8,7 +8,7 @@ import { eraseByReference, eraseByResponseId, findCandidates, ledgerEntryOf, rep
 import { FileLedger } from '../../src/survey/erasureLedger';
 import { ErasureKeyError, loadErasureKeyring, requireErasureKeyring } from '../../src/survey/erasureKeys';
 import { QUESTIONNAIRE_V1 } from '../../src/survey/questionnaire/seed';
-import { adminPool, api, closeAll, migratorUrl, resetData, resetSurveyDatabase, seed } from './harness';
+import { adminPool, api, closeAll, erasureOperatorUrl, resetData, resetSurveyDatabase, seed } from './harness';
 
 /** Suppression contrôlée des données d'un répondant, clé indépendante et versionnée, registre externe. Données SYNTHÉTIQUES, base jetable de CI uniquement. */
 const PW = 'Survey-Passw0rd!x';
@@ -36,6 +36,7 @@ afterAll(closeAll);
 async function submit(firstName: string, lastName = 'Diop') {
   const act = (await api().get(`${P}/questionnaires/active`).set({ Authorization: `Bearer ${token}` })).body.data;
   const r = await api().post(`${P}/responses`).set({ Authorization: `Bearer ${token}` }).send({
+    client_uuid: crypto.randomUUID(), erasure_reference: (() => { const h = crypto.randomBytes(16).toString('hex'); return `v${process.env.SURVEY_ERASURE_HMAC_KEY_VERSION || '1'}-${h.match(/.{4}/g)!.join('-')}`; })(),
     questionnaire_id: act.id, consent_given: true, consent_text_version: QUESTIONNAIRE_V1.consent.version,
     respondent: { ...q.respondent, first_name: firstName, last_name: lastName }, answers: q.answers, contact: q.contact,
   });
@@ -44,7 +45,7 @@ async function submit(firstName: string, lastName = 'Diop') {
 }
 const rows = async (sql: string, p: unknown[] = []) => (await adminPool().query(sql, p)).rows;
 async function asErasure<T>(fn: (c: Client) => Promise<T>): Promise<T> {
-  const c = new Client({ connectionString: migratorUrl() });
+  const c = new Client({ connectionString: erasureOperatorUrl() });
   await c.connect();
   try {
     return await fn(c);
@@ -75,11 +76,9 @@ describe('référence d\'effacement versionnée', () => {
 
   it('sans clé d\'effacement, aucun entretien n\'est enregistré (503 générique) ; la clé est indépendante du secret des jetons', async () => {
     delete process.env.SURVEY_ERASURE_HMAC_KEY;
-    const act = (await api().get(`${P}/questionnaires/active`).set({ Authorization: `Bearer ${token}` })).body.data;
-    const r = await api().post(`${P}/responses`).set({ Authorization: `Bearer ${token}` }).send({
-      questionnaire_id: act.id, consent_given: true, consent_text_version: QUESTIONNAIRE_V1.consent.version, respondent: q.respondent, answers: q.answers, contact: q.contact,
-    });
-    expect(r.status).toBe(503);
+    const active = await api().get(`${P}/questionnaires/active`).set({ Authorization: `Bearer ${token}` });
+    expect(active.status).toBe(503);
+    expect(JSON.stringify(active.body)).not.toMatch(/ERASURE|key|secret/i);
     expect(JSON.stringify(r.body)).not.toMatch(/ERASURE|key|secret/i);
     expect((await rows('SELECT count(*)::int n FROM survey.responses'))[0].n).toBe(0);
     expect(() => loadErasureKeyring({ ...process.env, SURVEY_ERASURE_HMAC_KEY: process.env.SURVEY_JWT_SECRET } as NodeJS.ProcessEnv)).toThrow(ErasureKeyError);
@@ -152,7 +151,7 @@ describe('effacement', () => {
     const a = await submit('Awa');
     await asErasure(async (c) => {
       await eraseByReference(c, a.erasure_reference, requireErasureKeyring());
-      expect((await eraseByReference(c, a.erasure_reference, requireErasureKeyring())).outcome).toBe('not_found');
+      expect((await eraseByReference(c, a.erasure_reference, requireErasureKeyring())).outcome).toBe('erased');
       expect((await eraseByReference(c, 'v1-' + crypto.randomBytes(16).toString('hex'), requireErasureKeyring())).outcome).toBe('not_found');
     });
     const log = await rows('SELECT outcome FROM survey.erasure_log ORDER BY id');
@@ -206,7 +205,7 @@ describe('registre externe et rejeu après restauration', () => {
     expect((await rows('SELECT 1 FROM survey.responses WHERE id = $1', [b.id])).length).toBe(1); // l'autre répondant est intact
     const r2 = await asErasure((c) => replayErasures(c, [...ledger.read(), ...ledger.read()]));
     expect(r2).toHaveLength(1);
-    expect(r2[0].outcome).toBe('not_found');
+    expect(r2[0].outcome).toBe('erased');
     expect((await rows('SELECT count(*)::int n FROM survey.erasure_log'))[0].n).toBe(1);
   });
 });

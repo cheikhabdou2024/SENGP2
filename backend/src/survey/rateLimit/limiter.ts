@@ -2,7 +2,6 @@ import crypto from 'crypto';
 import { Pool } from 'pg';
 import { getSurveyPool } from '../db';
 import { hmacKey, normalizeEmail, normalizeIp } from './keys';
-import { THRESHOLDS } from './config';
 
 /**
  * Limiteur Survey : appelle les fonctions SQL SECURITY DEFINER de la migration 007. Le rôle applicatif n'a aucun accès direct
@@ -29,10 +28,9 @@ export async function reserveLogin(secret: string, rawIp: string | undefined, em
     accountKey: hmacKey(secret, 'email', normalizeEmail(email)),
   };
   try {
-    const t = THRESHOLDS;
     const r = await db.query(
-      'SELECT * FROM survey.rate_reserve_login($1, $2, $3, $4, $5, $6)',
-      [reservation.requestId, reservation.ipKey, reservation.accountKey, t.loginIpTotal.limit, t.loginIpFailure.limit, t.loginAccountFailure.limit]
+      'SELECT * FROM survey.rate_reserve_login($1, $2, $3)',
+      [reservation.requestId, reservation.ipKey, reservation.accountKey]
     );
     const row = r.rows[0];
     if (!row.allowed) return { allowed: false, retryAfterSeconds: row.retry_after_seconds, bucket: row.blocked_bucket };
@@ -67,9 +65,8 @@ export type ConsumeOutcome = { allowed: true } | { allowed: false; retryAfterSec
 
 export async function consume(secret: string, kind: 'read' | 'write', accountId: string, db: Db = getSurveyPool()): Promise<ConsumeOutcome> {
   try {
-    const limit = kind === 'read' ? THRESHOLDS.read.limit : THRESHOLDS.write.limit;
-    const r = await db.query('SELECT * FROM survey.rate_consume($1, $2, $3, $4)', [
-      crypto.randomUUID(), kind, hmacKey(secret, 'account', accountId), limit,
+    const r = await db.query('SELECT * FROM survey.rate_consume($1, $2, $3)', [
+      crypto.randomUUID(), kind, hmacKey(secret, 'account', accountId),
     ]);
     const row = r.rows[0];
     return row.allowed ? { allowed: true } : { allowed: false, retryAfterSeconds: row.retry_after_seconds };
