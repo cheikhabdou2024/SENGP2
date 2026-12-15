@@ -1,19 +1,71 @@
-# CodeBuild « sengp-survey-build » : construit les deux images (finale B et diagnostic A) depuis la MÊME archive, sans déploiement automatique.
-# Variables d'environnement du projet : ECR_REPO (URI du dépôt sengp-survey), IMAGE_TAG (ex. SHA court du commit, jamais « latest » seul).
-# NON créé : porte G1b. Archive attendue : survey-src.zip (contenu du dossier backend/), accompagnée de son manifeste SHA-256.
+# CodeBuild "sengp-survey-build" : construit les deux images (finale B et diagnostic A) depuis la MEME archive, les CONTROLE, puis seulement
+# les pousse dans ECR. Aucun deploiement automatique. Ce fichier est passe au lancement (--buildspec-override) : le projet et son role ne sont
+# pas modifies.
+#
+# Variables passees au lancement (aucune n'est un secret) :
+#   EXPECTED_SHA256  SHA-256 de survey-src.zip, tel que produit par scripts/make-survey-archive.js (manifeste)
+#   SOURCE_COMMIT    SHA complet (40 caracteres) du commit d'ou vient l'archive
+#   IMAGE_TAG        12 premiers caracteres de SOURCE_COMMIT (tag de l'image B ; l'image A porte <tag>-diag)
+#   ARCHIVE_BUCKET   compartiment S3 de l'archive (prefixe survey/)
+# Variable du projet : ECR_REPO (URI du depot sengp-survey).
+#
+# Garanties : (1) l'archive d'origine est re-telechargee depuis S3 et son SHA-256 est compare a EXPECTED_SHA256 ; (2) le commentaire du ZIP
+# (ecrit par `git archive`) est compare a SOURCE_COMMIT ; (3) le manifeste S3 est coherent avec les deux ; (4) les images sont construites
+# puis controlees (statique + demarrage reel) ; (5) la poussee est la TOUTE DERNIERE etape de la phase `build` : un echec de controle arrete
+# la phase avant toute poussee (post_build ne pousse jamais rien).
 version: 0.2
+env:
+  shell: bash
 phases:
   pre_build:
     commands:
-      - echo "Archive SHA-256 :" && sha256sum survey-src.zip 2>/dev/null || true
-      - aws ecr get-login-password --region us-east-1 | docker login --username AWS --password-stdin "${ECR_REPO%%/*}"
+      - |
+        set -euo pipefail
+        for v in EXPECTED_SHA256 SOURCE_COMMIT IMAGE_TAG ARCHIVE_BUCKET ECR_REPO; do [ -n "${!v:-}" ] || { echo "missing variable $v" >&2; exit 1; }; done
+        [[ "$EXPECTED_SHA256" =~ ^[0-9a-f]{64}$ ]] || { echo "EXPECTED_SHA256 is not a SHA-256" >&2; exit 1; }
+        [[ "$SOURCE_COMMIT" =~ ^[0-9a-f]{40}$ ]] || { echo "SOURCE_COMMIT is not a full commit SHA" >&2; exit 1; }
+        [ "$IMAGE_TAG" = "${SOURCE_COMMIT:0:12}" ] || { echo "IMAGE_TAG must be the first 12 characters of SOURCE_COMMIT" >&2; exit 1; }
+        # 1. Archive d'origine (celle que CodeBuild a extraite n'est plus un fichier) : retelechargee puis verifiee.
+        aws s3 cp "s3://${ARCHIVE_BUCKET}/survey/survey-src.zip" /tmp/survey-src.zip --only-show-errors
+        ACTUAL="$(sha256sum /tmp/survey-src.zip | cut -d' ' -f1)"
+        [ "$ACTUAL" = "$EXPECTED_SHA256" ] || { echo "ARCHIVE SHA-256 MISMATCH (expected $EXPECTED_SHA256, got $ACTUAL)" >&2; exit 1; }
+        # 2. Commentaire du ZIP = SHA du commit. `git archive` ecrit les 40 caracteres du commit comme commentaire : dernier champ du fichier
+        #    (enregistrement de fin 0x504b0506, 22 octets, dont longueur du commentaire = 40). Lu sans outil externe (pas de unzip).
+        [ "$(tail -c 62 /tmp/survey-src.zip | head -c 4 | od -An -tx1 | tr -d ' \n')" = "504b0506" ] || { echo "ZIP end record not found at the expected place" >&2; exit 1; }
+        [ "$(tail -c 62 /tmp/survey-src.zip | head -c 22 | tail -c 2 | od -An -tx1 | tr -d ' \n')" = "2800" ] || { echo "ZIP comment is not 40 bytes" >&2; exit 1; }
+        ZIPCOMMIT="$(tail -c 40 /tmp/survey-src.zip)"
+        [ "$ZIPCOMMIT" = "$SOURCE_COMMIT" ] || { echo "ZIP COMMIT MISMATCH (expected $SOURCE_COMMIT, got $ZIPCOMMIT)" >&2; exit 1; }
+        # 3. Manifeste coherent avec les deux valeurs attendues.
+        aws s3 cp "s3://${ARCHIVE_BUCKET}/survey/survey-src.manifest.json" /tmp/manifest.json --only-show-errors
+        grep -q "\"sha256\": \"${EXPECTED_SHA256}\"" /tmp/manifest.json || { echo "manifest sha256 differs" >&2; exit 1; }
+        grep -q "\"commit\": \"${SOURCE_COMMIT}\"" /tmp/manifest.json || { echo "manifest commit differs" >&2; exit 1; }
+        # 4. Le contexte de build contient ce qui est attendu, sans .env ni node_modules.
+        test -f Dockerfile.survey && test -f survey-image-checks.sh && test -f certs/rds-global-bundle.pem
+        test ! -e .env && test ! -d node_modules
+        # 5. Les tags n'existent pas encore (depot immuable : on echoue tot plutot qu'a la poussee).
+        for t in "$IMAGE_TAG" "$IMAGE_TAG-diag"; do
+          [ "$(aws ecr batch-get-image --repository-name sengp-survey --image-ids imageTag="$t" --query 'length(images)' --output text)" = "0" ] || { echo "tag $t already exists" >&2; exit 1; }
+        done
+        aws ecr get-login-password --region us-east-1 | docker login --username AWS --password-stdin "${ECR_REPO%%/*}"
+        echo "ARCHIVE VERIFIED sha256=$EXPECTED_SHA256 commit=$SOURCE_COMMIT"
   build:
     commands:
-      - docker build -f Dockerfile.survey -t "$ECR_REPO:$IMAGE_TAG" .
-      - docker build -f Dockerfile.survey --build-arg INCLUDE_DIAGNOSTIC=1 -t "$ECR_REPO:$IMAGE_TAG-diag" .
+      - |
+        set -euo pipefail
+        LABELS=(--label "org.opencontainers.image.revision=$SOURCE_COMMIT" --label "sengp.survey.archive.sha256=$EXPECTED_SHA256")
+        docker build -f Dockerfile.survey "${LABELS[@]}" -t "$ECR_REPO:$IMAGE_TAG" .
+        docker build -f Dockerfile.survey "${LABELS[@]}" --build-arg INCLUDE_DIAGNOSTIC=1 -t "$ECR_REPO:$IMAGE_TAG-diag" .
+        # Controles (statique + demarrage reel de chaque image) : tout echec arrete ici, AVANT toute poussee.
+        bash ./survey-image-checks.sh run "$ECR_REPO:$IMAGE_TAG" "$ECR_REPO:$IMAGE_TAG-diag"
+        # Poussee : derniere etape, uniquement si tout ce qui precede a reussi (set -e).
+        docker push "$ECR_REPO:$IMAGE_TAG"
+        docker push "$ECR_REPO:$IMAGE_TAG-diag"
   post_build:
     commands:
-      # L'image finale ne contient aucune trace du diagnostic (le build échoue sinon) ; on le revérifie avant tout envoi.
-      - docker run --rm --entrypoint sh "$ECR_REPO:$IMAGE_TAG" -c 'test ! -e dist/survey/diagnostic.js'
-      - docker push "$ECR_REPO:$IMAGE_TAG"
-      - docker push "$ECR_REPO:$IMAGE_TAG-diag"
+      - |
+        set -euo pipefail
+        # post_build s'execute meme si `build` a echoue : on ne pousse rien ici et on n'affiche les empreintes que si le build a reussi.
+        [ "${CODEBUILD_BUILD_SUCCEEDING:-0}" = "1" ] || { echo "build failed: nothing was pushed by this phase" >&2; exit 1; }
+        echo "IMAGE B: $(docker inspect --format '{{index .RepoDigests 0}}' "$ECR_REPO:$IMAGE_TAG")"
+        echo "IMAGE A: $(docker inspect --format '{{index .RepoDigests 0}}' "$ECR_REPO:$IMAGE_TAG-diag")"
+        echo "SOURCE commit=$SOURCE_COMMIT archive_sha256=$EXPECTED_SHA256"

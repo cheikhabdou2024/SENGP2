@@ -109,3 +109,16 @@ Premier passage sur l'archive telle que reçue (avant correctifs) : typecheck en
 - Fichiers hors périmètre Survey touchés par l'archive (`.gitignore`, `.claude/settings.local.json`, description de `backend/package.json`) : rétablis tels que dans `main`.
 
 Non exécutés (inchangé) : build Docker des images A/B, CI GitHub, benchmark Linux, DynamoDB réel, mesure `trust proxy` sur le service réel, tests e2e navigateur.
+
+## Clé d'effacement différée (option B) et buildspec G1b (15 décembre 2026)
+
+Validation locale (Node 24.24.0 et 26.15.0, PostgreSQL 16.16 jetable, TLS inclus), après les changements :
+- typecheck `src` et `tests-survey`, ESLint (`--ext .ts --max-warnings 0`) : OK ;
+- tests unitaires Survey : 193/193 sur les deux versions (dont `collection` et `archiveStamp`) ;
+- tests d'intégration Survey : 370/370 sur Node 26 ; sur Node 24, 369/370 au passage complet (un délai de 60 s dépassé dans un `beforeAll` de `survey-campaign-idempotency` pendant une charge anormale de la machine), puis la suite concernée relancée seule : 45/45 ;
+- frontend : 227/227 sur les deux versions ;
+- garde de périmètre `check-sengp-unchanged.js` : OK.
+
+Nouveaux tests : `unit/collection.test.ts` (état de la collecte, politique de démarrage, garde de route, prérequis de publication), `unit/archiveStamp.test.ts` (commentaire du ZIP), `integration/survey-collection-disabled.test.ts` (administration sans clé, 503 `COLLECTION_DISABLED` sans aucune écriture, publication refusée sans prérequis, CLI de publication en processus réel, **démarrage du vrai serveur en `NODE_ENV=production`** : sans clé il écoute, avec clé invalide il échoue). Le test de démarrage sans clé échoue bien avec l'ancien `server.ts` (vérifié).
+
+Non testé localement : les commandes `docker` réelles de `survey-image-checks.sh` et du buildspec (Docker indisponible) ; elles ne s'exécuteront pour la première fois que dans CodeBuild ou dans la CI après un push.
