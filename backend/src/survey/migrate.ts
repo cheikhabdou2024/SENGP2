@@ -55,7 +55,9 @@ export async function bootstrapSurvey(opts: BootstrapOptions): Promise<void> {
   const c = await connect(opts.masterUrl);
   try {
     await c.query('BEGIN');
-    const hard = 'NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS';
+    // SUPERUSER, REPLICATION et BYPASSRLS ne sont pas repositionnés par ALTER ROLE : sur RDS le compte maître (rds_superuser) ne possède pas ces privilèges et PostgreSQL 16
+    // refuse alors de les modifier, même vers NO. CREATE ROLE les laisse à NO ; ils sont vérifiés explicitement plus bas.
+    const hard = 'NOCREATEDB NOCREATEROLE';
     await createRole(c, ROLE_OWNER, `NOLOGIN NOINHERIT ${hard}`, undefined, log);
     await createRole(c, ROLE_RATE_OWNER, `NOLOGIN NOINHERIT ${hard}`, undefined, log);
     await createRole(c, ROLE_ERASURE, `NOLOGIN NOINHERIT ${hard}`, undefined, log);
@@ -79,6 +81,11 @@ export async function bootstrapSurvey(opts: BootstrapOptions): Promise<void> {
     await c.query(`ALTER ROLE ${ROLE_APP} SET search_path = ${SURVEY_SCHEMA}`);
     await c.query(`ALTER ROLE ${ROLE_APP} SET statement_timeout = '15s'`);
     await c.query(`ALTER ROLE ${ROLE_APP} SET idle_in_transaction_session_timeout = '15s'`);
+    const bad = await c.query(
+      "SELECT rolname FROM pg_roles WHERE rolname = ANY($1) AND (rolsuper OR rolcreaterole OR rolcreatedb OR rolreplication OR rolbypassrls)",
+      [[ROLE_OWNER, ROLE_RATE_OWNER, ROLE_ERASURE, ROLE_MIGRATOR, ROLE_ERASURE_OPERATOR, ROLE_PUBLISHER_OPERATOR, ROLE_APP]],
+    );
+    if (bad.rowCount) throw new Error(`Survey roles must hold no elevated attribute: ${bad.rows.map((r) => r.rolname).join(', ')}`);
     await c.query('COMMIT');
   } catch (e) {
     await c.query('ROLLBACK').catch(() => undefined);
