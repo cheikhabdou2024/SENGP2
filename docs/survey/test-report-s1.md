@@ -2,6 +2,20 @@
 
 Exécutions **locales** (Windows, PostgreSQL 16.16 embarqué jetable, bases `sengp_test` et `sengp_main_test`), données **synthétiques**. **Aucune CI GitHub n'a tourné** et **Docker n'a jamais été exécuté** (rien n'est poussé ; Docker absent de la machine). Rien n'a été exécuté contre AWS, la vraie base RDS, Vercel ou le DNS.
 
+## Compléments après la revue (registre DynamoDB, performance du limiteur)
+Ajouts : adaptateur de production du registre DynamoDB (`erasureLedgerDynamo.ts`, SDK `aws-sdk` v2 déjà présent dans le backend, chargé à la demande, **hors image et hors service HTTP**), commandes `--ledger-table`, benchmark du limiteur (`npm run survey:bench`), workflow Linux manuel `survey-bench.yml`, tests des commandes d'administration en processus réel.
+
+| Contrôle (relancé après ces ajouts) | Node 24.24.0 | Node 26.15.0 |
+|---|---|---|
+| Typecheck backend + tests ; ESLint `src/survey` + `tests-survey` (`--max-warnings 0`) | OK | OK |
+| Tests unitaires Survey (12 suites, dont **adaptateur DynamoDB sur client simulé : 13 tests**) | **161/161** | **161/161** |
+| Intégration ciblée (6 suites : erasure, erasureCli, schema, migrations, smoke, trustProxy) | **43/43** | **43/43** |
+
+- **Adaptateur DynamoDB** (client simulé en mémoire, aucun réseau ni table AWS) : écriture conditionnelle `attribute_not_exists(request_hmac)`, doublon détecté, idempotence (rejouer la même entrée renvoie « written » sans second élément), **réponse perdue après écriture réussie** (la reprise relit l'élément et conclut « written »), reprises avec attente exponentielle sur erreurs transitoires (limitation, 5xx, réseau), échec explicite et retryable à épuisement **sans écriture supposée**, échec immédiat sans reprise pour les erreurs permanentes (droits, table absente, validation) sans contenu sensible dans le message, lecture par Scan paginé fortement cohérent avec validation stricte, et **compatibilité avec l'adaptateur fichier** (mêmes résultats sur doublon, idempotence et lecture).
+- **Commandes réelles** (`erasureCli.test.ts`) : effacement par référence avec registre, répétition (code 2, sans doublon), refus sans registre / avec deux registres / registre illisible (rien n'est supprimé), référence perdue (recherche puis effacement d'un seul entretien), rejeu du registre.
+- **Non couvert** : le chemin « suppression réussie mais écriture du registre impossible » (code de sortie 3, ligne affichée pour inscription manuelle) est écrit mais **non testé** ; l'écriture DynamoDB réelle n'a pas été exécutée (aucune table).
+- **Les passes complètes Node 24 / 26 de la section suivante n'ont pas été relancées en entier** après ces ajouts : seules les suites concernées l'ont été (ci-dessus).
+
 ## Passes complètes (une exécution complète par version de Node)
 | Contrôle | Node 24.24.0 | Node 26.15.0 |
 |---|---|---|
@@ -42,16 +56,17 @@ Données synthétiques locales uniquement :
 ## Limiteur : concurrence et exactitude
 Inchangé et revalidé dans les deux passes : 200 tentatives simultanées sur un compte → exactement 5 ; 150 échecs et 300 tentatives par adresse appliqués exactement ; 40 utilisateurs derrière une adresse sans blocage ; deux instances partagent les compteurs ; succès/échec concurrents isolés par `request_id` ; `pending` compté jusqu'à expiration ; frontières de fenêtre et `Retry-After` ; échec fermé (503 générique) sans limiteur ou sans base.
 
-### Performance du limiteur (300 appels séquentiels, PostgreSQL 16 local, machine sans autre charge)
+### Performance du limiteur — mesure de la passe complète (300 appels séquentiels). **Voir `limiter-performance.md` pour l'enquête ; l'explication « bruit de la machine » donnée plus bas est RETIRÉE : les arrêts d'environ 1 s sont reproduits, non attribuables au limiteur (exécution serveur ≤ 2,4 ms, boucle d'événements ≤ 41 ms) et leur cause n'est pas identifiée.**
 | Passe | `SELECT 1` p95 | `rate_consume` p50 / p95 / max | réservation + finalisation p50 / p95 / max |
 |---|---:|---|---|
 | Node 24 | 0,26 ms | 1,4 / 2,4 / 25,9 ms | 4,4 / 6,0 / 81,8 ms |
 | Node 26 | 0,97 ms | 2,0 / 3,0 / 47,2 ms | 5,5 / **29,2** / **1 151** ms |
 
-Surcoût p95 d'une consommation ≈ **2 ms** (objectif < 10 ms atteint, séquentiel, une connexion). **Réserve** : pendant la passe Node 26, la réservation + finalisation a eu un p95 de 29 ms et un maximum de 1,15 s, ce qui dépasse l'objectif ; je l'attribue à du bruit de la machine (disque, antivirus) mais **je ne l'ai pas démontré**. Mesure à refaire sur la CI Linux, sous charge concurrente représentative, avant de conclure.
+Surcoût p95 d'une consommation ≈ **2 ms** (objectif < 10 ms atteint, séquentiel, une connexion). **Réserve** : pendant la passe Node 26, la réservation + finalisation a eu un p95 de 29 ms et un maximum de 1,15 s. Reproduit depuis dans le benchmark dédié (pics de 0,8 à 1,07 s dans 3 passes sur 18, y compris avec le vidage du journal au COMMIT désactivé) ; non dû au temps d'exécution serveur ni au processus client ; cause non identifiée. Mesure sous Linux avec concurrence représentative : workflow `survey-bench.yml`, à lancer après autorisation de push.
 
 ## Ce qui n'a PAS été exécuté ni prouvé
 - Le workflow `survey.yml` (jamais lancé) ; le job Docker (construction des images A et B, démarrage, absence de diagnostic dans l'image B) ; le job TLS de la CI (serveur PostgreSQL du runner).
+- Le benchmark Linux (`survey-bench.yml`) : non exécuté.
 - À la place, une **simulation sans Docker** (compilation, `npm ci --omit=dev` de `survey-runtime`, suppression des fichiers de diagnostic, démarrage réel) a été faite avant ces décisions ; elle n'a pas été refaite après l'ajout de la clé d'effacement obligatoire en production, et ce n'est **pas** une preuve de build Docker.
 - L'écriture réelle dans DynamoDB (table, IAM, chiffrement : non créés, non implémentés).
 - Le diagnostic `trust proxy` sur le vrai service App Runner (G5) ; le test e2e navigateur (`survey/e2e`, Playwright) ; toute opération AWS, Vercel ou DNS.

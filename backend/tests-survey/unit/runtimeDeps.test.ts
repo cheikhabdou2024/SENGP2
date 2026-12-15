@@ -10,11 +10,12 @@ const backendPkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), '
 describe('survey-runtime', () => {
   it('ne contient que les paquets réellement importés par src/survey', () => {
     const used = new Set<string>();
+    const ADMIN_ONLY = new Set(['erasureLedgerDynamo.ts']); // outil d'administration : SDK chargé à la demande, hors dépendances d'exécution
     const walk = (d: string): void => {
       for (const e of fs.readdirSync(d, { withFileTypes: true })) {
         const p = path.join(d, e.name);
         if (e.isDirectory()) walk(p);
-        else if (e.name.endsWith('.ts')) {
+        else if (e.name.endsWith('.ts') && !ADMIN_ONLY.has(e.name)) {
           for (const m of fs.readFileSync(p, 'utf8').matchAll(/(?:from\s+|require\(\s*)['"]([^'".][^'"]*)['"]/g)) {
             const s = m[1];
             used.add(s.startsWith('@') ? s.split('/').slice(0, 2).join('/') : s.split('/')[0]);

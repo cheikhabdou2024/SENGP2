@@ -24,7 +24,7 @@ const ALLOWED = [
   /^survey\//,
   /^docs\/survey\//,
   /^scripts\//,
-  /^\.github\/workflows\/survey\.yml$/,
+  /^\.github\/workflows\/survey(-bench)?\.yml$/,
   /^\.gitattributes$/,
 ];
 

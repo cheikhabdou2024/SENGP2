@@ -28,8 +28,18 @@ describe('isolation du code Survey', () => {
         expect(target.startsWith(SURVEY + path.sep) || target === SURVEY).toBe(true);
       } else {
         const pkg = spec.startsWith('@') ? spec.split('/').slice(0, 2).join('/') : spec.split('/')[0];
+        // Seule exception : l'adaptateur DynamoDB du registre d'effacement (outil d'administration, SDK chargé à la demande), jamais atteint par le service HTTP.
+        if (pkg === 'aws-sdk' && (f as string).endsWith(`${path.sep}erasureLedgerDynamo.ts`)) continue;
         expect(FORBIDDEN_PACKAGES).not.toContain(pkg);
       }
+    }
+  });
+
+  it('l\'adaptateur DynamoDB n\'est atteint que par les commandes d\'administration, jamais par le service HTTP', () => {
+    const importers = all.filter((f) => /erasureLedgerDynamo['"]/.test(fs.readFileSync(f, 'utf8'))).map((f) => path.relative(SURVEY, f).replace(/\\/g, '/'));
+    expect(importers).toEqual(['cli/ledgerArg.ts']);
+    for (const entry of ['server.ts', 'app.ts', 'routes.ts', 'responses.service.ts']) {
+      expect(fs.readFileSync(path.join(SURVEY, entry), 'utf8')).not.toMatch(/erasureLedger|aws-sdk/);
     }
   });
 

@@ -47,8 +47,18 @@ export function toDynamoItem(e: LedgerEntry) {
 }
 export const DYNAMO_CONDITION = 'attribute_not_exists(request_hmac)';
 
-export class FileLedger {
+/** Contrat commun des adaptateurs de registre (fichier local, DynamoDB) : mêmes entrées, même détection des doublons. */
+export interface LedgerStore {
+  append(entry: LedgerEntry): Promise<'written' | 'duplicate'> | 'written' | 'duplicate';
+  readAll(): Promise<LedgerEntry[]> | LedgerEntry[];
+}
+
+export class FileLedger implements LedgerStore {
   constructor(private readonly file: string) {}
+
+  readAll(): LedgerEntry[] {
+    return this.read();
+  }
 
   read(): LedgerEntry[] {
     if (!fs.existsSync(this.file)) return [];

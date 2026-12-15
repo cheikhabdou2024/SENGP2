@@ -1,0 +1,56 @@
+name: Survey limiter benchmark
+
+# Benchmark reproductible du limiteur Survey sous Linux, avec concurrence représentative. Déclenchement MANUEL uniquement (aucun effet sur les PR).
+# Compare la latence PostgreSQL de base, la réservation, la finalisation, la consommation et le flux de connexion complet, par niveau de concurrence.
+on:
+  workflow_dispatch:
+    inputs:
+      ops:
+        description: 'Opérations par phase'
+        default: '1000'
+      rounds:
+        description: 'Passes par niveau de concurrence'
+        default: '5'
+
+jobs:
+  bench:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [24, 26]
+    defaults:
+      run:
+        working-directory: backend
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: sengp_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      TEST_DATABASE_URL: postgres://postgres:postgres@localhost:5432/sengp_test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - run: npm ci
+      - name: Benchmark (bcrypt cost 4: isolates the limiter; the real cost 12 is measured separately below)
+        run: npm run survey:bench -- --ops ${{ inputs.ops }} --rounds ${{ inputs.rounds }} --concurrency 1,4,8,10 --bcrypt-rounds 4 --out "$RUNNER_TEMP/bench-node${{ matrix.node }}-bcrypt4.json"
+      - name: Benchmark with the production bcrypt cost (12)
+        run: npm run survey:bench -- --ops 300 --rounds 3 --concurrency 1,4,10 --bcrypt-rounds 12 --out "$RUNNER_TEMP/bench-node${{ matrix.node }}-bcrypt12.json"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: survey-limiter-bench-node${{ matrix.node }}
+          path: ${{ runner.temp }}/bench-node*.json
