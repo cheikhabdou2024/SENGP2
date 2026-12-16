@@ -53,3 +53,9 @@ Collecte : réponse 503 `COLLECTION_DISABLED` ; aucune clé HMAC, aucun registre
 - **Phase 2** (collecte hors ligne) : frontend seul, déployé en formation et en production (image inchangée `126e5da2326c`). Voir `collecte-hors-ligne.md`.
 - **Phase 3** (contrôle qualité) : instantané `sengp-survey-pre-phase3-20261216`, migration 013 appliquée en production (0 entretien à ce jour), image `adce75d241fe`, frontend redéployé. Voir `controle-qualite.md`. Formation : migrée, réinitialisée et rechargée avec des cas de contrôle (3 entretiens très courts, 2 en ligne droite, 1 doublon) ; `SURVEY_ODD_HOURS_CHECK=off` y est positionné (production : actif).
 - Les mots de passe de formation des deux superviseurs ont été changés lors des vérifications (premier changement déjà fait).
+
+## Phase 4 (16 décembre 2026)
+- **Résultats, tableaux de bord, exports** (voir `resultats-et-exports.md`). Aucune nouvelle table ni colonne : un rôle SQL de lecture seule `survey_reporting` (NOLOGIN, droits par colonne) créé par `survey:ensure-reporting-role` (compte maître, idempotent, sans toucher aux mots de passe) puis droits appliqués par `survey:migrate` ; `survey:check-isolation` passe de 28 à 35 contrôles (tous réussis, formation et production).
+- Image `f5c3e09d479a` (CodeBuild, « ALL IMAGE CHECKS PASSED »). Formation : rôle, droits, service, frontend ; production : instantané `sengp-survey-pre-phase4-20261216`, rôle, droits, service, frontend. Accès temporaires (règles de groupe de sécurité, tunnels SSM) fermés ; migrateur remis en NOLOGIN.
+- Vérifications formation : 27/27 contrôles en navigateur réel (administrateur, superviseur, enquêteur), 132 effectifs de l'API recoupés avec le comptage direct de l'export CSV (3 bases), 0 écart. Production : `/ready` 200, nouvelles routes 401 sans jeton, en-têtes CORS exposés, aucun message d'erreur dans les journaux.
+- Tests : 222 unitaires Survey, 36 intégration (résultats + schéma) puis suite complète, 260 frontend.
