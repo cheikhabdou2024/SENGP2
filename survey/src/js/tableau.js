@@ -68,8 +68,11 @@
   });
 
   var LIMIT = 50;
+  function loadResponses() {
+  list.textContent = '';
   window.SurveyApi.responses(LIMIT).then(function (r) {
     if (!r.ok) { msg.textContent = r.message || 'Chargement impossible.'; return; }
+    msg.textContent = '';
     var rows = r.data || [];
     var counts = window.SurveyCounters.counters(rows, r.meta, LIMIT);
     total.textContent = counts.total;
@@ -94,4 +97,61 @@
       list.appendChild(li);
     });
   });
+  }
+  loadResponses();
+
+  /* ---------- hors ligne : entretiens conservés sur l'appareil, envoyés dès que possible (offline.js) ---------- */
+  var Off = window.SurveyOffline && window.SurveySession ? window.SurveyOffline.fromWindow(window) : null;
+  var sess = window.SurveySession && window.SurveySession.load();
+  var accountId = sess && sess.account ? sess.account.id : '';
+  if (Off && accountId) {
+    var box = document.getElementById('pending-box');
+    var ptext = document.getElementById('pending-text');
+    var plist = document.getElementById('pending-list');
+    var auto = null;
+    var renderPending = function (s) {
+      if (!box) return;
+      box.hidden = s.total === 0;
+      ptext.textContent = s.total === 0 ? '' : (s.pending ? s.pending + ' entretien(s) seront envoyés automatiquement dès que possible. ' : '') + (s.attention ? s.attention + ' entretien(s) à examiner avec votre superviseur.' : '');
+      plist.textContent = '';
+      s.items.forEach(function (it) {
+        var li = document.createElement('li');
+        var left = document.createElement('div');
+        var when = document.createElement('div');
+        when.className = 'when';
+        when.textContent = 'Entretien du ' + fmt(it.created_at);
+        var sub = document.createElement('div');
+        sub.className = 'sub';
+        sub.textContent = it.reason ? window.SurveyOffline.reasonText(it.reason) : 'En attente d\'envoi';
+        left.appendChild(when);
+        left.appendChild(sub);
+        li.appendChild(left);
+        if (it.status === 'attention') {
+          var again = document.createElement('button');
+          again.type = 'button';
+          again.className = 'btn secondary';
+          again.textContent = 'Réessayer';
+          again.addEventListener('click', function () { Off.retry(it.id).then(function () { if (auto) auto.now(); }); });
+          var del = document.createElement('button');
+          del.type = 'button';
+          del.className = 'btn secondary';
+          del.textContent = 'Supprimer';
+          del.addEventListener('click', function () {
+            if (window.confirm('Supprimer définitivement cet entretien de cet appareil ? Il ne sera jamais envoyé.')) Off.remove(it.id).then(function () { if (auto) auto.now(); });
+          });
+          li.appendChild(again);
+          li.appendChild(del);
+        }
+        plist.appendChild(li);
+      });
+    };
+    auto = window.SurveyOffline.startAutoFlush(window, Off, accountId, function (payload) { return window.SurveyApi.submitInterview(payload); }, function (s, result) {
+      renderPending(s);
+      if (result && result.sent) loadResponses();
+    });
+    var flushBtn = document.getElementById('flush-now');
+    if (flushBtn) flushBtn.addEventListener('click', function () { auto.now(); });
+    // Le questionnaire est mis en cache pour pouvoir commencer un entretien sans réseau.
+    window.SurveyApi.activeQuestionnaire().then(function (q) { if (q.ok) Off.cacheQuestionnaire(accountId, '', q.data).catch(function () { /* rien */ }); });
+  }
 })();

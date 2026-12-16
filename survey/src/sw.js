@@ -1,7 +1,7 @@
 // SEN GP Survey : service worker (phase 1).
 // Il met en cache uniquement la coquille statique de l'application (pages, scripts, styles, icônes).
 // Il ne met JAMAIS en cache l'API ni une requête autre que GET ni une autre origine : aucune donnée
-// d'enquête ou de compte n'est conservée ici. La collecte hors-ligne (IndexedDB chiffrée) arrive en phase 4.
+// d'enquête ou de compte n'est conservée ici. La collecte hors ligne (IndexedDB chiffrée) est gérée par js/offline.js, pas par le service worker.
 const CACHE_NAME = 'survey-__BUILD_ID__';
 
 const SHELL = [
@@ -27,6 +27,7 @@ const SHELL = [
   'js/entretien.js',
   'js/counters.js',
   'js/tableau.js',
+  'js/offline.js',
   'entretien.html',
   'fonts/inter-latin-wght-normal.woff2',
   'js/pwa.js',
@@ -92,6 +93,6 @@ self.addEventListener('fetch', (event) => {
         }
         return res;
       })
-      .catch(() => caches.match(req).then((hit) => hit || (req.mode === 'navigate' ? caches.match('connexion.html') : undefined)))
+      .catch(() => caches.match(req, { ignoreSearch: true }).then((hit) => hit || (req.mode === 'navigate' ? caches.match('connexion.html') : undefined)))
   );
 });

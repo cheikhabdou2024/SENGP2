@@ -18,6 +18,13 @@
       <button id="logout" class="ghost" type="button">Se déconnecter</button>
     </div>
 
+    <section class="card" id="pending-box" aria-live="polite" hidden>
+      <h2>Entretiens en attente d'envoi</h2>
+      <p id="pending-text" class="hint"></p>
+      <ul class="list" id="pending-list"></ul>
+      <button id="flush-now" class="btn secondary" type="button">Envoyer maintenant</button>
+    </section>
+
     <section class="card hero">
       <h1>Prêt pour un entretien ?</h1>
       <p>Vous posez les questions à voix haute et vous saisissez les réponses. La personne interrogée n'utilise pas l'application.</p>
@@ -46,6 +53,7 @@
   <script src="js/api.js"></script>
   <script src="js/guard.js"></script>
   <script src="js/counters.js"></script>
+  <script src="js/offline.js"></script>
   <script src="js/tableau.js"></script>
   <script src="js/pwa.js"></script>
 </body>

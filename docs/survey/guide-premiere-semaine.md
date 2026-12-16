@@ -198,7 +198,8 @@ Imprimez 14 lignes « question / choix » (reprendre le tableau ci-dessus vierge
 | Problème | Réaction |
 |---|---|
 | « La collecte n'est pas encore ouverte » ou bouton grisé | Ne pas insister. Prévenir le superviseur → administrateur. |
-| Pas de réseau pendant l'entretien | Terminez l'entretien avec la personne, puis **réessayez d'envoyer** quand le réseau revient, **sans recommencer l'entretien** : la reprise ne crée pas de doublon. Si l'écran est fermé avant l'envoi, prévenir le superviseur. |
+| Pas de réseau pendant ou après l'entretien | **Terminez l'entretien normalement et touchez Envoyer** : l'entretien est conservé chiffré sur le téléphone (écran « Entretien conservé sur cet appareil ») et part tout seul dès que le réseau revient (tableau de bord : « Entretiens en attente d'envoi »). Remettez la référence affichée. **Ne fermez pas l'onglet sans réseau, ne videz pas les données du navigateur.** Voir collecte-hors-ligne.md. |
+| Entretien interrompu (écran fermé, batterie) | Rouvrez « Nouvel entretien » : l'application propose de **reprendre** l'entretien en cours. |
 | Erreur à l'envoi | Touchez à nouveau **Envoyer** (une seule fois par essai). Si l'erreur persiste, noter l'heure et prévenir le superviseur. |
 | Compte verrouillé | Attendre quelques minutes ; si besoin l'administrateur réinitialise le mot de passe. |
 | Mot de passe oublié | Demander à l'administrateur. |

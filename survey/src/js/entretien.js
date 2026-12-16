@@ -1,13 +1,21 @@
 /* SEN GP Survey : écran d'entretien (l'enquêteur pose les questions et saisit les réponses).
  * Parcours : identité du répondant -> consentement -> questions A, B, C -> relecture -> envoi -> confirmation.
  * Les questions viennent du schéma versionné reçu du serveur ; rien n'est codé en dur ici.
- * Phase 2 : tout reste en mémoire de l'onglet (pas de stockage hors-ligne, prévu en phase 4). */
+ * Phase 2 (hors ligne) : brouillon chiffré enregistré sur l'appareil et repris après une fermeture ; questionnaire mis en cache ;
+ * entretien terminé mais non envoyé (réseau, campagne en pause...) conservé chiffré puis envoyé automatiquement (voir offline.js). */
 (function () {
   'use strict';
 
   var Engine = window.SurveyEngine;
   var Flow = window.SurveyFlow;
   var Api = window.SurveyApi;
+  var Session = window.SurveySession;
+  var accountId = (Session.load() && Session.load().account && Session.load().account.id) || '';
+  var Off = window.SurveyOffline ? window.SurveyOffline.fromWindow(window) : null; // null : pas de conservation locale (collecte inchangée)
+  var queued = false;      // entretien terminé conservé sur l'appareil, envoi différé
+  var queuedReason = '';
+  var fromCache = '';      // date du questionnaire en cache quand le réseau est absent
+  var draftTimer = null;
 
   var stage = document.getElementById('stage');
   var bar = document.getElementById('bar');
@@ -57,6 +65,25 @@
       contact: '',
     };
   }
+
+  /* ---------- brouillon chiffré (hors ligne) ---------- */
+  function scheduleDraft() {
+    if (!Off || !questionnaire || done || submitting || !dirty()) return;
+    clearTimeout(draftTimer);
+    draftTimer = setTimeout(saveDraftNow, 600);
+  }
+  function saveDraftNow() {
+    if (!Off || !questionnaire || done || submitting || !dirty()) return Promise.resolve();
+    return Off.saveDraft(accountId, { questionnaire_id: questionnaire.id, version: questionnaire.version }, { key: key, state: state, returnToReview: returnToReview }).catch(function () { /* stockage indisponible : l'entretien reste en mémoire */ });
+  }
+  function forgetDraft() {
+    clearTimeout(draftTimer);
+    if (Off) Off.clearDraft(accountId).catch(function () { /* rien */ });
+  }
+  document.addEventListener('input', scheduleDraft);
+  document.addEventListener('change', scheduleDraft);
+  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') saveDraftNow(); });
+  window.addEventListener('pagehide', saveDraftNow);
 
   /* ---------- petits utilitaires DOM (jamais d'injection HTML) ---------- */
   function h(tag, props) {
@@ -108,24 +135,30 @@
   }
 
   /* ---------- modale de confirmation ---------- */
-  var modalHandlers = { ok: null, cancel: null };
-  function confirmDialog(title, text, okLabel, cancelLabel, onOk) {
+  var modalHandlers = { ok: null, cancel: null, sticky: false };
+  function confirmDialog(title, text, okLabel, cancelLabel, onOk, onCancel, sticky) {
     document.getElementById('modal-title').textContent = title;
     document.getElementById('modal-text').textContent = text;
     document.getElementById('modal-ok').textContent = okLabel;
     document.getElementById('modal-cancel').textContent = cancelLabel;
     modalHandlers.ok = onOk;
+    modalHandlers.cancel = onCancel || null;
+    modalHandlers.sticky = !!sticky;
     modal.hidden = false;
     document.getElementById('modal-ok').focus();
   }
-  function closeModal() { modal.hidden = true; modalHandlers.ok = null; }
-  document.getElementById('modal-cancel').addEventListener('click', closeModal);
+  function closeModal() { modal.hidden = true; modalHandlers.ok = null; modalHandlers.cancel = null; modalHandlers.sticky = false; }
+  document.getElementById('modal-cancel').addEventListener('click', function () {
+    var f = modalHandlers.cancel;
+    closeModal();
+    if (f) f();
+  });
   document.getElementById('modal-ok').addEventListener('click', function () {
     var f = modalHandlers.ok;
     closeModal();
     if (f) f();
   });
-  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !modal.hidden) closeModal(); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !modal.hidden && !modalHandlers.sticky) closeModal(); });
 
   /* ---------- étapes ---------- */
   function renderIdentity() {
@@ -294,9 +327,11 @@
   function renderDone() {
     return [h('div', { className: 'done' },
       h('div', { className: 'check', 'aria-hidden': 'true', text: '✓' }),
-      h('h1', { className: 'question', text: 'Entretien enregistré' }),
-      h('p', { className: 'hint', text: 'Merci. Les réponses ont été envoyées. Remerciez la personne interrogée.' }),
-      erasureRef ? h('p', { className: 'hint', id: 'erasure-ref', text: 'Référence à remettre à la personne pour toute demande de suppression de ses données : ' + erasureRef }) : null,
+      h('h1', { className: 'question', text: queued ? 'Entretien conservé sur cet appareil' : 'Entretien enregistré' }),
+      queued
+        ? h('p', { className: 'hint', id: 'queued-note', text: window.SurveyOffline.reasonText(queuedReason) + " L'entretien est conservé chiffré sur cet appareil : ne videz pas les données du navigateur. Vous pouvez enchaîner avec un autre entretien. Remerciez la personne interrogée." })
+        : h('p', { className: 'hint', text: 'Merci. Les réponses ont été envoyées. Remerciez la personne interrogée.' }),
+      erasureRef ? h('p', { className: 'hint', id: 'erasure-ref', text: 'Référence à remettre à la personne pour toute demande de suppression de ses données' + (queued ? ' (valable dès que l\'entretien est envoyé)' : '') + ' : ' + erasureRef }) : null,
       h('div', { className: 'actions' },
         h('button', { type: 'button', id: 'again', text: 'Nouvel entretien', on: { click: function () { restart(); } } }),
         h('a', { className: 'btn secondary', id: 'home', href: 'enqueteur.html', text: 'Retour à mon tableau de bord' })))];
@@ -317,6 +352,8 @@
       parts = renderQuestion(q, section);
     } else parts = [h('p', { text: 'Étape inconnue.' })];
     flatten(parts).forEach(function (p) { if (p) stage.appendChild(p); });
+    if (fromCache && !done) stage.insertBefore(h('p', { className: 'hint', id: 'cache-note', text: 'Mode hors ligne : questionnaire enregistré le ' + new Date(fromCache).toLocaleString('fr-FR') + '. Les entretiens seront envoyés dès le retour du réseau.' }), stage.firstChild);
+    scheduleDraft();
 
     if (done) {
       bar.value = 100;
@@ -386,6 +423,7 @@
   function quit() {
     if (!dirty()) { location.href = 'enqueteur.html'; return; }
     confirmDialog("Abandonner l'entretien ?", 'Les informations saisies pour cette personne seront perdues.', 'Abandonner', 'Continuer l\'entretien', function () {
+      forgetDraft();
       state = freshState();
       location.href = 'enqueteur.html';
     });
@@ -394,6 +432,8 @@
   function restart() {
     state = freshState();
     erasureRef = '';
+    queued = false;
+    queuedReason = '';
     done = false;
     returnToReview = false;
     document.querySelector('.ivnav').hidden = false;
@@ -408,9 +448,26 @@
     btnNext.textContent = 'Envoi en cours…';
     var payload = Flow.buildPayload(def, questionnaire, state, state.clientUuid);
     if (questionnaire && questionnaire.campaign_id) payload.campaign_id = questionnaire.campaign_id;
+    clearTimeout(draftTimer);
     var r = await Api.submitInterview(payload);
     submitting = false;
+    var verdict = Off ? Off.classify(r) : { kind: r.ok ? 'sent' : 'other' };
+    if (!r.ok && Off && (verdict.kind === 'retry' || verdict.kind === 'blocked')) {
+      // Réseau absent, service indisponible, campagne en pause... : l'entretien est terminé, il est CONSERVÉ chiffré sur l'appareil puis envoyé automatiquement.
+      try {
+        await Off.enqueue(accountId, payload, verdict.reason);
+        erasureRef = state.erasureReference;
+        queued = true;
+        queuedReason = verdict.reason;
+        state = freshState();
+        done = true;
+        forgetDraft();
+        render();
+        return;
+      } catch (e) { /* conservation impossible : on retombe sur l'ancien comportement (l'entretien reste à l'écran) */ }
+    }
     if (r.ok) {
+      forgetDraft();
       // La même référence est conservée pendant les reprises de l'envoi ; le serveur ne garde que son HMAC.
       erasureRef = r.data && typeof r.data.erasure_reference === 'string' ? r.data.erasure_reference : state.erasureReference;
       // L'identité du répondant ne reste pas en mémoire une fois l'entretien enregistré.
@@ -449,12 +506,28 @@
 
   /* ---------- démarrage ---------- */
   var chosenCampaign = new URLSearchParams(location.search).get('campaign') || '';
-  Api.activeQuestionnaire(chosenCampaign).then(function (r) {
+  function loadQuestionnaire() {
+    return Api.activeQuestionnaire(chosenCampaign).then(function (r) {
+      if (r.ok) { if (Off) Off.cacheQuestionnaire(accountId, chosenCampaign, r.data).catch(function () { /* rien */ }); return r; }
+      if (r.status === 0 && Off) {
+        // Pas de réseau : on repart du dernier questionnaire servi à ce compte (les entretiens seront envoyés plus tard).
+        return Off.getCachedQuestionnaire(accountId, chosenCampaign).then(function (c) {
+          if (!c) return r;
+          fromCache = c.cached_at;
+          return { ok: true, status: 200, data: c.data };
+        }, function () { return r; });
+      }
+      return r;
+    });
+  }
+
+  loadQuestionnaire().then(function (r) {
     if (!r.ok) {
       stage.textContent = '';
       stage.appendChild(h('div', { className: 'error', role: 'alert' },
         r.code === 'COLLECTION_DISABLED' ? "La collecte n'est pas encore ouverte."
         : r.code === 'CAMPAIGN_REQUIRED' ? 'Plusieurs campagnes vous sont affectées : choisissez-en une depuis votre tableau de bord.'
+        : r.status === 0 ? "Réseau indisponible et aucun questionnaire n'est enregistré sur cet appareil. Ouvrez l'application une première fois avec du réseau."
         : r.status === 404 ? "Aucun questionnaire n'est ouvert pour le moment. Contactez votre superviseur."
           : (r.message || 'Impossible de charger le questionnaire.')));
       btnNext.hidden = true;
@@ -464,7 +537,20 @@
     }
     questionnaire = r.data;
     def = r.data.definition;
-    state.erasureReference = newErasureReference(r.data.erasure_key_version);
-    go('identity', false);
+    function startFresh() {
+      state.erasureReference = newErasureReference(r.data.erasure_key_version);
+      go('identity', false);
+    }
+    if (!Off) { startFresh(); return; }
+    Off.loadDraft(accountId).then(function (d) {
+      var usable = d && d.questionnaire_id === questionnaire.id && d.version === questionnaire.version && d.content && d.content.state && d.content.state.clientUuid;
+      if (d && !usable) forgetDraft(); // brouillon d'une autre version du questionnaire : ne se reprend pas
+      if (!usable) { startFresh(); return; }
+      confirmDialog("Reprendre l'entretien en cours ?", 'Un entretien non terminé a été retrouvé sur cet appareil (' + new Date(d.saved_at).toLocaleString('fr-FR') + ').', 'Reprendre', 'Recommencer à zéro', function () {
+        state = d.content.state;
+        returnToReview = !!d.content.returnToReview;
+        go(d.content.key || 'identity', false);
+      }, function () { forgetDraft(); startFresh(); }, true);
+    }, startFresh);
   });
 })();

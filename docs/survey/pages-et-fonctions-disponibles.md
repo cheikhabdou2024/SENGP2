@@ -19,6 +19,7 @@ Objectif : `https://campagne.sengp.co` n'affiche que ce qui fonctionne réelleme
 | Pilotage d'une campagne (détail-campagne → Pilotage) | administrateur | activer, mettre en pause, reprendre, clôturer ; affecter/retirer des enquêteurs ; créer des zones ; avancement par enquêteur (phase 1) |
 | Avancement de l'équipe (supervision) | superviseur | enquêteurs de son équipe : fait / objectif, dernière activité |
 | Mes campagnes (tableau de bord) | enquêteur | campagnes affectées, objectif, avancement ; choix de la campagne s'il y en a plusieurs |
+| Collecte hors ligne (phase 2) | enquêteur | brouillon repris, entretien conservé chiffré sans réseau puis envoyé automatiquement, questionnaire en cache (voir collecte-hors-ligne.md) |
 
 ## Désactivé ou masqué, avec explication
 
