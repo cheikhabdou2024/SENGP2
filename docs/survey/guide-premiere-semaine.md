@@ -8,6 +8,8 @@
 
 ## 0. À lire avant de former quiconque
 
+> **Mise à jour du 16 décembre 2026 :** un environnement de **formation** existe (https://formation.sengp.co, bandeau rouge, données fictives). **Toute l'initiation (entretiens d'essai compris) se fait là-bas** : voir `formation-et-campagnes.md`. La règle ci-dessous reste valable pour le site réel campagne.sengp.co. Sur le site réel, un enquêteur ne peut d'ailleurs enregistrer d'entretien que dans une campagne **en cours** à laquelle l'administrateur l'a **affecté**.
+
 ### 0.1 La règle d'or : pas d'entretien d'essai sur le site réel
 Le site est la **vraie** base de données. Un entretien saisi « pour s'entraîner » devient une vraie réponse : il fausse les chiffres, il contient un faux prénom/nom, et **personne ne peut le supprimer depuis l'application** (seule une procédure d'effacement contrôlée, réservée à l'exploitation, le permet).
 

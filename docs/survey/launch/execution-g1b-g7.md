@@ -42,3 +42,9 @@ Collecte : réponse 503 `COLLECTION_DISABLED` ; aucune clé HMAC, aucun registre
 - Rôle `survey_publisher_operator` activé le temps de l'opération puis remis en NOLOGIN ; accès temporaire à la base (règle de groupe de sécurité, tunnel SSM) retiré.
 - Après publication : `/ready` 200, `campagne.sengp.co` 200, registre DynamoDB vide (0 entrée). Aucune donnée ni compte fictif.
 - Reste : création des comptes réels, ouverture progressive, essai d'effacement réel dès qu'une donnée réelle existe.
+
+## Phases 0 et 1 (16 décembre 2026)
+- **Phase 1 en production** : migration 012 appliquée après instantané `sengp-survey-pre-phase1-20261216` ; image `126e5da2326c` ; frontend redéployé (tree_sha256 `9b7128fc…21e5`). Cycle de vie des campagnes, zones, affectations, objectifs par zone, avancement. La campagne V1 n'a **aucune affectation** : l'administrateur doit affecter les enquêteurs avant tout entretien.
+- **Phase 0** : environnement de formation séparé (RDS `sengp-survey-formation-db`, service `sengp-survey-formation`, secrets `sengp/survey/formation/*`, rôle d'instance dédié, connecteur et groupes de sécurité dédiés, projet Vercel `sengp-survey-formation`, domaine `formation.sengp.co`). Garde `SURVEY_ENV` : refus de démarrer si le nom de la base ne correspond pas. Données synthétiques par `survey/scripts/seed-formation.js`.
+- Incidents : `ALTER ROLE ... VALID UNTIL` ne prend pas d'expression (première tentative sans effet) ; le script de données avait réutilisé le mot de passe de l'administrateur pour les enquêteurs (formation réinitialisée avec `survey:reset-formation`, puis rechargée) ; le CORS n'autorisait pas `PUT` (corrigé avant le déploiement).
+- Coût ajouté ≈ 25 USD/mois (RDS de formation, service App Runner de formation).

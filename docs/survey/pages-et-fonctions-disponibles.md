@@ -16,12 +16,15 @@ Objectif : `https://campagne.sengp.co` n'affiche que ce qui fonctionne réelleme
 | `enqueteur.html` | enquêteur | compteurs et derniers entretiens (réels, vides tant qu'il n'y en a pas) |
 | `entretien.html` | enquêteur | questionnaire, consentement, soumission, référence d'effacement (**uniquement si un questionnaire est publié**) |
 
+| Pilotage d'une campagne (détail-campagne → Pilotage) | administrateur | activer, mettre en pause, reprendre, clôturer ; affecter/retirer des enquêteurs ; créer des zones ; avancement par enquêteur (phase 1) |
+| Avancement de l'équipe (supervision) | superviseur | enquêteurs de son équipe : fait / objectif, dernière activité |
+| Mes campagnes (tableau de bord) | enquêteur | campagnes affectées, objectif, avancement ; choix de la campagne s'il y en a plusieurs |
+
 ## Désactivé ou masqué, avec explication
 
 | Élément | État affiché | Raison |
 |---|---|---|
 | « Nouvel entretien » (tableau de bord enquêteur) | grisé + « Aucun questionnaire n'est ouvert pour le moment » tant que l'API répond 404, ou « La collecte n'est pas encore ouverte » tant que la clé d'effacement n'est pas configurée (503 `COLLECTION_DISABLED`, aucune écriture) | le questionnaire V1 n'est publié qu'après validation juridique du consentement et test de la procédure d'effacement (étape G9) |
-| Activation d'une campagne | note « L'activation des campagnes n'est pas encore disponible » | non implémentée |
 | Menu Enquêtes, Questionnaires, Statistiques, Exports, Paramètres | « Bientôt », non cliquable | pas de page ni d'API |
 | Notifications (cloche) | bouton désactivé | non implémentées |
 | « Voyageurs fréquents », « Intérêt pour SEN GP », graphiques par âge et par intérêt | « Données indisponibles » | les analyses n'existent pas encore |
