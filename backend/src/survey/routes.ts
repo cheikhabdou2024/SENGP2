@@ -24,10 +24,11 @@ import * as campaigns from './campaigns.service';
 import * as lifecycle from './lifecycle.service';
 import * as review from './review.service';
 import * as reporting from './reporting.service';
+import * as questionnaires from './questionnaires.service';
 import { BASES, Basis } from './reporting';
 
 /**
- * Routes de SEN GP Survey : exactement 59 (25 + 13 de la phase 1 + 4 de la phase 3 + 4 de la phase 4 + 13 de la phase 5), sous /api/v1/survey (voir tests/survey/surface). Toute autre route répond 404.
+ * Routes de SEN GP Survey : exactement 65 (25 + 13 de la phase 1 + 4 de la phase 3 + 4 de la phase 4 + 13 de la phase 5 + 6 de la phase 6), sous /api/v1/survey (voir tests/survey/surface). Toute autre route répond 404.
  * Chaque route métier déclare EXPLICITEMENT son type de limite (`limitRead` / `limitWrite`), après l'authentification.
  * Aucune route de suppression ni de modification générale des campagnes ; le cycle de vie (activer, pause, reprise, clôture) passe par des routes dédiées ; aucune création de compte hors enquêteurs et superviseurs.
  */
@@ -921,6 +922,49 @@ router.get(
   })
 );
 
+// --- Éditeur de questionnaires (phase 6, administrateur) --------------------------------------------------
+// Brouillon → publié (immuable, confirmation juridique enregistrée) → retiré. Déclarées APRÈS /questionnaires/published et /questionnaires/active.
+const qWrite = requireSurveyPermission('questionnaires:write');
+const qId = param('id').isUUID().withMessage('Invalid id');
+router.get('/questionnaires', surveyAuth, limitRead, qWrite, wrap(async (_req, res) => ResponseUtil.success(res, await questionnaires.list())));
+
+router.post(
+  '/questionnaires',
+  surveyAuth,
+  limitWrite,
+  qWrite,
+  validate([
+    body('title').isString().trim().isLength({ min: 3, max: 160 }).withMessage('Title is required'),
+    body('language').optional().isIn(['fr', 'wo', 'en', 'pt', 'ar']),
+    body('copy_from').optional({ values: 'null' }).isUUID().withMessage('Invalid copy_from'),
+    body('as').optional().isIn(['new_version', 'new_family']),
+  ]),
+  wrap(async (req, res) => ResponseUtil.created(res, await questionnaires.create({ title: req.body.title, language: req.body.language, copy_from: req.body.copy_from || undefined, as: req.body.as }, actorOf(req))))
+);
+
+router.put(
+  '/questionnaires/:id',
+  surveyAuth,
+  limitWrite,
+  qWrite,
+  validate([qId, body('definition').isObject().withMessage('definition is required')]),
+  wrap(async (req, res) => ResponseUtil.success(res, await questionnaires.save(req.params.id, req.body.definition, actorOf(req))))
+);
+
+router.post(
+  '/questionnaires/:id/publish',
+  surveyAuth,
+  limitWrite,
+  qWrite,
+  validate([qId, body('consent_validated').isBoolean({ strict: true }).withMessage('consent_validated must be a boolean')]),
+  wrap(async (req, res) => {
+    const r = await questionnaires.publish(req.params.id, req.body.consent_validated, actorOf(req));
+    return ResponseUtil.success(res, r);
+  })
+);
+
+router.post('/questionnaires/:id/retire', surveyAuth, limitWrite, qWrite, validate([qId]), wrap(async (req, res) => ResponseUtil.success(res, await questionnaires.retire(req.params.id, actorOf(req)))));
+
 // --- Questionnaire ----------------------------------------------------------------------------
 // Le schéma versionné (questions, options, conditions, consentement) vient de la base : aucune question n'est codée en dur.
 router.get('/questionnaires/active', surveyAuth, limitRead, requireSurveyPermission('questionnaires:read'), collectionGate, validate([query('campaign_id').optional().isUUID().withMessage('Invalid campaign_id')]), wrap(async (req, res) => {
@@ -928,6 +972,9 @@ router.get('/questionnaires/active', surveyAuth, limitRead, requireSurveyPermiss
   if (!q) return ResponseUtil.notFound(res, 'No active questionnaire');
   return ResponseUtil.success(res, q);
 }));
+
+// Après /questionnaires/active (sinon « active » serait lu comme un identifiant).
+router.get('/questionnaires/:id', surveyAuth, limitRead, qWrite, validate([qId]), wrap(async (req, res) => ResponseUtil.success(res, await questionnaires.get(req.params.id))));
 
 // --- Réponses ---------------------------------------------------------------------------------
 // Un entretien n'est enregistré que COMPLET : consentement explicite (true) ET réponses valides contre la version exacte du questionnaire

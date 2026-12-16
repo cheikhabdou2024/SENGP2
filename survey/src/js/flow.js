@@ -80,7 +80,7 @@
       questionnaire_version: questionnaire.version,
       consent_given: state.consent === true,
       consent_text_version: def.consent.version,
-      language: 'fr',
+      language: (def && typeof def.language === 'string' && def.language) || 'fr',
       started_at: state.startedAt || null,
       respondent: { first_name: state.respondent.first_name || '', last_name: state.respondent.last_name || '' },
       answers: Engine.prune(def, state.answers),

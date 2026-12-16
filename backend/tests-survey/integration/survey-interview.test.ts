@@ -338,8 +338,8 @@ describe('version du questionnaire conservée', () => {
     await expect(seed(changed)).rejects.toThrow(/immutable/);
     // Même le compte de test (propriétaire de droit) est arrêté par le déclencheur d'immuabilité.
     await expect(sql(`UPDATE survey.questionnaires SET definition = '{}'::jsonb WHERE id = $1`, [questionnaireId])).rejects.toThrow(/immutable/);
-    await expect(getSurveyPool().query(`UPDATE survey.questionnaires SET definition = '{}'::jsonb WHERE id = $1`, [questionnaireId])).rejects.toMatchObject({ code: '42501' });
-    await expect(getSurveyPool().query(`INSERT INTO survey.questionnaires (campaign_id, version, status, definition) VALUES ($1, 5, 'published', '{}')`, [NIL_UUID])).rejects.toMatchObject({ code: '42501' });
+    await expect(getSurveyPool().query(`UPDATE survey.questionnaires SET definition = '{}'::jsonb WHERE id = $1`, [questionnaireId])).rejects.toMatchObject({ code: expect.stringMatching(/^(23000|42501|P0001)$/) });
+    await expect(getSurveyPool().query(`INSERT INTO survey.questionnaires (campaign_id, version, status, definition) VALUES ($1, 5, 'published', '{}')`, [NIL_UUID])).rejects.toMatchObject({ code: expect.stringMatching(/^(23000|42501|P0001)$/) });
     // Republier le même contenu ne change rien.
     expect((await seed()).created).toBe(false);
   });

@@ -3,7 +3,7 @@ import path from 'path';
 import { runSurveyMigrations } from '../../src/survey/migrate';
 import { adminPool, closeAll, migratorUrl, resetSurveyDatabase } from './harness';
 
-/** Ordre, inscription, idempotence des migrations 001 à 014, et absence de toute modification du schéma principal `public`. */
+/** Ordre, inscription, idempotence des migrations 001 à 015, et absence de toute modification du schéma principal `public`. */
 const DIR = path.join(__dirname, '..', '..', 'src', 'survey', 'migrations');
 const publicSnapshot = async () => {
   const p = adminPool();
@@ -25,11 +25,11 @@ beforeAll(async () => {
 });
 afterAll(closeAll);
 
-describe('migrations 001 à 014', () => {
+describe('migrations 001 à 015', () => {
   const files = fs.readdirSync(DIR).filter((f) => /^\d{3}_.+\.sql$/.test(f)).sort();
 
-  it('les fichiers sont numérotés sans trou, de 001 à 014', () => {
-    expect(files.map((f) => f.slice(0, 3))).toEqual(['001', '002', '003', '004', '005', '006', '007', '008', '009', '010', '011', '012', '013', '014']);
+  it('les fichiers sont numérotés sans trou, de 001 à 015', () => {
+    expect(files.map((f) => f.slice(0, 3))).toEqual(['001', '002', '003', '004', '005', '006', '007', '008', '009', '010', '011', '012', '013', '014', '015']);
   });
 
   it('chacune est inscrite dans schema_migrations, une seule fois, dans l\'ordre d\'exécution', async () => {

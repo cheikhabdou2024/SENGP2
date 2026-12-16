@@ -446,8 +446,8 @@ export async function createCampaign(input: CreateInput, opts: CreateCampaignOpt
 export async function listPublishedQuestionnaires() {
   const r = await getSurveyPool().query(
     `SELECT q.id, q.version, q.definition ->> 'title' AS title, q.definition ->> 'key' AS key,
-            q.created_at AS published_at, c.name AS origin_campaign
-       FROM survey.questionnaires q JOIN survey.campaigns c ON c.id = q.campaign_id
+            q.created_at AS published_at, COALESCE(c.name, '—') AS origin_campaign
+       FROM survey.questionnaires q LEFT JOIN survey.campaigns c ON c.id = q.campaign_id
       WHERE q.status = 'published'
       ORDER BY lower(q.definition ->> 'title'), q.version DESC, q.created_at DESC`
   );

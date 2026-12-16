@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="fr" data-roles="survey_admin">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0b1730">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Questionnaires · SEN GP Enquête</title>
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="stylesheet" href="css/survey.css">
+</head>
+<body>
+  <main class="wrap wide">
+    <div class="top">
+      <div class="brand"><img src="icons/icon-192.png" alt=""><div><b>SEN GP Enquête</b><span id="who"></span></div></div>
+      <div>
+        <a class="btn secondary" href="admin.html">Retour</a>
+        <button id="logout" class="secondary" type="button">Se déconnecter</button>
+      </div>
+    </div>
+
+    <section class="card" aria-labelledby="t-new">
+      <h1 id="t-new">Questionnaires</h1>
+      <p class="hint">Un questionnaire <b>publié ne change plus</b> : pour le corriger, créez une nouvelle version. Une version <b>retirée</b> n'est plus proposée aux nouvelles campagnes ; les campagnes qui l'utilisent déjà continuent.</p>
+      <form id="new-form" novalidate>
+        <label for="n-title">Nouvelle enquête : titre</label>
+        <input id="n-title" type="text" maxlength="160" required>
+        <label for="n-lang">Langue de l'entretien</label>
+        <select id="n-lang"><option value="fr">Français</option><option value="wo">Wolof</option><option value="en">Anglais</option><option value="pt">Portugais</option><option value="ar">Arabe</option></select>
+        <button type="submit">Créer un brouillon</button>
+      </form>
+    </section>
+
+    <section class="card" aria-labelledby="t-list">
+      <h2 id="t-list">Versions</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Enquête</th><th>Version</th><th>Statut</th><th>Langue</th><th>Consentement</th><th>Campagnes</th><th></th></tr></thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+      <div id="msg" class="msg" role="status" aria-live="polite"></div>
+    </section>
+  </main>
+  <script src="js/config.js"></script>
+  <script src="js/session.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/guard.js"></script>
+  <script src="js/questionnaires.js"></script>
+  <script src="js/pwa.js"></script>
+</body>
+</html>

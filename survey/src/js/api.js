@@ -65,6 +65,12 @@
   }
 
   window.SurveyApi = {
+    questionnairesList: function () { return request('GET', '/questionnaires'); },
+    questionnaireGet: function (id) { return request('GET', '/questionnaires/' + encodeURIComponent(id)); },
+    questionnaireCreate: function (payload) { return request('POST', '/questionnaires', payload); },
+    questionnaireSave: function (id, definition) { return request('PUT', '/questionnaires/' + encodeURIComponent(id), { definition: definition }); },
+    questionnairePublish: function (id, consentValidated) { return request('POST', '/questionnaires/' + encodeURIComponent(id) + '/publish', { consent_validated: consentValidated === true }); },
+    questionnaireRetire: function (id) { return request('POST', '/questionnaires/' + encodeURIComponent(id) + '/retire', {}); },
     login2fa: function (mfaToken, code) { return request('POST', '/auth/login/2fa', { mfa_token: mfaToken, code: code }, false); },
     acceptInvitation: function (token, password) { return request('POST', '/auth/invitation/accept', { token: token, password: password }, false); },
     forgotPassword: function (email) { return request('POST', '/auth/forgot-password', { email: email }, false); },

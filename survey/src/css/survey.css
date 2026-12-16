@@ -181,6 +181,13 @@ progress::-moz-progress-bar { background: linear-gradient(90deg, var(--teal), #7
 #x-table th, #x-table td { padding: 8px 10px; border-bottom: 1px solid var(--border); text-align: left; }
 #x-table td.num { text-align: right; font-variant-numeric: tabular-nums; }
 .msg.ok { color: var(--muted); }
+.qbox { border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; margin: 12px 0; }
+.qbox h4 { margin: 0 0 8px; }
+.field { margin: 8px 0; }
+.opts { list-style: none; padding: 0; display: grid; gap: 8px; }
+.opts li { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.opts li input[type=text] { flex: 1 1 200px; }
+.issues { border: 1px solid var(--orange-2); background: rgba(255, 139, 46, .12); border-radius: 12px; padding: 10px 14px; margin-top: 12px; }
 .secret { display: inline-block; padding: 6px 10px; border-radius: 8px; background: var(--surface-2); letter-spacing: .08em; font-size: 18px; word-break: break-all; }
 .codes { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; font-family: ui-monospace, Consolas, monospace; font-size: 18px; }
 .codes li { background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px; padding: 8px 12px; }

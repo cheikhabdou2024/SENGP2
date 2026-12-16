@@ -21,7 +21,8 @@ type Matrix = Record<string, readonly Privilege[]>;
 export const APP_PRIVILEGES: Matrix = {
   accounts: ['SELECT', 'INSERT', 'UPDATE'],
   campaigns: ['SELECT', 'INSERT', 'UPDATE'],
-  questionnaires: ['SELECT'],
+  // Phase 6 : l'éditeur crée des BROUILLONS, les publie (avec confirmation juridique enregistrée) et les retire ; le déclencheur 015 impose ces seules transitions.
+  questionnaires: ['SELECT', 'INSERT', 'UPDATE'],
   responses: ['SELECT', 'INSERT'],
   answers: ['SELECT', 'INSERT'],
   respondent_identity: ['SELECT', 'INSERT'],

@@ -80,8 +80,9 @@ async function seedOnce(pool: Pool, def: QuestionnaireDefinition): Promise<SeedR
     }
     const q = (
       await client.query(
-        `INSERT INTO survey.questionnaires (campaign_id, version, status, definition) VALUES ($1, $2, 'published', $3) RETURNING id`,
-        [campaign.id, def.version, JSON.stringify(def)]
+        `INSERT INTO survey.questionnaires (campaign_id, version, status, definition, family_key) VALUES ($1, $2, 'published', $3,
+           CASE WHEN EXISTS (SELECT 1 FROM survey.questionnaires WHERE family_key = left($4, 60) AND version = $2) THEN NULL ELSE left($4, 60) END) RETURNING id`,
+        [campaign.id, def.version, JSON.stringify(def), def.key]
       )
     ).rows[0];
     // Première version publiée de cette campagne : elle y est associée (les versions suivantes ne remplacent jamais

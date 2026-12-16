@@ -201,7 +201,7 @@ describe('isolation réelle : ce que survey_app ne peut PAS faire', () => {
         'TRUNCATE survey.responses', 'DELETE FROM survey.responses', 'UPDATE survey.responses SET status = \'valid\'', 'DELETE FROM survey.answers', 'UPDATE survey.answers SET value = \'1\'',
         'DELETE FROM survey.respondent_identity', 'UPDATE survey.respondent_contacts SET contact_value = \'x\'', 'UPDATE survey.audit_log SET action = \'x\'', 'DELETE FROM survey.audit_log',
         'SELECT * FROM survey.audit_log', 'SELECT * FROM survey.rate_events', 'DELETE FROM survey.rate_events', 'INSERT INTO survey.rate_events (request_id, bucket, key_hash, occurred_at, outcome) VALUES (gen_random_uuid(), \'read\', \'\\x00\', now(), \'consumed\')',
-        'SELECT * FROM survey.schema_migrations', 'SELECT * FROM survey.erasure_log', 'DELETE FROM survey.campaigns', 'UPDATE survey.questionnaires SET status = \'retired\'', 'INSERT INTO survey.questionnaires (campaign_id, version) VALUES (gen_random_uuid(), 1)',
+        'SELECT * FROM survey.schema_migrations', 'SELECT * FROM survey.erasure_log', 'DELETE FROM survey.campaigns', 'DELETE FROM survey.questionnaires',
         `SET ROLE ${ROLE_OWNER}`, `SET ROLE ${ROLE_RATE_OWNER}`, `SET ROLE ${ROLE_MIGRATOR}`, `SET ROLE ${ROLE_ERASURE}`, 'SET ROLE postgres',
         'SELECT pg_read_file(\'/etc/passwd\')', 'COPY survey.accounts TO \'/tmp/x\'', 'CREATE EXTENSION pgcrypto', 'CREATE ROLE evil', 'ALTER ROLE survey_app SUPERUSER',
         'SELECT * FROM pg_authid',
