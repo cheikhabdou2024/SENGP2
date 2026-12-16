@@ -22,6 +22,8 @@ const need = (n) => { if (!process.env[n]) { console.error(`${n} is required`); 
 if (!/^(https:\/\/[a-z0-9]{10}\.us-east-1\.awsapprunner\.com|http:\/\/127\.0\.0\.1:\d{2,5})$/.test(process.env.FORMATION_API || '')) { console.error('FORMATION_API must be the App Runner origin (or a local test server)'); process.exit(1); }
 const ADMIN_PW = need('FORMATION_ADMIN_PASSWORD');
 const USER_PW = need('FORMATION_USER_PASSWORD');
+/** Mot de passe définitif des enquêteurs (leurs entretiens simulés exigent une session). Les superviseurs restent au mot de passe provisoire : le premier changement fait partie de la formation. */
+const FINAL_PW = need('FORMATION_USER_FINAL_PASSWORD');
 
 async function call(method, path, token, body) {
   const res = await fetch(API + path, { method, headers: { 'Content-Type': 'application/json', Accept: 'application/json', ...(token ? { Authorization: 'Bearer ' + token } : {}) }, body: body === undefined ? undefined : JSON.stringify(body) });
@@ -32,12 +34,13 @@ const must = (r, what) => { if (!r.ok) { console.error(`FAILED: ${what} (${r.sta
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
 const chance = (p) => Math.random() < p;
 
-async function login(email, password) {
+/** Se connecte ; si le compte exige un changement de mot de passe, le change vers `newPassword` (propre à chaque type de compte). */
+async function login(email, password, newPassword) {
   let r = await call('POST', '/auth/login', null, { email, password });
   if (!r.ok) must(r, `login ${email}`);
   let token = r.data.token;
   if (r.data.account && r.data.account.must_change_password) {
-    const next = process.env.FORMATION_ADMIN_NEW_PASSWORD || password + 'x';
+    const next = newPassword || password + 'x';
     must(await call('POST', '/auth/change-password', token, { current_password: password, new_password: next }), 'change-password');
     r = await call('POST', '/auth/login', null, { email, password: next });
     token = must(r, 'login after change').token;
@@ -68,7 +71,7 @@ function fakeAnswers(def) {
 }
 
 async function main() {
-  const admin = await login(ADMIN, ADMIN_PW);
+  const admin = await login(ADMIN, ADMIN_PW, process.env.FORMATION_ADMIN_NEW_PASSWORD);
   const zones = {};
   const zone = async (name, parent) => { zones[name] = must(await call('POST', '/zones', admin, { name, ...(parent ? { parent_id: zones[parent] } : {}) }), `zone ${name}`).id; };
   await zone('Dakar'); await zone('Plateau', 'Dakar'); await zone('Médina', 'Dakar'); await zone('Parcelles Assainies', 'Dakar'); await zone('Thiès');
@@ -96,7 +99,7 @@ async function main() {
 
   let total = 0;
   for (const [i, inv] of investigators.entries()) {
-    const token = await login(`enqueteur${i + 1}@formation.invalid`, USER_PW);
+    const token = await login(`enqueteur${i + 1}@formation.invalid`, USER_PW, FINAL_PW);
     const active = must(await call('GET', `/questionnaires/active?campaign_id=${camp}`, token), 'questionnaire');
     for (let k = 0; k < PER_INV; k++) {
       const answers = fakeAnswers(active.definition);

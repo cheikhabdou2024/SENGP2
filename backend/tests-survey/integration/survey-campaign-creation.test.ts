@@ -270,14 +270,13 @@ describe('invariants métier à la création', () => {
     expect(r.body.data).toMatchObject({ investigators: 0, supervisors: 0, interviews: 0 });
   });
 
-  it('la règle « une seule campagne en cours » reste inchangée : un brouillon créé ne peut pas démarrer tant qu’une autre est en cours', async () => {
+  it('phase 1 : un brouillon créé peut démarrer pendant qu’une autre campagne est en cours (campagnes parallèles)', async () => {
     const admin = await mk('survey_admin');
     const c = (await create(admin, { name: 'À démarrer plus tard' })).body.data;
     // L'activation n'a plus de route (404) : la règle est garantie par l'index unique de la base.
     expect((await api().post(`${B}/${c.id}/status`).set(H(admin)).send({ status: 'active' })).status).toBe(404);
-    await expect(setStatus(c.id, 'active')).rejects.toMatchObject({ code: '23505', constraint: 'campaigns_single_active' });
-    await setStatus(seededCampaignId, 'closed');
     await setStatus(c.id, 'active');
+    expect((await sql(`SELECT COUNT(*)::int AS n FROM survey.campaigns WHERE status = 'active'`)).rows[0].n).toBe(2);
     expect((await list(admin)).items.find((x: any) => x.id === c.id).status).toBe('active');
   });
 
@@ -307,6 +306,8 @@ describe('invariants métier à la création', () => {
     expect(c.questionnaire_id).toBe(seededQuestionnaireId);
     await setStatus(seededCampaignId, 'closed');
     await setStatus(c.id, 'active');
+    await sql(`UPDATE survey.campaigns SET starts_on = CURRENT_DATE - 1, ends_on = CURRENT_DATE + 30 WHERE id = $1`, [c.id]); // la collecte exige d'être dans la période
+    await sql(`INSERT INTO survey.campaign_assignments (campaign_id, investigator_id) SELECT $1::uuid, investigator_id FROM survey.campaign_assignments WHERE campaign_id = $2::uuid`, [c.id, seededCampaignId]);
     // Les nouveaux entretiens vont à la nouvelle campagne en cours ; les anciens gardent la leur.
     const served = (await api().get('/api/v1/survey/questionnaires/active').set(H(inv))).body.data;
     expect([served.id, served.version, served.campaign_id, served.campaign_name]).toEqual([seededQuestionnaireId, 1, c.id, 'Même version, nouvelle campagne']);
