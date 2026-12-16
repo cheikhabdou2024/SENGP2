@@ -63,7 +63,7 @@ export async function resetData(): Promise<void> {
   const pool = adminPool();
   await assertConnectedToTestDatabase((sql) => pool.query(sql));
   await pool.query(
-    `TRUNCATE survey.accounts, survey.responses, survey.audit_log, survey.idempotency_keys, survey.rate_events, survey.erasure_log RESTART IDENTITY CASCADE`
+    `TRUNCATE survey.accounts, survey.responses, survey.audit_log, survey.idempotency_keys, survey.rate_events, survey.erasure_log, survey.zones, survey.campaign_events, survey.campaign_quotas RESTART IDENTITY CASCADE`
   );
 }
 

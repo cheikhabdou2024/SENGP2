@@ -20,29 +20,53 @@ export interface ActiveQuestionnaire {
   erasure_key_version: number;
 }
 
-/** Questionnaire publié ASSOCIÉ à la campagne en cours (une seule). Une version publiée plus tard n'en change pas. */
-export async function getActiveQuestionnaire(): Promise<ActiveQuestionnaire | null> {
+/**
+ * Questionnaire publié de la campagne EN COURS à laquelle l'enquêteur est AFFECTÉ. Une version publiée plus tard n'en change pas.
+ * Administrateur et superviseur (aperçu, sans collecte) : toute campagne en cours, sans affectation requise.
+ * Sans campagne affectée : null (404). Plusieurs campagnes affectées : le paramètre campaign_id est obligatoire (409 CAMPAIGN_REQUIRED).
+ */
+export async function getActiveQuestionnaire(user: SurveyUser, campaignId?: string): Promise<ActiveQuestionnaire | null> {
   const keyring = requireCollectionKeyring(); // 503 COLLECTION_DISABLED sans clé d'effacement, avant tout accès à la base
   const r = await getSurveyPool().query(
     `SELECT q.id, c.id AS campaign_id, c.name AS campaign_name, q.version, q.definition
-       FROM survey.campaigns c JOIN survey.questionnaires q ON q.id = c.questionnaire_id
+       FROM survey.campaigns c
+       JOIN survey.questionnaires q ON q.id = c.questionnaire_id
       WHERE c.status = 'active' AND q.status = 'published'
-      LIMIT 1`
+        AND ($3::boolean OR EXISTS (SELECT 1 FROM survey.campaign_assignments a WHERE a.campaign_id = c.id AND a.investigator_id = $1 AND a.status = 'active'))
+        AND ($2::uuid IS NULL OR c.id = $2)
+        AND (c.starts_on IS NULL OR c.starts_on <= (now() AT TIME ZONE 'UTC')::date)
+        AND (c.ends_on IS NULL OR c.ends_on >= (now() AT TIME ZONE 'UTC')::date)
+      ORDER BY c.starts_on NULLS LAST, c.id
+      LIMIT 2`,
+    [user.id, campaignId || null, user.role !== 'investigator']
   );
   if (!r.rows[0]) return null;
+  if (r.rows.length > 1) throw new SurveyError(409, 'Several campaigns are assigned: choose one', 'CAMPAIGN_REQUIRED');
   return { ...r.rows[0], erasure_key_version: keyring.currentVersion };
 }
 
-async function loadPublishedQuestionnaire(id: string): Promise<ActiveQuestionnaire> {
+async function loadPublishedQuestionnaire(user: SurveyUser, id: string, campaignId?: string): Promise<ActiveQuestionnaire> {
   const keyring = requireCollectionKeyring();
   const r = await getSurveyPool().query(
-    `SELECT q.id, c.id AS campaign_id, c.name AS campaign_name, q.version, q.definition
+    `SELECT q.id, c.id AS campaign_id, c.name AS campaign_name, q.version, q.definition, c.status AS campaign_status,
+            (c.starts_on IS NULL OR c.starts_on <= (now() AT TIME ZONE 'UTC')::date)
+              AND (c.ends_on IS NULL OR c.ends_on >= (now() AT TIME ZONE 'UTC')::date) AS in_period,
+            EXISTS (SELECT 1 FROM survey.campaign_assignments a WHERE a.campaign_id = c.id AND a.investigator_id = $2 AND a.status = 'active') AS assigned
        FROM survey.questionnaires q JOIN survey.campaigns c ON c.questionnaire_id = q.id
-      WHERE q.id = $1 AND q.status = 'published' AND c.status = 'active'`,
-    [id]
+      WHERE q.id = $1 AND q.status = 'published' AND c.status IN ('active', 'paused') AND ($3::uuid IS NULL OR c.id = $3)
+      ORDER BY (EXISTS (SELECT 1 FROM survey.campaign_assignments a WHERE a.campaign_id = c.id AND a.investigator_id = $2 AND a.status = 'active')) DESC,
+               (c.status = 'active') DESC, c.id
+      LIMIT 1`,
+    [id, user.id, campaignId || null]
   );
   if (!r.rowCount) throw new SurveyError(400, 'Unknown or unavailable questionnaire');
-  return { ...r.rows[0], erasure_key_version: keyring.currentVersion };
+  const row = r.rows[0];
+  if (!row.assigned) throw new SurveyError(403, 'You are not assigned to this campaign', 'NOT_ASSIGNED');
+  if (row.campaign_status === 'paused') throw new SurveyError(409, 'This campaign is paused', 'CAMPAIGN_PAUSED');
+  if (!row.in_period) throw new SurveyError(409, 'This campaign is outside its collection period', 'CAMPAIGN_OUT_OF_PERIOD');
+  const { campaign_status: _s, in_period: _p, assigned: _a, ...q } = row;
+  void _s; void _p; void _a;
+  return { ...q, erasure_key_version: keyring.currentVersion };
 }
 
 function contactKind(value: string): 'email' | 'phone' | 'other' {
@@ -55,6 +79,8 @@ export interface SubmitInterviewInput {
   client_uuid: string;
   erasure_reference: string;
   questionnaire_id: string;
+  /** Facultatif : utile si le même questionnaire sert plusieurs campagnes où l'enquêteur est affecté. */
+  campaign_id?: string;
   questionnaire_version?: number;
   consent_given: boolean;
   consent_text_version: string;
@@ -73,7 +99,7 @@ export interface SubmitInterviewInput {
  */
 export async function submitInterview(user: SurveyUser, input: SubmitInterviewInput) {
   const keyring = requireCollectionKeyring(); // 503 COLLECTION_DISABLED : aucune lecture ni écriture sans clé d'effacement
-  const questionnaire = await loadPublishedQuestionnaire(input.questionnaire_id);
+  const questionnaire = await loadPublishedQuestionnaire(user, input.questionnaire_id, input.campaign_id);
   const def = questionnaire.definition;
   if (input.questionnaire_version !== undefined && input.questionnaire_version !== questionnaire.version) {
     throw new SurveyError(400, 'questionnaire_version does not match the questionnaire');

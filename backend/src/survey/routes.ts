@@ -14,11 +14,12 @@ import * as accounts from './accounts.service';
 import * as responses from './responses.service';
 import { collectionGate } from './collection';
 import * as campaigns from './campaigns.service';
+import * as lifecycle from './lifecycle.service';
 
 /**
- * Routes de SEN GP Survey : exactement 25, sous /api/v1/survey (voir tests/survey/surface). Toute autre route répond 404.
+ * Routes de SEN GP Survey : exactement 38 (25 + 13 de la phase 1), sous /api/v1/survey (voir tests/survey/surface). Toute autre route répond 404.
  * Chaque route métier déclare EXPLICITEMENT son type de limite (`limitRead` / `limitWrite`), après l'authentification.
- * Aucune route de suppression, d'activation ou de modification générale des campagnes ; aucune création de compte hors enquêteurs et superviseurs.
+ * Aucune route de suppression ni de modification générale des campagnes ; le cycle de vie (activer, pause, reprise, clôture) passe par des routes dédiées ; aucune création de compte hors enquêteurs et superviseurs.
  */
 const router = Router();
 
@@ -491,10 +492,128 @@ router.patch(
 );
 
 
+// --- Cycle de vie des campagnes (phase 1) ---------------------------------------------------------
+// Les transitions sont aussi imposées par la base (déclencheur campaign_rules). Chaque transition est auditée et laisse un événement.
+const lifecycleRoute = (action: lifecycle.LifecycleAction) =>
+  router.post(
+    `/campaigns/:id/${action === 'activate' ? 'activate' : action}`,
+    surveyAuth,
+    limitWrite,
+    requireSurveyPermission('campaigns:write'),
+    validate([
+      param('id').isUUID().withMessage('Invalid id'),
+      body('consent_validated').optional().isBoolean({ strict: true }).withMessage('consent_validated must be a boolean'),
+    ]),
+    wrap(async (req, res) => {
+      const r = await lifecycle.transitionCampaign(req.params.id, action, actorOf(req), { consentValidated: req.body?.consent_validated === true });
+      return ResponseUtil.success(res, r);
+    })
+  );
+lifecycleRoute('activate');
+lifecycleRoute('pause');
+lifecycleRoute('resume');
+lifecycleRoute('close');
+
+// --- Affectations et objectifs par zone -----------------------------------------------------------
+router.get(
+  '/campaigns/:id/assignments',
+  surveyAuth,
+  limitRead,
+  requireSurveyPermission('campaigns:read'),
+  validate([param('id').isUUID().withMessage('Invalid id')]),
+  wrap(async (req, res) => {
+    await campaigns.getCampaignDetail(req.params.id); // 404 si la campagne n'existe pas
+    return ResponseUtil.success(res, await lifecycle.listAssignments(req.params.id));
+  })
+);
+
+router.post(
+  '/campaigns/:id/assignments',
+  surveyAuth,
+  limitWrite,
+  requireSurveyPermission('campaigns:write'),
+  validate([
+    param('id').isUUID().withMessage('Invalid id'),
+    body('investigator_id').isUUID().withMessage('investigator_id is required'),
+    body('zone_id').optional({ values: 'null' }).isUUID().withMessage('Invalid zone_id'),
+    body('target_interviews').optional({ values: 'null' }).custom(positiveInt).withMessage('target_interviews must be a positive integer'),
+  ]),
+  wrap(async (req, res) => ResponseUtil.created(res, await lifecycle.assignInvestigator(req.params.id, req.body, actorOf(req))))
+);
+
+router.post(
+  '/campaigns/:id/assignments/:aid/end',
+  surveyAuth,
+  limitWrite,
+  requireSurveyPermission('campaigns:write'),
+  validate([param('id').isUUID().withMessage('Invalid id'), param('aid').isUUID().withMessage('Invalid id')]),
+  wrap(async (req, res) => ResponseUtil.success(res, await lifecycle.endAssignment(req.params.id, req.params.aid, actorOf(req))))
+);
+
+router.put(
+  '/campaigns/:id/quotas',
+  surveyAuth,
+  limitWrite,
+  requireSurveyPermission('campaigns:write'),
+  validate([
+    param('id').isUUID().withMessage('Invalid id'),
+    body('quotas').isArray({ max: 200 }).withMessage('quotas must be an array'),
+    body('quotas.*.zone_id').isUUID().withMessage('Invalid zone_id'),
+    body('quotas.*.target_interviews').custom(positiveInt).withMessage('target_interviews must be a positive integer'),
+  ]),
+  wrap(async (req, res) => ResponseUtil.success(res, await lifecycle.setQuotas(req.params.id, req.body.quotas, actorOf(req))))
+);
+
+// Avancement : l'administrateur voit tout, un superviseur seulement les enquêteurs rattachés à lui. Aucune identité de répondant.
+router.get(
+  '/campaigns/:id/progress',
+  surveyAuth,
+  limitRead,
+  validate([param('id').isUUID().withMessage('Invalid id')]),
+  wrap(async (req, res) => {
+    const u = req.surveyUser!;
+    const perms = permissionsOf(u.role);
+    if (!perms.includes('campaigns:read') && !perms.includes('campaigns:progress:team')) return ResponseUtil.forbidden(res, 'Insufficient permissions');
+    return ResponseUtil.success(res, await lifecycle.campaignProgress(req.params.id, u));
+  })
+);
+
+router.get(
+  '/me/campaigns',
+  surveyAuth,
+  limitRead,
+  requireSurveyPermission('campaigns:read:assigned'),
+  wrap(async (req, res) => ResponseUtil.success(res, await lifecycle.myCampaigns(req.surveyUser!)))
+);
+
+// --- Zones ----------------------------------------------------------------------------------------
+router.get('/zones', surveyAuth, limitRead, requireSurveyPermission('zones:read'), wrap(async (_req, res) => ResponseUtil.success(res, await lifecycle.listZones())));
+
+router.post(
+  '/zones',
+  surveyAuth,
+  limitWrite,
+  requireSurveyPermission('zones:write'),
+  validate([
+    body('name').isString().trim().isLength({ min: 2, max: 120 }).withMessage('name must be 2 to 120 characters'),
+    body('parent_id').optional({ values: 'null' }).isUUID().withMessage('Invalid parent_id'),
+  ]),
+  wrap(async (req, res) => ResponseUtil.created(res, await lifecycle.createZone(req.body, actorOf(req))))
+);
+
+router.patch(
+  '/zones/:id',
+  surveyAuth,
+  limitWrite,
+  requireSurveyPermission('zones:write'),
+  validate([param('id').isUUID().withMessage('Invalid id'), body('name').isString().trim().isLength({ min: 2, max: 120 }).withMessage('name must be 2 to 120 characters')]),
+  wrap(async (req, res) => ResponseUtil.success(res, await lifecycle.renameZone(req.params.id, req.body.name, actorOf(req))))
+);
+
 // --- Questionnaire ----------------------------------------------------------------------------
 // Le schéma versionné (questions, options, conditions, consentement) vient de la base : aucune question n'est codée en dur.
-router.get('/questionnaires/active', surveyAuth, limitRead, requireSurveyPermission('questionnaires:read'), collectionGate, wrap(async (_req, res) => {
-  const q = await responses.getActiveQuestionnaire();
+router.get('/questionnaires/active', surveyAuth, limitRead, requireSurveyPermission('questionnaires:read'), collectionGate, validate([query('campaign_id').optional().isUUID().withMessage('Invalid campaign_id')]), wrap(async (req, res) => {
+  const q = await responses.getActiveQuestionnaire(req.surveyUser!, req.query.campaign_id ? String(req.query.campaign_id) : undefined);
   if (!q) return ResponseUtil.notFound(res, 'No active questionnaire');
   return ResponseUtil.success(res, q);
 }));
@@ -514,6 +633,7 @@ router.post(
     body('consent_given').isBoolean({ strict: true }).withMessage('consent_given must be a boolean'),
     body('consent_text_version').isString().trim().isLength({ min: 1, max: 40 }).withMessage('consent_text_version is required'),
     body('questionnaire_id').isUUID().withMessage('questionnaire_id is required'),
+    body('campaign_id').optional({ values: 'null' }).isUUID().withMessage('Invalid campaign_id'),
     body('questionnaire_version').optional({ values: 'null' }).isInt({ min: 1 }),
     body('language').optional({ values: 'null' }).isString().isLength({ max: 8 }),
     body('started_at').optional({ values: 'null' }).isISO8601().withMessage('Invalid started_at'),
@@ -527,6 +647,7 @@ router.post(
       client_uuid,
       erasure_reference: req.body.erasure_reference,
       questionnaire_id: req.body.questionnaire_id,
+      campaign_id: req.body.campaign_id ?? undefined,
       questionnaire_version: req.body.questionnaire_version ?? undefined,
       consent_given: req.body.consent_given,
       consent_text_version: req.body.consent_text_version,

@@ -45,7 +45,15 @@
       return request('POST', '/auth/change-password', { current_password: current, new_password: next });
     },
     accounts: function () { return request('GET', '/accounts'); },
-    activeQuestionnaire: function () { return request('GET', '/questionnaires/active'); },
+    activeQuestionnaire: function (campaignId) { return request('GET', '/questionnaires/active' + (campaignId ? '?campaign_id=' + encodeURIComponent(campaignId) : '')); },
+    myCampaigns: function () { return request('GET', '/me/campaigns'); },
+    campaignProgress: function (id) { return request('GET', '/campaigns/' + encodeURIComponent(id) + '/progress'); },
+    campaignAssignments: function (id) { return request('GET', '/campaigns/' + encodeURIComponent(id) + '/assignments'); },
+    assignInvestigator: function (id, payload) { return request('POST', '/campaigns/' + encodeURIComponent(id) + '/assignments', payload); },
+    endAssignment: function (id, aid) { return request('POST', '/campaigns/' + encodeURIComponent(id) + '/assignments/' + encodeURIComponent(aid) + '/end', {}); },
+    campaignAction: function (id, action, body) { return request('POST', '/campaigns/' + encodeURIComponent(id) + '/' + action, body || {}); },
+    zones: function () { return request('GET', '/zones'); },
+    createZone: function (payload) { return request('POST', '/zones', payload); },
     submitInterview: function (payload) { return request('POST', '/responses', payload); },
     campaigns: function (params) {
       var qs = Object.keys(params || {}).filter(function (k) { return params[k] !== undefined && params[k] !== ''; })

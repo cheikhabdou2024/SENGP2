@@ -12,12 +12,14 @@
   var PAGE_SIZE = 10;
   var STATUS = {
     active: { label: 'En cours', cls: 'st-active', icon: 'i-play' },
+    paused: { label: 'En pause', cls: 'st-paused', icon: 'i-pause' },
     draft: { label: 'Brouillon', cls: 'st-draft', icon: 'i-doc' },
     closed: { label: 'Terminée', cls: 'st-closed', icon: 'i-check' },
   };
   var STATUS_OPTIONS = [
     { value: '', label: 'Tous les statuts' },
     { value: 'active', label: 'En cours' },
+    { value: 'paused', label: 'En pause' },
     { value: 'draft', label: 'Brouillons' },
     { value: 'closed', label: 'Terminées' },
   ];

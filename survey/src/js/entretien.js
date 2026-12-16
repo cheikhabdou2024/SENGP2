@@ -407,6 +407,7 @@
     btnNext.disabled = true;
     btnNext.textContent = 'Envoi en cours…';
     var payload = Flow.buildPayload(def, questionnaire, state, state.clientUuid);
+    if (questionnaire && questionnaire.campaign_id) payload.campaign_id = questionnaire.campaign_id;
     var r = await Api.submitInterview(payload);
     submitting = false;
     if (r.ok) {
@@ -430,6 +431,9 @@
     var msg = r.status === 0 ? "Réseau indisponible. L'entretien n'est pas perdu : gardez cet écran ouvert et réessayez dès que la connexion revient."
       : r.status === 409 ? 'Cet entretien existe déjà.'
       : r.code === 'COLLECTION_DISABLED' ? "La collecte n'est pas encore ouverte. L'entretien n'a pas été enregistré."
+      : r.code === 'CAMPAIGN_PAUSED' ? "La campagne est en pause. L'entretien n'a pas été enregistré."
+      : r.code === 'NOT_ASSIGNED' ? "Vous n'êtes plus affecté à cette campagne. L'entretien n'a pas été enregistré."
+      : r.code === 'CAMPAIGN_OUT_OF_PERIOD' ? "La campagne est hors de sa période de collecte. L'entretien n'a pas été enregistré."
       : r.status === 403 ? 'Votre compte ne peut pas enregistrer d\'entretien.'
       : (r.message || "L'envoi a échoué. Réessayez.");
     var box = document.getElementById('error');
@@ -444,11 +448,13 @@
   });
 
   /* ---------- démarrage ---------- */
-  Api.activeQuestionnaire().then(function (r) {
+  var chosenCampaign = new URLSearchParams(location.search).get('campaign') || '';
+  Api.activeQuestionnaire(chosenCampaign).then(function (r) {
     if (!r.ok) {
       stage.textContent = '';
       stage.appendChild(h('div', { className: 'error', role: 'alert' },
         r.code === 'COLLECTION_DISABLED' ? "La collecte n'est pas encore ouverte."
+        : r.code === 'CAMPAIGN_REQUIRED' ? 'Plusieurs campagnes vous sont affectées : choisissez-en une depuis votre tableau de bord.'
         : r.status === 404 ? "Aucun questionnaire n'est ouvert pour le moment. Contactez votre superviseur."
           : (r.message || 'Impossible de charger le questionnaire.')));
       btnNext.hidden = true;

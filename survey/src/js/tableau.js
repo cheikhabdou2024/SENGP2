@@ -16,16 +16,55 @@
   // N'affiche « Nouvel entretien » comme utilisable que si un questionnaire est réellement ouvert (sinon, le bouton est désactivé et expliqué).
   var newBtn = document.getElementById('new-interview');
   var note = document.getElementById('interview-note');
-  window.SurveyApi.activeQuestionnaire().then(function (q) {
-    var closed = q.status === 404 || q.code === 'COLLECTION_DISABLED';
-    if (q.ok || !closed || !newBtn) return;
+  function disable(text) {
+    if (!newBtn) return;
     newBtn.removeAttribute('href');
     newBtn.setAttribute('aria-disabled', 'true');
     newBtn.classList.add('is-disabled');
-    note.textContent = q.code === 'COLLECTION_DISABLED'
-      ? "La collecte n'est pas encore ouverte. Les entretiens ne peuvent pas encore commencer."
-      : "Aucun questionnaire n'est ouvert pour le moment. Les entretiens ne peuvent pas encore commencer.";
+    note.textContent = text;
     note.hidden = false;
+  }
+  function renderCampaigns(items) {
+    var box = document.getElementById('my-campaigns');
+    var ul = document.getElementById('campaign-list');
+    if (!box || !ul) return;
+    box.hidden = false;
+    items.forEach(function (c) {
+      var li = document.createElement('li');
+      var left = document.createElement('div');
+      var name = document.createElement('div');
+      name.className = 'when';
+      name.textContent = c.name + (c.status === 'paused' ? ' (en pause)' : '');
+      var sub = document.createElement('div');
+      sub.className = 'sub';
+      sub.textContent = c.interviews + (c.target_interviews ? ' / ' + c.target_interviews : '') + ' entretien(s)' + (c.zone_name ? ' · ' + c.zone_name : '') + (c.ends_on ? ' · jusqu\'au ' + c.ends_on : '');
+      left.appendChild(name);
+      left.appendChild(sub);
+      li.appendChild(left);
+      if (items.length > 1 && c.status === 'active') {
+        var a = document.createElement('a');
+        a.className = 'btn secondary';
+        a.href = 'entretien.html?campaign=' + encodeURIComponent(c.id);
+        a.textContent = 'Commencer';
+        li.appendChild(a);
+      }
+      ul.appendChild(li);
+    });
+  }
+  window.SurveyApi.myCampaigns().then(function (m) {
+    var items = m.ok && Array.isArray(m.data) ? m.data : [];
+    if (items.length) renderCampaigns(items);
+    var live = items.filter(function (c) { return c.status === 'active'; });
+    if (m.ok && !items.length) { disable("Aucune campagne ne vous est affectée pour le moment. Contactez votre superviseur."); return; }
+    if (m.ok && items.length && !live.length) { disable('Votre campagne est en pause. Les entretiens reprendront lorsque votre responsable la réactivera.'); return; }
+    if (live.length > 1 && newBtn) { newBtn.hidden = true; note.textContent = 'Plusieurs campagnes : choisissez-en une ci-dessous.'; note.hidden = false; return; }
+    window.SurveyApi.activeQuestionnaire().then(function (q) {
+      var closed = q.status === 404 || q.code === 'COLLECTION_DISABLED';
+      if (q.ok || !closed) return;
+      disable(q.code === 'COLLECTION_DISABLED'
+        ? "La collecte n'est pas encore ouverte. Les entretiens ne peuvent pas encore commencer."
+        : "Aucun questionnaire n'est ouvert pour le moment. Les entretiens ne peuvent pas encore commencer.");
+    });
   });
 
   var LIMIT = 50;

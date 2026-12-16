@@ -86,7 +86,7 @@ describe('liste et indicateurs', () => {
     await sql('TRUNCATE survey.questionnaires, survey.campaigns RESTART IDENTITY CASCADE');
     const r = await list(admin);
     expect(r.status).toBe(200);
-    expect(r.body.data).toMatchObject({ items: [], total: 0, summary: { total: 0, active: 0, draft: 0, closed: 0 } });
+    expect(r.body.data).toMatchObject({ items: [], total: 0, summary: { total: 0, active: 0, paused: 0, draft: 0, closed: 0 } });
   });
 
   it('campagne sans équipe et sans entretien : effectifs à 0, jamais de valeur inventée', async () => {
@@ -139,7 +139,7 @@ describe('liste et indicateurs', () => {
     const b = await newCampaign(admin, { name: 'B à terminer' });
     await setStatus(b.id, 'closed');
     const all = (await list(admin, 'limit=50')).body.data;
-    expect(all.summary).toEqual({ total: 3, active: 1, draft: 1, closed: 1 });
+    expect(all.summary).toEqual({ total: 3, active: 1, paused: 0, draft: 1, closed: 1 });
     expect(all.total).toBe(3);
     expect(all.items.filter((x: any) => x.status === 'active')).toHaveLength(all.summary.active);
     expect(all.items.filter((x: any) => x.status === 'draft')).toHaveLength(all.summary.draft);
@@ -304,8 +304,8 @@ describe('transitions de statut : plus de route, règles de la base', () => {
     await setStatus(c.id, 'active');
     expect((await list(admin)).body.data.items.find((x: any) => x.id === c.id).status).toBe('active');
     const other = await newCampaign(admin, { name: 'Seconde' });
-    await expect(setStatus(other.id, 'active')).rejects.toMatchObject({ code: '23505', constraint: 'campaigns_single_active' });
-    // Un statut hors liste est refusé par la base.
+    await setStatus(other.id, 'active'); // plusieurs campagnes en cours sont permises (phase 1)
+        // Un statut hors liste est refusé par la base.
     await expect(setStatus(other.id, 'archivée')).rejects.toMatchObject({ code: '23514' });
   });
 

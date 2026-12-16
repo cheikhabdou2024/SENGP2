@@ -79,11 +79,11 @@ test('dates : format français sans décalage de fuseau, cas partiels et absents
 });
 
 test('statuts : libellés du PDF de maquette, trois statuts seulement', () => {
-  assert.deepEqual(Object.keys(C.STATUS).sort(), ['active', 'closed', 'draft']);
+  assert.deepEqual(Object.keys(C.STATUS).sort(), ['active', 'closed', 'draft', 'paused']);
   assert.equal(C.STATUS.active.label, 'En cours');
   assert.equal(C.STATUS.draft.label, 'Brouillon');
   assert.equal(C.STATUS.closed.label, 'Terminée');
-  assert.deepEqual(C.STATUS_OPTIONS.map((o) => o.label), ['Tous les statuts', 'En cours', 'Brouillons', 'Terminées']);
+  assert.deepEqual(C.STATUS_OPTIONS.map((o) => o.label), ['Tous les statuts', 'En cours', 'En pause', 'Brouillons', 'Terminées']);
   assert.deepEqual(C.PERIOD_OPTIONS.map((o) => o.value), ['all', '30', '90', '365', 'year']);
 });
 

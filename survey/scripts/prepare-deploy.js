@@ -53,19 +53,35 @@ function treeHash(dir) {
   return h.digest('hex');
 }
 
-function configJs(origin, fixture) {
+/** Bandeau permanent de l'environnement de FORMATION (données synthétiques). Aucun bandeau en production. */
+const BANNER_JS = [
+  "  window.SURVEY_ENV = 'formation';",
+  "  document.addEventListener('DOMContentLoaded', function () {",
+  "    var b = document.createElement('div');",
+  "    b.setAttribute('role', 'note');",
+  "    b.textContent = 'ENVIRONNEMENT DE FORMATION — DONNÉES FICTIVES. Ne saisissez aucune information réelle.';",
+  "    var s = b.style;",
+  "    s.position = 'sticky'; s.top = '0'; s.zIndex = '2147483647'; s.background = '#b00020'; s.color = '#fff';",
+  "    s.padding = '8px 12px'; s.textAlign = 'center'; s.fontWeight = '700'; s.fontSize = '14px';",
+  "    document.body.insertBefore(b, document.body.firstChild);",
+  "  });",
+].join('\n');
+
+function configJs(origin, fixture, label) {
   return [
     "/* SEN GP Survey : adresse de l'API. Fichier GÉNÉRÉ par scripts/prepare-deploy.js (ne pas modifier à la main). Aucune valeur secrète ici. */",
     fixture ? '/* FIXTURE de CI : jamais déployable. */' : '',
     '(function () {',
     `  window.SURVEY_API_BASE = ${JSON.stringify(origin + '/api/v1/survey')};`,
+    label === 'formation' ? BANNER_JS : '',
     '})();',
     '',
   ].filter((l, i, a) => l !== '' || i === a.length - 1).join('\n');
 }
 
 /** Prépare `out` et renvoie le résumé (origine, nombre de fichiers, empreinte de l'arbre). Lève DeployError si une vérification échoue. */
-function prepare({ out, origin: rawOrigin, fixture = false }) {
+function prepare({ out, origin: rawOrigin, fixture = false, envLabel = '' }) {
+  if (envLabel !== '' && envLabel !== 'formation') throw new DeployError('SURVEY_ENV_LABEL must be empty or "formation"');
   const origin = validateOrigin(rawOrigin, { fixture });
   if (!out) throw new DeployError('--out <dossier> is required');
   const outDir = path.resolve(out);
@@ -76,7 +92,7 @@ function prepare({ out, origin: rawOrigin, fixture = false }) {
   for (const e of fs.readdirSync(outDir)) fs.rmSync(path.join(outDir, e), { recursive: true, force: true });
   fs.cpSync(SRC, outDir, { recursive: true });
 
-  fs.writeFileSync(path.join(outDir, 'js', 'config.js'), configJs(origin, fixture));
+  fs.writeFileSync(path.join(outDir, 'js', 'config.js'), configJs(origin, fixture, envLabel));
 
   const tpl = fs.readFileSync(TEMPLATE, 'utf8');
   if ((tpl.match(new RegExp(PLACEHOLDER, 'g')) || []).length !== 1) throw new DeployError('vercel.template.json must contain the placeholder exactly once');
@@ -91,7 +107,7 @@ function prepare({ out, origin: rawOrigin, fixture = false }) {
 
   verify(outDir, origin, { allowFixture: fixture });
   const files = walk(outDir);
-  return { origin, fixture, files: files.length, tree_sha256: treeHash(outDir) };
+  return { origin, fixture, env: envLabel || 'production', files: files.length, tree_sha256: treeHash(outDir) };
 }
 
 /** Contrôles de concordance sur le dossier PRODUIT : une seule origine API, identique dans config.js et dans la CSP. */
@@ -126,7 +142,7 @@ if (require.main === module) {
   };
   try {
     if (process.argv.includes('--fixture')) throw new DeployError('--fixture is test-only and cannot be used from the deployment CLI');
-    const summary = prepare({ out: arg('out'), origin: process.env.SURVEY_API_ORIGIN });
+    const summary = prepare({ out: arg('out'), origin: process.env.SURVEY_API_ORIGIN, envLabel: process.env.SURVEY_ENV_LABEL || '' });
     console.log(JSON.stringify(summary, null, 2));
   } catch (e) {
     if (!(e instanceof DeployError)) throw e;

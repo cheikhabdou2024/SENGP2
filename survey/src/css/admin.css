@@ -232,6 +232,12 @@ th[aria-sort="ascending"] .sort .ic, th[aria-sort="descending"] .sort .ic { colo
 .status .ic { width: 20px; height: 20px; }
 .status.st-active { background: #ddf6e8; color: #0d8a4b; }
 .status.st-draft { background: #ffeed9; color: #c25e00; }
+.status.st-paused { background: #e8edf7; color: #3b4a6b; }
+.row.st-paused td:first-child { border-left-color: #8a96b0; }
+.pilot-actions { display: flex; flex-wrap: wrap; gap: 10px; margin: 10px 0 18px; }
+.pilot-h { font-size: 18px; font-weight: 800; margin: 18px 0 8px; }
+.pilot-form { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 8px 0; }
+.pilot-form .finput { min-width: 160px; flex: 1 1 160px; }
 .status.st-closed { background: #ece6fd; color: #6b3fd1; }
 .btn-line { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; min-width: 44px; padding: 0 18px; border: 1.5px solid #cfd7e6; border-radius: 12px; background: var(--card); color: var(--ink); font: inherit; font-size: 16px; font-weight: 600; cursor: pointer; }
 .btn-line.more { padding: 0; margin-left: 8px; }

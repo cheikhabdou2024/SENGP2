@@ -1,7 +1,7 @@
 import router from '../../src/survey/routes';
 import { rateKindOf } from '../../src/survey/rateLimit/middleware';
 
-/** Surface de l'API Survey : exactement 25 routes, aucune autre, et un type de limite EXPLICITE sur chaque route authentifiée. */
+/** Surface de l'API Survey : exactement 38 routes, aucune autre, et un type de limite EXPLICITE sur chaque route authentifiée. */
 const EXPECTED = [
   'GET /health', 'GET /ready',
   'POST /auth/login', 'GET /auth/me', 'POST /auth/change-password',
@@ -11,10 +11,14 @@ const EXPECTED = [
   'GET /campaigns', 'GET /campaigns/:id', 'POST /campaigns', 'PATCH /campaigns/:id/target', 'GET /questionnaires/published',
   'GET /questionnaires/active',
   'POST /responses', 'GET /responses',
+  // Phase 1 : cycle de vie, affectations, objectifs, avancement, zones.
+  'POST /campaigns/:id/activate', 'POST /campaigns/:id/pause', 'POST /campaigns/:id/resume', 'POST /campaigns/:id/close',
+  'GET /campaigns/:id/assignments', 'POST /campaigns/:id/assignments', 'POST /campaigns/:id/assignments/:aid/end', 'PUT /campaigns/:id/quotas',
+  'GET /campaigns/:id/progress', 'GET /me/campaigns', 'GET /zones', 'POST /zones', 'PATCH /zones/:id',
 ];
 
 const REMOVED = [
-  'DELETE /campaigns/:id', 'POST /campaigns/:id/status', 'PATCH /campaigns/:id', 'GET /responses/:id', 'POST /accounts', 'PATCH /accounts/:id',
+  'DELETE /campaigns/:id', 'POST /campaigns/:id/status', 'DELETE /zones/:id', 'DELETE /campaigns/:id/assignments/:aid', 'PATCH /campaigns/:id', 'GET /responses/:id', 'POST /accounts', 'PATCH /accounts/:id',
 ];
 
 interface Layer { route?: { path: string; methods: Record<string, boolean>; stack: Array<{ handle: unknown }> } }
@@ -23,9 +27,9 @@ const routes = (router as unknown as { stack: Layer[] }).stack
   .flatMap((l) => Object.keys(l.route!.methods).map((m) => ({ id: `${m.toUpperCase()} ${l.route!.path}`, method: m.toUpperCase(), handlers: l.route!.stack.map((s) => s.handle) })));
 
 describe('surface de l\'API Survey', () => {
-  it('expose exactement les 25 routes prévues', () => {
+  it('expose exactement les 38 routes prévues', () => {
     expect(routes.map((r) => r.id).sort()).toEqual([...EXPECTED].sort());
-    expect(routes).toHaveLength(25);
+    expect(routes).toHaveLength(38);
   });
 
   it('n\'expose aucune des routes supprimées', () => {

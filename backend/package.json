@@ -32,7 +32,8 @@
     "survey:find-respondent": "ts-node src/survey/cli/find-respondent.ts",
     "survey:bench": "node tests-survey/bench/run.js",
     "survey:disable-publisher": "ts-node src/survey/cli/disable-publisher.ts",
-    "survey:enable-publisher": "ts-node src/survey/cli/enable-publisher.ts"
+    "survey:enable-publisher": "ts-node src/survey/cli/enable-publisher.ts",
+    "survey:reset-formation": "ts-node src/survey/cli/reset-formation.ts"
   },
   "keywords": [
     "sengp",

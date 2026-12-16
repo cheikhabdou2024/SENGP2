@@ -9,7 +9,9 @@ const vm = require('node:vm');
 const SRC = path.join(__dirname, '..', 'src');
 const code = fs.readFileSync(path.join(SRC, 'js', 'tableau.js'), 'utf8');
 
-function run(activeResult) {
+const ONE = { ok: true, status: 200, data: [{ id: 'c1', name: 'Campagne', status: 'active', interviews: 0, target_interviews: 5 }] };
+
+function run(activeResult, campaigns = ONE) {
   const els = {};
   const make = (id) => (els[id] = {
     id, textContent: '', hidden: id === 'interview-note', attrs: { href: 'entretien.html' }, classes: new Set(),
@@ -20,7 +22,7 @@ function run(activeResult) {
   const ctx = {
     document: { getElementById: (id) => els[id], createElement: () => ({ appendChild() {}, classList: { add() {} } }) },
     window: {
-      SurveyApi: { activeQuestionnaire: () => Promise.resolve(activeResult), responses: () => new Promise(() => {}) },
+      SurveyApi: { activeQuestionnaire: () => Promise.resolve(activeResult), myCampaigns: () => Promise.resolve(campaigns), responses: () => new Promise(() => {}) },
       SurveyCounters: { counters: () => ({ total: 0, today: 0 }) },
     },
   };
@@ -64,4 +66,31 @@ test('erreur réseau ou serveur (hors 404) : on ne bloque pas, l\'écran d\'entr
 test('le bouton désactivé n\'est pas cliquable (CSS) et la note existe dans la page', () => {
   assert.match(fs.readFileSync(path.join(SRC, 'css', 'survey.css'), 'utf8'), /\.btn\.is-disabled\s*\{[^}]*pointer-events:\s*none/);
   assert.match(fs.readFileSync(path.join(SRC, 'enqueteur.html'), 'utf8'), /id="interview-note"/);
+});
+
+test('aucune campagne affectée : bouton désactivé avec explication, sans appeler le questionnaire', async () => {
+  const els = await run({ ok: true, status: 200, data: {} }, { ok: true, status: 200, data: [] });
+  assert.equal(els['new-interview'].attrs.href, undefined);
+  assert.equal(els['new-interview'].attrs['aria-disabled'], 'true');
+  assert.match(els['interview-note'].textContent, /Aucune campagne ne vous est affectée/);
+});
+
+test('campagne en pause : bouton désactivé, message « en pause »', async () => {
+  const els = await run({ ok: true, status: 200, data: {} }, { ok: true, status: 200, data: [{ id: 'c1', name: 'X', status: 'paused', interviews: 1 }] });
+  assert.equal(els['new-interview'].attrs.href, undefined);
+  assert.match(els['interview-note'].textContent, /en pause/);
+});
+
+test('plusieurs campagnes en cours : le bouton unique est masqué, le choix se fait dans la liste', async () => {
+  const two = { ok: true, status: 200, data: [{ id: 'a', name: 'A', status: 'active', interviews: 0 }, { id: 'b', name: 'B', status: 'active', interviews: 0 }] };
+  const els = await run({ ok: true, status: 200, data: {} }, two);
+  assert.equal(els['new-interview'].hidden, true);
+  assert.match(els['interview-note'].textContent, /Plusieurs campagnes/);
+});
+
+test('l\'écran d\'entretien transmet la campagne choisie et explique pause, retrait et hors période', () => {
+  const src = fs.readFileSync(path.join(SRC, 'js', 'entretien.js'), 'utf8');
+  assert.match(src, /get\('campaign'\)/);
+  assert.match(src, /payload\.campaign_id = questionnaire\.campaign_id/);
+  for (const c of ['CAMPAIGN_PAUSED', 'NOT_ASSIGNED', 'CAMPAIGN_OUT_OF_PERIOD', 'CAMPAIGN_REQUIRED']) assert.match(src, new RegExp(c));
 });

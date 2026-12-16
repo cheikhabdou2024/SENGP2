@@ -95,3 +95,16 @@ test('la commande refuse (code 1) puis réussit avec une origine valide', () => 
   assert.equal(ko.status, 1);
   execFileSync(process.execPath, ['-e', '0']);
 });
+
+test('formation : bandeau permanent « données fictives » ; production : aucun bandeau ; étiquette inconnue refusée', () => {
+  const prod = tmp();
+  assert.equal(prepare({ out: prod, origin: ORIGIN }).env, 'production');
+  assert.ok(!/SURVEY_ENV|FORMATION/.test(fs.readFileSync(path.join(prod, 'js', 'config.js'), 'utf8')));
+  const f = tmp();
+  assert.equal(prepare({ out: f, origin: ORIGIN, envLabel: 'formation' }).env, 'formation');
+  const config = fs.readFileSync(path.join(f, 'js', 'config.js'), 'utf8');
+  assert.match(config, /window\.SURVEY_ENV = 'formation'/);
+  assert.match(config, /ENVIRONNEMENT DE FORMATION/);
+  assert.ok(!/innerHTML|setAttribute\('style'/.test(config), 'CSP : pas de style en ligne ni de HTML injecté');
+  assert.throws(() => prepare({ out: tmp(), origin: ORIGIN, envLabel: 'staging' }), DeployError);
+});

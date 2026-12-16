@@ -19,7 +19,11 @@ export interface Login {
 let counter = 0;
 
 /** Crée un compte (service de l'application, rôle `survey_app`) puis ouvre une session par la vraie route de connexion. */
-export async function mk(role: SurveyRole, opts: { supervisor_id?: string; mustChange?: boolean; zone?: string } = {}): Promise<Login> {
+/**
+ * `assign: false` : ne pas affecter l'enquêteur. Par défaut, un enquêteur de test est affecté à toutes les campagnes en cours existantes (les tests
+ * de collecte n'ont alors rien à préparer) ; les tests de la phase 1 pilotent les affectations eux-mêmes.
+ */
+export async function mk(role: SurveyRole, opts: { supervisor_id?: string; mustChange?: boolean; zone?: string; assign?: boolean } = {}): Promise<Login> {
   counter += 1;
   const email = `${role}${counter}@survey.test`;
   const a = role === 'survey_admin'
@@ -33,6 +37,10 @@ export async function mk(role: SurveyRole, opts: { supervisor_id?: string; mustC
       );
   // Préparation directe : le rôle applicatif n'a pas besoin de ce droit, le compte de test, si.
   if (!opts.mustChange) await adminPool().query('UPDATE survey.accounts SET must_change_password = FALSE WHERE id = $1', [a.id]);
+  if (role === 'investigator' && opts.assign !== false) {
+    await adminPool().query(
+      `INSERT INTO survey.campaign_assignments (campaign_id, investigator_id) SELECT id, $1 FROM survey.campaigns WHERE status = 'active' ON CONFLICT DO NOTHING`, [a.id]);
+  }
   const res = await api().post(`${API}/auth/login`).send({ email, password: PW });
   if (res.status !== 200) throw new Error(`login ${role} failed (${res.status})`);
   return { id: a.id, token: res.body.data.token, email };

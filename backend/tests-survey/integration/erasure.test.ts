@@ -29,6 +29,7 @@ beforeEach(async () => {
   await seed();
   const a = await createAccount({ email: 'enq@survey.test', full_name: 'Enq', role: 'investigator', password: PW }, null);
   await adminPool().query('UPDATE survey.accounts SET must_change_password = FALSE WHERE id = $1', [a.id]);
+  await adminPool().query(`INSERT INTO survey.campaign_assignments (campaign_id, investigator_id) SELECT id, $1 FROM survey.campaigns WHERE status = 'active'`, [a.id]);
   token = (await api().post(`${P}/auth/login`).send({ email: 'enq@survey.test', password: PW })).body.data.token;
 });
 afterAll(closeAll);

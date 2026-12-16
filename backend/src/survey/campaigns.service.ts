@@ -6,7 +6,7 @@ import { AuditActor, surveyAuditTx } from './audit';
 
 /**
  * Campagnes de l'enquête. Règles :
- *  - statuts : draft (brouillon), active (en cours), closed (terminée) ;
+ *  - statuts : draft (brouillon), active (en cours), paused (en pause), closed (terminée) ; le cycle de vie est dans lifecycle.service.ts ;
  *  - cette version du service n'expose AUCUNE activation, clôture, modification générale ni suppression de campagne : une campagne est créée en brouillon
  *    (`draft`) et le reste ; son statut réel en base est la seule vérité affichée ;
  *  - UNE SEULE campagne peut être « en cours » (index unique partiel en base + vérification ici) : l'application enquêteur
@@ -24,7 +24,7 @@ import { AuditActor, surveyAuditTx } from './audit';
  *    enquêteurs a changé de rattachement ou de rôle après le premier entretien de la campagne, ou si son superviseur actuel
  *    n'est plus un superviseur. Une modification faite hors de l'API (SQL direct) n'est pas détectable.
  */
-export const CAMPAIGN_STATUSES = ['draft', 'active', 'closed'] as const;
+export const CAMPAIGN_STATUSES = ['draft', 'active', 'paused', 'closed'] as const;
 export type CampaignStatus = (typeof CAMPAIGN_STATUSES)[number];
 
 
@@ -115,6 +115,7 @@ export async function listCampaigns(o: ListOptions) {
       `SELECT COUNT(*)::int AS total,
               COUNT(*) FILTER (WHERE status = 'active')::int AS active,
               COUNT(*) FILTER (WHERE status = 'draft')::int AS draft,
+              COUNT(*) FILTER (WHERE status = 'paused')::int AS paused,
               COUNT(*) FILTER (WHERE status = 'closed')::int AS closed
          FROM survey.campaigns`
     )

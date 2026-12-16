@@ -83,51 +83,35 @@ describe('routes supprimées : plus d’activation, de clôture, de suppression 
   });
 });
 
-describe('A. une seule campagne en cours', () => {
-  it('refuse (base) une seconde activation tant qu’une campagne est en cours, l’autorise après sa clôture', async () => {
+describe('A. plusieurs campagnes peuvent être en cours en parallèle (phase 1)', () => {
+  it('une seconde campagne peut démarrer pendant qu’une autre est en cours', async () => {
     const admin = await mk('survey_admin');
     const second = await ready(admin, 'Seconde');
-    await expect(setStatus(second.id, 'active')).rejects.toMatchObject({ code: '23505', constraint: 'campaigns_single_active' });
-    expect(await countActive()).toBe(1);
-    expect((await row(admin, second.id)).status).toBe('draft');
-    await closeSeeded();
     await setStatus(second.id, 'active');
-    expect(await countActive()).toBe(1);
+    expect(await countActive()).toBe(2);
+    expect((await row(admin, second.id)).status).toBe('active');
   });
 
-  it('deux activations simultanées de deux campagnes : une seule réussit, l’autre est refusée par la base', async () => {
-    const admin = await mk('survey_admin');
-    await closeSeeded();
-    const a = await ready(admin, 'Concurrente A');
-    const b = await ready(admin, 'Concurrente B');
-    const rs = await Promise.allSettled([setStatus(a.id, 'active'), setStatus(b.id, 'active')]);
-    expect(rs.filter((r) => r.status === 'fulfilled')).toHaveLength(1);
-    const lost = rs.find((r) => r.status === 'rejected') as PromiseRejectedResult;
-    expect(lost.reason).toMatchObject({ code: '23505', constraint: 'campaigns_single_active' });
-    expect(await countActive()).toBe(1);
-  });
-
-  it('dix activations simultanées de cinq campagnes : exactement une campagne en cours', async () => {
+  it('activations simultanées de cinq campagnes : toutes réussissent, aucune n’est refusée', async () => {
     const admin = await mk('survey_admin');
     await closeSeeded();
     const cs = [];
     for (let i = 0; i < 5; i++) cs.push(await ready(admin, `Course ${i}`));
-    const rs = await Promise.allSettled([...cs, ...cs].map((c) => setStatus(c.id, 'active')));
-    // Rejouer l'activation de la campagne déjà en cours est un UPDATE sans conflit (même ligne) : au moins une réussit, jamais deux lignes actives.
-    expect(rs.filter((r) => r.status === 'fulfilled').length).toBeGreaterThanOrEqual(1);
-    for (const r of rs.filter((x) => x.status === 'rejected') as PromiseRejectedResult[]) expect(r.reason).toMatchObject({ code: '23505' });
-    expect(await countActive()).toBe(1);
+    const rs = await Promise.allSettled(cs.map((c) => setStatus(c.id, 'active')));
+    expect(rs.filter((r) => r.status === 'rejected')).toHaveLength(0);
+    expect(await countActive()).toBe(5);
   });
 
-  it('la base elle-même interdit deux campagnes en cours (index unique), y compris avec le rôle applicatif', async () => {
+  it('la base impose les transitions : une campagne terminée ne repart pas, un brouillon ne passe pas en pause', async () => {
     const admin = await mk('survey_admin');
-    await closeSeeded();
-    const a = await ready(admin, 'Directe A');
-    const b = await ready(admin, 'Directe B');
-    await setStatus(a.id, 'active');
-    await expect(setStatus(b.id, 'active')).rejects.toMatchObject({ code: '23505', constraint: 'campaigns_single_active' });
-    await expect(getSurveyPool().query(`UPDATE survey.campaigns SET status = 'active' WHERE id = $1`, [b.id])).rejects.toMatchObject({ code: '23505' });
-    expect(await countActive()).toBe(1);
+    const c = await ready(admin, 'Transitions');
+    await expect(setStatus(c.id, 'paused')).rejects.toThrow(/not allowed/);
+    await setStatus(c.id, 'active');
+    await setStatus(c.id, 'paused');
+    await setStatus(c.id, 'active');
+    await setStatus(c.id, 'closed');
+    await expect(setStatus(c.id, 'active')).rejects.toThrow(/not allowed/);
+    await expect(getSurveyPool().query(`UPDATE survey.campaigns SET status = 'draft' WHERE id = $1`, [c.id])).rejects.toThrow(/not allowed/);
   });
 
   it('terminées et brouillons peuvent être nombreux ; la publication d’un questionnaire ne démarre rien', async () => {
@@ -136,7 +120,7 @@ describe('A. une seule campagne en cours', () => {
     await sql(`INSERT INTO survey.campaigns (name, status) VALUES ('Close 1', 'closed'), ('Close 2', 'closed')`);
     expect(await countActive()).toBe(1);
     const s = (await list(admin)).body.data.summary;
-    expect(s).toEqual({ total: 6, active: 1, draft: 3, closed: 2 });
+    expect(s).toEqual({ total: 6, active: 1, paused: 0, draft: 3, closed: 2 });
   });
 
   it('le script de publication du questionnaire ne crée jamais une seconde campagne en cours', async () => {
@@ -257,9 +241,9 @@ describe('B. questionnaire exact lié à la campagne', () => {
     const v2 = await seed({ ...QUESTIONNAIRE_V1, version: 2, campaign_name: 'Campagne version 2' });
     // Nouvelle campagne créée en brouillon par le script, associée à SA version 2.
     expect((await row(admin, v2.campaignId)).questionnaire_version).toBe(2);
-    await expect(setStatus(v2.campaignId, 'active')).rejects.toMatchObject({ code: '23505' });
     await closeSeeded();
     await setStatus(v2.campaignId, 'active');
+    await sql(`INSERT INTO survey.campaign_assignments (campaign_id, investigator_id) VALUES ($1, $2)`, [v2.campaignId, inv.id]);
     const served = await api().get(`${API}/questionnaires/active`).set(H(inv));
     expect([served.body.data.id, served.body.data.version]).toEqual([v2.questionnaireId, 2]);
     // L'ancienne campagne terminée garde sa version 1.
@@ -503,7 +487,7 @@ describe('D. recherche insensible à la casse et aux accents', () => {
 
 // =================================================================================================
 describe('migration 004 : reprise des données existantes', () => {
-  const ALL_AFTER_003 = ['004_campaign_model.sql', '005_campaign_creation.sql', '006_idempotency_keys.sql', '007_rate_limiter.sql', '008_erasure_and_idempotency_purge.sql', '009_erasure_key_version.sql', '010_security_and_idempotency.sql', '011_rate_limiter_fixed_thresholds.sql'];
+  const ALL_AFTER_003 = ['004_campaign_model.sql', '005_campaign_creation.sql', '006_idempotency_keys.sql', '007_rate_limiter.sql', '008_erasure_and_idempotency_purge.sql', '009_erasure_key_version.sql', '010_security_and_idempotency.sql', '011_rate_limiter_fixed_thresholds.sql', '012_campaign_lifecycle.sql'];
   async function legacySchema() {
     // Reconstitue une base « avant 004 » : migrations 001 à 003 seulement (même chemin que la production : bootstrap puis migrateur).
     const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'survey-legacy-'));
@@ -570,7 +554,7 @@ describe('migration 004 : reprise des données existantes', () => {
       expect(JSON.stringify((await sql(`SELECT id, campaign_id, questionnaire_id, questionnaire_version, status FROM survey.responses ORDER BY id`)).rows)).toBe(before);
       // Les protections sont actives sur ces données reprises.
       await expect(sql(`UPDATE survey.campaigns SET questionnaire_id = $2, questionnaire_version = 1 WHERE id = $1`, [active, a1])).rejects.toMatchObject({ code: '23000' });
-      await expect(sql(`UPDATE survey.campaigns SET status = 'active' WHERE id = $1`, [closed])).rejects.toMatchObject({ code: '23505' });
+      await expect(sql(`UPDATE survey.campaigns SET status = 'active' WHERE id = $1`, [closed])).rejects.toMatchObject({ code: '23000' });
       // Une seconde exécution est sans effet.
       expect((await migrate()).applied).toEqual([]);
     } finally {

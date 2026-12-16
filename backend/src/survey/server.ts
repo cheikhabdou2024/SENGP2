@@ -5,6 +5,7 @@ import { createSurveyApp } from './app';
 import { surveyConfig } from './config';
 import { closeSurveyPool, getSurveyPool } from './db';
 import { startupCollectionState } from './collection';
+import { assertEnvironmentMatchesDatabase } from './environment';
 import { log } from './log';
 import { purgeRateEvents } from './rateLimit/limiter';
 
@@ -40,6 +41,14 @@ async function main(): Promise<void> {
   } else {
     const cfg = surveyConfig();
     if (production && !cfg.enabled) fail('config');
+    // Environnement annoncé (production / formation) cohérent avec la base : sinon refus de démarrer (jamais de données de formation en production, ni l'inverse).
+    if (cfg.enabled) {
+      try {
+        assertEnvironmentMatchesDatabase();
+      } catch {
+        fail('config');
+      }
+    }
     // Clé d'effacement indépendante et versionnée. Absente : le service démarre (administration) et la COLLECTE reste désactivée (503
     // COLLECTION_DISABLED, aucune écriture). Présente mais invalide : le démarrage échoue. Aucune clé provisoire n'est générée.
     if (production) {

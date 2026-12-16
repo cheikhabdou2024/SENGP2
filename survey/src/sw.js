@@ -53,6 +53,8 @@ const SHELL = [
   'js/profil-superviseur.js',
   'detail-campagne.html',
   'js/detail-campagne.js',
+  'js/pilotage.js',
+  'js/avancement.js',
   'nouvelle-campagne.html',
   'js/nouvelle-campagne.js',
   'img/icons.svg',
