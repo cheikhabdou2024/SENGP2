@@ -48,3 +48,8 @@ Collecte : réponse 503 `COLLECTION_DISABLED` ; aucune clé HMAC, aucun registre
 - **Phase 0** : environnement de formation séparé (RDS `sengp-survey-formation-db`, service `sengp-survey-formation`, secrets `sengp/survey/formation/*`, rôle d'instance dédié, connecteur et groupes de sécurité dédiés, projet Vercel `sengp-survey-formation`, domaine `formation.sengp.co`). Garde `SURVEY_ENV` : refus de démarrer si le nom de la base ne correspond pas. Données synthétiques par `survey/scripts/seed-formation.js`.
 - Incidents : `ALTER ROLE ... VALID UNTIL` ne prend pas d'expression (première tentative sans effet) ; le script de données avait réutilisé le mot de passe de l'administrateur pour les enquêteurs (formation réinitialisée avec `survey:reset-formation`, puis rechargée) ; le CORS n'autorisait pas `PUT` (corrigé avant le déploiement).
 - Coût ajouté ≈ 25 USD/mois (RDS de formation, service App Runner de formation).
+
+## Phase 2 et phase 3 (16 décembre 2026)
+- **Phase 2** (collecte hors ligne) : frontend seul, déployé en formation et en production (image inchangée `126e5da2326c`). Voir `collecte-hors-ligne.md`.
+- **Phase 3** (contrôle qualité) : instantané `sengp-survey-pre-phase3-20261216`, migration 013 appliquée en production (0 entretien à ce jour), image `adce75d241fe`, frontend redéployé. Voir `controle-qualite.md`. Formation : migrée, réinitialisée et rechargée avec des cas de contrôle (3 entretiens très courts, 2 en ligne droite, 1 doublon) ; `SURVEY_ODD_HOURS_CHECK=off` y est positionné (production : actif).
+- Les mots de passe de formation des deux superviseurs ont été changés lors des vérifications (premier changement déjà fait).
