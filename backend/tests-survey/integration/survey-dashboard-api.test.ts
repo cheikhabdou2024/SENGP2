@@ -95,7 +95,7 @@ describe('tableau de bord administrateur : autorisations des points d\'accès lu
   it('seuls les champs prévus sont renvoyés : ni secret, ni identité ni contact ni réponses ni référence d\'effacement, quel que soit le rôle', async () => {
     const { admin, supA, invA } = await world();
     const ACCOUNT_KEYS = ['id', 'email', 'full_name', 'phone', 'role', 'status', 'supervisor_id', 'zone', 'must_change_password', 'last_login_at', 'created_at'].sort();
-    const RESPONSE_KEYS = ['id', 'client_uuid', 'campaign_id', 'questionnaire_id', 'questionnaire_version', 'investigator_id', 'status', 'consent_given', 'consent_text_version', 'consent_at', 'language', 'approx_zone', 'submitted_at', 'created_at'].sort();
+    const RESPONSE_KEYS = ['id', 'client_uuid', 'campaign_id', 'questionnaire_id', 'questionnaire_version', 'investigator_id', 'review_rejected', 'status', 'consent_given', 'consent_text_version', 'consent_at', 'language', 'approx_zone', 'submitted_at', 'created_at'].sort();
     for (const u of [admin, supA, invA]) {
       const acc = await api().get(`${API}/accounts`).set(H(u));
       if (acc.status === 200) for (const row of acc.body.data) expect(Object.keys(row).sort()).toEqual(ACCOUNT_KEYS);

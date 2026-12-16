@@ -123,7 +123,7 @@ async function main() {
         questionnaire_id: active.id, questionnaire_version: active.version, campaign_id: camp,
         consent_given: true, consent_text_version: active.definition.consent.version, language: 'fr',
         started_at: new Date(Date.now() - (fast ? 12e3 : 4 * 60e3)).toISOString(),
-        respondent: i === 4 && k < 2 ? { first_name: 'Doublon', last_name: 'Exemple (formation)' } : { first_name: pick(FIRST), last_name: pick(LAST) + ' (formation)' },
+        respondent: i === 4 && k < 2 ? { first_name: 'Doublon', last_name: 'Exemple (formation)' } : { first_name: pick(FIRST), last_name: pick(LAST) + ' ' + (i * 100 + k + 1) + ' (formation)' },
         answers,
         contact: answers.q14 && answers.q14.selected[0] === 'oui' ? '+221700000000' : null,
       };
