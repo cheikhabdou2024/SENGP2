@@ -4,7 +4,14 @@ import { ResponseUtil, SurveyError, validate } from './http';
 import { log } from './log';
 import { surveyConfig } from './config';
 import { getSurveyPool } from './db';
-import { SurveyRequest, requireSurveyPermission, signSurveyToken, surveyAuth, surveyEnabledGate } from './auth';
+import { SurveyRequest, requireSurveyPermission, signMfaToken, signSurveyToken, surveyAuth, surveyEnabledGate, verifyMfaToken } from './auth';
+import crypto from 'crypto';
+import * as mfa from './mfa.service';
+import * as tokens from './tokens.service';
+import * as notifications from './notifications.service';
+import * as accountsImport from './accountsImport.service';
+import { consume } from './rateLimit/limiter';
+import { normalizeIp } from './rateLimit/keys';
 import { permissionsOf } from './permissions';
 import { surveyAudit } from './audit';
 import { THRESHOLDS } from './rateLimit/config';
@@ -20,7 +27,7 @@ import * as reporting from './reporting.service';
 import { BASES, Basis } from './reporting';
 
 /**
- * Routes de SEN GP Survey : exactement 46 (25 + 13 de la phase 1 + 4 de la phase 3 + 4 de la phase 4), sous /api/v1/survey (voir tests/survey/surface). Toute autre route répond 404.
+ * Routes de SEN GP Survey : exactement 59 (25 + 13 de la phase 1 + 4 de la phase 3 + 4 de la phase 4 + 13 de la phase 5), sous /api/v1/survey (voir tests/survey/surface). Toute autre route répond 404.
  * Chaque route métier déclare EXPLICITEMENT son type de limite (`limitRead` / `limitWrite`), après l'authentification.
  * Aucune route de suppression ni de modification générale des campagnes ; le cycle de vie (activer, pause, reprise, clôture) passe par des routes dédiées ; aucune création de compte hors enquêteurs et superviseurs.
  */
@@ -125,11 +132,181 @@ router.post(
     // 3. Succès : les événements de quota d'échec cessent de compter (l'événement de tentative totale reste compté).
     await finalizeLogin(r.reservation, true);
     await surveyAudit({ id: result.account.id, role: result.account.role }, 'auth.login', { type: 'account', id: result.account.id });
+    if (await mfa.hasConfirmedTotp(result.account.id)) {
+      // Mot de passe correct, second facteur à fournir : AUCUN jeton de session à ce stade.
+      return ResponseUtil.success(res, { mfa_required: true, mfa_token: signMfaToken(result.account.id, result.token_version) });
+    }
     return ResponseUtil.success(res, {
       token: signSurveyToken(result.account, result.token_version),
       account: result.account,
       permissions: permissionsOf(result.account.role),
+      mfa_enrollment_required: result.account.role === 'survey_admin' && mfa.mfaRequiredForAdmins(),
     });
+  })
+);
+
+// --- Routes publiques de la phase 5 (limitées par adresse) ------------------------------------------
+const limitPublic = async (req: SurveyRequest, res: Response, next: NextFunction): Promise<void> => {
+  try {
+    const r = await consume(surveyConfig().secret!, 'write', `public:${normalizeIp(req.ip)}`);
+    if (!r.allowed) { ResponseUtil.tooMany(res, r.retryAfterSeconds); return; }
+    next();
+  } catch {
+    ResponseUtil.unavailable(res);
+  }
+};
+const tokenCheck = body('token').isString().isLength({ min: 20, max: 100 }).withMessage('Invalid link');
+
+router.post(
+  '/auth/login/2fa',
+  limitPublic,
+  validate([body('mfa_token').isString().isLength({ min: 20, max: 1000 }), body('code').isString().isLength({ min: 6, max: 16 }).withMessage('Invalid code')]),
+  wrap(async (req, res) => {
+    const t = verifyMfaToken(req.body.mfa_token);
+    if (!t) return ResponseUtil.unauthorized(res, 'Invalid or expired verification');
+    const a = (await getSurveyPool().query(`SELECT id, role, status, token_version FROM survey.accounts WHERE id = $1`, [t.sub])).rows[0];
+    if (!a || a.status !== 'active' || Number(a.token_version) !== Number(t.tv)) return ResponseUtil.unauthorized(res, 'Invalid or expired verification');
+    if (!(await mfa.verifyLoginCode(a.id, req.body.code))) {
+      await surveyAudit({ id: a.id, role: a.role }, 'auth.2fa_failed', { type: 'account', id: a.id });
+      return ResponseUtil.unauthorized(res, 'Invalid code');
+    }
+    await getSurveyPool().query(`UPDATE survey.accounts SET last_login_at = NOW() WHERE id = $1`, [a.id]);
+    await surveyAudit({ id: a.id, role: a.role }, 'auth.login_2fa', { type: 'account', id: a.id });
+    const account = await accounts.getAccount(a.id);
+    return ResponseUtil.success(res, { token: signSurveyToken({ id: a.id, role: a.role }, a.token_version), account, permissions: permissionsOf(a.role) });
+  })
+);
+
+router.post(
+  '/auth/invitation/accept',
+  limitPublic,
+  validate([tokenCheck, body('password').isString().notEmpty().isLength({ max: 200 })]),
+  wrap(async (req, res) => {
+    const u = await tokens.acceptInvitation(req.body.token, req.body.password);
+    await surveyAudit({ id: u.id, role: u.role }, 'auth.invitation_accepted', { type: 'account', id: u.id });
+    const account = await accounts.getAccount(u.id);
+    // Un administrateur sans second facteur reçoit un jeton limité à l'activation du second facteur (voir surveyAuth).
+    if (await mfa.hasConfirmedTotp(u.id)) return ResponseUtil.success(res, { mfa_required: true, mfa_token: signMfaToken(u.id, u.token_version) });
+    return ResponseUtil.success(res, { token: signSurveyToken({ id: u.id, role: u.role }, u.token_version), account, permissions: permissionsOf(u.role), mfa_enrollment_required: u.role === 'survey_admin' && mfa.mfaRequiredForAdmins() });
+  })
+);
+
+// Réponse IDENTIQUE que le compte existe ou non (aucune énumération).
+router.post(
+  '/auth/forgot-password',
+  limitPublic,
+  validate([body('email').isString().trim().isLength({ min: 3, max: 255 })]),
+  wrap(async (req, res) => {
+    await tokens.requestPasswordReset(req.body.email);
+    await surveyAudit({ id: null, role: null }, 'auth.password_reset_requested');
+    return ResponseUtil.success(res, { message: 'If an account matches, an e-mail with a link has been sent.' });
+  })
+);
+
+router.post(
+  '/auth/reset-password',
+  limitPublic,
+  validate([tokenCheck, body('password').isString().notEmpty().isLength({ max: 200 })]),
+  wrap(async (req, res) => {
+    const id = await tokens.resetPasswordWithToken(req.body.token, req.body.password);
+    await surveyAudit({ id, role: null }, 'auth.password_reset', { type: 'account', id });
+    return ResponseUtil.success(res, { message: 'Password updated. You can sign in.' });
+  })
+);
+
+// --- Second facteur (TOTP) --------------------------------------------------------------------------
+router.get('/auth/2fa', surveyAuth, limitRead, wrap(async (req, res) => {
+  const s = await mfa.status(req.surveyUser!.id);
+  return ResponseUtil.success(res, { ...s, required: req.surveyUser!.role === 'survey_admin' && mfa.mfaRequiredForAdmins() });
+}));
+
+router.post('/auth/2fa/begin', surveyAuth, limitWrite, wrap(async (req, res) => ResponseUtil.success(res, await mfa.beginEnrollment(req.surveyUser!.id, req.surveyUser!.email))));
+
+router.post(
+  '/auth/2fa/confirm',
+  surveyAuth,
+  limitWrite,
+  validate([body('code').isString().isLength({ min: 6, max: 8 })]),
+  wrap(async (req, res) => {
+    const codes = await mfa.confirmEnrollment(req.surveyUser!.id, req.body.code);
+    await surveyAudit(actorOf(req), 'auth.2fa_enabled', { type: 'account', id: req.surveyUser!.id });
+    return ResponseUtil.success(res, { recovery_codes: codes });
+  })
+);
+
+router.post(
+  '/auth/2fa/disable',
+  surveyAuth,
+  limitWrite,
+  validate([body('password').isString().notEmpty(), body('code').isString().isLength({ min: 6, max: 16 })]),
+  wrap(async (req, res) => {
+    const u = req.surveyUser!;
+    if (u.role === 'survey_admin' && mfa.mfaRequiredForAdmins()) return ResponseUtil.forbidden(res, 'Two-factor authentication is mandatory for administrators');
+    if (!(await accounts.verifyOwnPassword(u.id, req.body.password)) || !(await mfa.verifyLoginCode(u.id, req.body.code))) return ResponseUtil.unauthorized(res, 'Invalid password or code');
+    await mfa.disable(u.id);
+    await surveyAudit(actorOf(req), 'auth.2fa_disabled', { type: 'account', id: u.id });
+    return ResponseUtil.success(res, { enabled: false });
+  })
+);
+
+router.post(
+  '/accounts/:id/reset-2fa',
+  surveyAuth,
+  limitWrite,
+  requireSurveyPermission('accounts:write'),
+  validate([param('id').isUUID().withMessage('Invalid id')]),
+  wrap(async (req, res) => {
+    if (req.params.id === req.surveyUser!.id) return ResponseUtil.forbidden(res, 'Use another administrator to reset your own second factor');
+    if (!(await accounts.getAccount(req.params.id))) return ResponseUtil.notFound(res, 'Account not found');
+    await mfa.disable(req.params.id);
+    await surveyAudit(actorOf(req), 'account.2fa_reset', { type: 'account', id: req.params.id });
+    return ResponseUtil.success(res, { enabled: false });
+  })
+);
+
+// --- Invitations et import de comptes (administrateur) ------------------------------------------------
+router.post(
+  '/accounts/:id/invite',
+  surveyAuth,
+  limitWrite,
+  requireSurveyPermission('accounts:write'),
+  validate([param('id').isUUID().withMessage('Invalid id')]),
+  wrap(async (req, res) => {
+    const r = await tokens.inviteAccount(req.params.id, req.surveyUser!.id);
+    await surveyAudit(actorOf(req), 'account.invited', { type: 'account', id: req.params.id }, undefined, { sent: r.sent });
+    return ResponseUtil.success(res, r);
+  })
+);
+
+router.post(
+  '/accounts/import',
+  surveyAuth,
+  limitWrite,
+  requireSurveyPermission('accounts:write'),
+  validate([body('csv').isString().notEmpty().isLength({ max: 120000 }), body('commit').optional().isBoolean({ strict: true })]),
+  wrap(async (req, res) => {
+    if (req.body.commit === true) return ResponseUtil.created(res, await accountsImport.commitImport(req.body.csv, actorOf(req)));
+    return ResponseUtil.success(res, await accountsImport.validateImport(req.body.csv));
+  })
+);
+
+// --- Notifications internes ----------------------------------------------------------------------------
+router.get(
+  '/notifications',
+  surveyAuth,
+  limitRead,
+  validate([query('limit').optional().isInt({ min: 1, max: 100 }), query('unread').optional().isIn(['0', '1'])]),
+  wrap(async (req, res) => ResponseUtil.success(res, await notifications.list(req.surveyUser!, parseInt(String(req.query.limit || '30'), 10), req.query.unread === '1')))
+);
+
+router.post(
+  '/notifications/read',
+  surveyAuth,
+  limitWrite,
+  validate([body('id').optional().isInt({ min: 1 }), body('all').optional().isBoolean({ strict: true })]),
+  wrap(async (req, res) => {
+    const n = req.body.all === true ? await notifications.markRead(req.surveyUser!, 'all') : await notifications.markRead(req.surveyUser!, parseInt(String(req.body.id), 10));
+    return ResponseUtil.success(res, { updated: n });
   })
 );
 
@@ -232,17 +409,21 @@ router.post(
   validate([
     body('email').isEmail().withMessage('Invalid email format'),
     body('full_name').isString().trim().isLength({ min: 2, max: 160 }).withMessage('Full name is required'),
-    body('password').isString().notEmpty().withMessage('Password is required'),
+    body('invite').optional().isBoolean({ strict: true }),
+    body('password').if((_v: unknown, { req }) => req.body?.invite !== true).isString().notEmpty().withMessage('Password is required'),
     body('supervisor_id').optional({ values: 'null' }).isUUID().withMessage('Invalid supervisor_id'),
     body('zone').optional({ values: 'null' }).isString().isLength({ max: 120 }),
     notAllowed('role'),
     notAllowed('status'),
   ]),
   wrap(async (req, res) => {
-    const { email, full_name, password, supervisor_id, zone } = req.body;
+    const { email, full_name, supervisor_id, zone } = req.body;
+    const invite = req.body.invite === true;
+    const password = invite ? crypto.randomBytes(24).toString('base64url') : req.body.password;
     const account = await accounts.createInvestigator({ email, full_name, password, supervisor_id, zone }, req.surveyUser!.id);
-    await surveyAudit(actorOf(req), 'account.created', { type: 'account', id: account.id }, undefined, { role: account.role });
-    return ResponseUtil.created(res, account);
+    await surveyAudit(actorOf(req), 'account.created', { type: 'account', id: account.id }, undefined, { role: account.role, invited: invite });
+    const invitation = invite ? await tokens.inviteAccount(account.id, req.surveyUser!.id) : undefined;
+    return ResponseUtil.created(res, invitation ? { ...account, invitation } : account);
   })
 );
 
@@ -332,17 +513,21 @@ router.post(
   validate([
     body('email').isEmail().withMessage('Invalid email format'),
     body('full_name').isString().trim().isLength({ min: 2, max: 160 }).withMessage('Full name is required'),
-    body('password').isString().notEmpty().withMessage('Password is required'),
+    body('invite').optional().isBoolean({ strict: true }),
+    body('password').if((_v: unknown, { req }) => req.body?.invite !== true).isString().notEmpty().withMessage('Password is required'),
     body('zone').optional({ values: 'null' }).isString().isLength({ max: 120 }),
     notAllowed('role'),
     notAllowed('status'),
     notAllowed('supervisor_id'),
   ]),
   wrap(async (req, res) => {
-    const { email, full_name, password, zone } = req.body;
+    const { email, full_name, zone } = req.body;
+    const invite = req.body.invite === true;
+    const password = invite ? crypto.randomBytes(24).toString('base64url') : req.body.password;
     const account = await accounts.createSupervisor({ email, full_name, password, zone }, req.surveyUser!.id);
-    await surveyAudit(actorOf(req), 'account.created', { type: 'account', id: account.id }, undefined, { role: account.role });
-    return ResponseUtil.created(res, account);
+    await surveyAudit(actorOf(req), 'account.created', { type: 'account', id: account.id }, undefined, { role: account.role, invited: invite });
+    const invitation = invite ? await tokens.inviteAccount(account.id, req.surveyUser!.id) : undefined;
+    return ResponseUtil.created(res, invitation ? { ...account, invitation } : account);
   })
 );
 

@@ -513,6 +513,13 @@ export async function verifyCredentials(emailInput: string, password: string): P
   return { account: account as unknown as SurveyAccount, token_version: row.token_version };
 }
 
+/** Vérifie le mot de passe actuel du titulaire (opérations sensibles). */
+export async function verifyOwnPassword(id: string, password: string): Promise<boolean> {
+  const r = await getSurveyPool().query('SELECT password_hash FROM survey.accounts WHERE id = $1', [id]);
+  if (!r.rowCount || typeof password !== 'string' || Buffer.byteLength(password, 'utf8') > MAX_PASSWORD) return false;
+  return bcrypt.compare(password, r.rows[0].password_hash);
+}
+
 /** Changement de mot de passe par le titulaire. Coupe les autres sessions et renvoie la nouvelle version de jeton. */
 export async function changeOwnPassword(id: string, oldPassword: string, newPassword: string): Promise<number> {
   checkPasswordPolicy(newPassword);

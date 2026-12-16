@@ -23,7 +23,18 @@
         <input id="password" name="password" type="password" autocomplete="current-password" required>
         <button id="submit" type="submit">Se connecter</button>
         <div id="msg" class="msg" role="alert" aria-live="polite"></div>
+        <p><a href="mot-de-passe-oublie.html">Mot de passe oublié ?</a></p>
       </form>
+      <div id="mfa" hidden>
+        <h2>Vérification en deux étapes</h2>
+        <p class="hint">Saisissez le code à 6 chiffres de votre application d'authentification, ou un code de secours.</p>
+        <form id="mfa-form" autocomplete="off" novalidate>
+          <label for="code">Code</label>
+          <input id="code" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="16" required>
+          <button type="submit">Valider</button>
+          <div id="mfa-msg" class="msg" role="alert" aria-live="polite"></div>
+        </form>
+      </div>
     </section>
     <noscript><p>JavaScript est nécessaire pour utiliser cette application.</p></noscript>
   </main>

@@ -5,6 +5,7 @@ import { log } from './log';
 import { SURVEY_AUDIENCE, SURVEY_ISSUER, surveyConfig } from './config';
 import { getSurveyPool } from './db';
 import { can, SurveyRole } from './permissions';
+import { mfaRequiredForAdmins } from './mfa.service';
 
 export interface SurveyUser {
   id: string;
@@ -13,6 +14,8 @@ export interface SurveyUser {
   role: SurveyRole;
   supervisor_id: string | null;
   must_change_password: boolean;
+  /** Administrateur sans second facteur confirmé alors qu'il est exigé : seules les routes d'activation du second facteur sont permises. */
+  mfa_enrollment_required?: boolean;
 }
 
 export interface SurveyRequest extends Request {
@@ -24,6 +27,22 @@ interface SurveyTokenPayload {
   sub: string;
   role: SurveyRole;
   tv: number;
+}
+
+export const MFA_AUDIENCE = 'survey-mfa';
+/** Jeton court (5 minutes) délivré APRÈS le mot de passe et avant le second facteur : il ne donne accès à aucune route métier (autre audience). */
+export function signMfaToken(accountId: string, tokenVersion: number): string {
+  const cfg = surveyConfig();
+  if (!cfg.enabled || !cfg.secret) throw new Error('Survey is not configured');
+  return jwt.sign({ sub: accountId, tv: tokenVersion }, cfg.secret, { algorithm: 'HS256', audience: MFA_AUDIENCE, issuer: SURVEY_ISSUER, expiresIn: '5m' } as jwt.SignOptions);
+}
+export function verifyMfaToken(token: string): { sub: string; tv: number } | null {
+  const cfg = surveyConfig();
+  if (!cfg.enabled || !cfg.secret) return null;
+  try {
+    const d = jwt.verify(token, cfg.secret, { algorithms: ['HS256'], audience: MFA_AUDIENCE, issuer: SURVEY_ISSUER }) as unknown as { sub: string; tv: number };
+    return typeof d.sub === 'string' && /^[0-9a-f-]{36}$/i.test(d.sub) ? d : null;
+  } catch { return null; }
 }
 
 export function signSurveyToken(account: { id: string; role: SurveyRole }, tokenVersion: number): string {
@@ -51,6 +70,7 @@ export function surveyEnabledGate(_req: Request, res: Response, next: NextFuncti
 
 // Routes accessibles même quand le mot de passe provisoire doit encore être changé.
 const ALLOWED_WHILE_CHANGE_REQUIRED = new Set(['/auth/me', '/auth/change-password']);
+const ALLOWED_WHILE_MFA_ENROLLMENT = new Set(['/auth/me', '/auth/change-password', '/auth/2fa', '/auth/2fa/begin', '/auth/2fa/confirm']);
 
 /**
  * Authentifie une requête avec un jeton Survey (secret, audience et émetteur dédiés), puis relit le compte en base :
@@ -86,8 +106,9 @@ export async function surveyAuth(req: SurveyRequest, res: Response, next: NextFu
   }
   try {
     const r = await getSurveyPool().query(
-      `SELECT id, email, full_name, role, status, supervisor_id, token_version, must_change_password
-         FROM survey.accounts WHERE id = $1`,
+      `SELECT a.id, a.email, a.full_name, a.role, a.status, a.supervisor_id, a.token_version, a.must_change_password,
+              EXISTS (SELECT 1 FROM survey.account_totp t WHERE t.account_id = a.id AND t.confirmed_at IS NOT NULL) AS has_totp
+         FROM survey.accounts a WHERE a.id = $1`,
       [decoded.sub]
     );
     const a = r.rows[0];
@@ -102,9 +123,14 @@ export async function surveyAuth(req: SurveyRequest, res: Response, next: NextFu
       role: a.role,
       supervisor_id: a.supervisor_id,
       must_change_password: a.must_change_password,
+      mfa_enrollment_required: a.role === 'survey_admin' && mfaRequiredForAdmins() && !a.has_totp,
     };
     if (a.must_change_password && !ALLOWED_WHILE_CHANGE_REQUIRED.has(req.path)) {
       res.status(403).json({ success: false, error: 'Password change required', code: 'PASSWORD_CHANGE_REQUIRED' });
+      return;
+    }
+    if (req.surveyUser.mfa_enrollment_required && !ALLOWED_WHILE_MFA_ENROLLMENT.has(req.path)) {
+      res.status(403).json({ success: false, error: 'Two-factor authentication must be enabled first', code: 'MFA_ENROLLMENT_REQUIRED' });
       return;
     }
     next();

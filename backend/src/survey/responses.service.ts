@@ -5,6 +5,7 @@ import { ErasureKeyError, hmacOfReference } from './erasureKeys';
 import { requireCollectionKeyring } from './collection';
 import { SurveyUser } from './auth';
 import { QuestionnaireDefinition, validateSubmission } from './questionnaire/engine';
+import { checkTargetReached, notify } from './notifications.service';
 import { evaluateInterview, minInterviewSeconds, notRejectedSql, oddHoursCheckEnabled } from './quality';
 
 /** Colonnes publiques d'une réponse : jamais la référence d'effacement (même hachée), jamais l'identité ni le contact du répondant. */
@@ -217,6 +218,14 @@ export async function submitInterview(user: SurveyUser, input: SubmitInterviewIn
       [user.id, user.role, response.id, JSON.stringify({ questionnaire_version: response.questionnaire_version })]
     );
     await client.query('COMMIT');
+    // Notifications (au mieux : un échec ici n'annule jamais l'entretien déjà enregistré).
+    try {
+      const pool = getSurveyPool();
+      if (reasons.length && user.supervisor_id) {
+        await notify(pool, user.supervisor_id, 'to_review', 'Un entretien signalé est à contrôler', null, 'controle.html', `to_review:${new Date().toISOString().slice(0, 10)}`);
+      }
+      if (questionnaire.campaign_id) await checkTargetReached(pool, questionnaire.campaign_id);
+    } catch { /* sans conséquence */ }
     return { response: { ...response, erasure_reference: input.erasure_reference }, created: true };
   } catch (e) {
     await client.query('ROLLBACK').catch(() => undefined);

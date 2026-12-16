@@ -181,6 +181,10 @@ progress::-moz-progress-bar { background: linear-gradient(90deg, var(--teal), #7
 #x-table th, #x-table td { padding: 8px 10px; border-bottom: 1px solid var(--border); text-align: left; }
 #x-table td.num { text-align: right; font-variant-numeric: tabular-nums; }
 .msg.ok { color: var(--muted); }
+.secret { display: inline-block; padding: 6px 10px; border-radius: 8px; background: var(--surface-2); letter-spacing: .08em; font-size: 18px; word-break: break-all; }
+.codes { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; font-family: ui-monospace, Consolas, monospace; font-size: 18px; }
+.codes li { background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px; padding: 8px 12px; }
+textarea { width: 100%; max-width: 100%; font-family: ui-monospace, Consolas, monospace; font-size: 14px; }
 @media (max-width: 560px) { .dist li { grid-template-columns: 1fr; } .dist .val { text-align: left; } .dist .masked { grid-column: 1; } }
 
 @media (min-width: 720px) {

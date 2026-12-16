@@ -22,6 +22,8 @@
     }
     var json = null;
     try { json = await res.json(); } catch (e) { /* corps vide */ }
+    // Administrateur sans second facteur : toute page le renvoie vers l'activation (seule route permise).
+    if (res.status === 403 && json && json.code === 'MFA_ENROLLMENT_REQUIRED' && !/securite\.html$/.test(location.pathname)) location.replace('securite.html?obligatoire=1');
     if (res.status === 401 && withAuth !== false) {
       // Jeton expiré, révoqué ou compte suspendu : retour à la connexion.
       window.SurveySession.clear();
@@ -63,6 +65,19 @@
   }
 
   window.SurveyApi = {
+    login2fa: function (mfaToken, code) { return request('POST', '/auth/login/2fa', { mfa_token: mfaToken, code: code }, false); },
+    acceptInvitation: function (token, password) { return request('POST', '/auth/invitation/accept', { token: token, password: password }, false); },
+    forgotPassword: function (email) { return request('POST', '/auth/forgot-password', { email: email }, false); },
+    resetPasswordWithToken: function (token, password) { return request('POST', '/auth/reset-password', { token: token, password: password }, false); },
+    mfaStatus: function () { return request('GET', '/auth/2fa'); },
+    mfaBegin: function () { return request('POST', '/auth/2fa/begin', {}); },
+    mfaConfirm: function (code) { return request('POST', '/auth/2fa/confirm', { code: code }); },
+    mfaDisable: function (password, code) { return request('POST', '/auth/2fa/disable', { password: password, code: code }); },
+    resetMfa: function (id) { return request('POST', '/accounts/' + encodeURIComponent(id) + '/reset-2fa', {}); },
+    inviteAccount: function (id) { return request('POST', '/accounts/' + encodeURIComponent(id) + '/invite', {}); },
+    importAccounts: function (csv, commit) { return request('POST', '/accounts/import', { csv: csv, commit: !!commit }); },
+    notifications: function (params) { var q = qs(params); return request('GET', '/notifications' + (q ? '?' + q : '')); },
+    notificationsRead: function (body) { return request('POST', '/notifications/read', body); },
     reportingOverview: function () { return request('GET', '/reporting/overview'); },
     campaignResults: function (id, params) { var q = qs(params); return request('GET', '/campaigns/' + encodeURIComponent(id) + '/results' + (q ? '?' + q : '')); },
     campaignCrosstab: function (id, params) { return request('GET', '/campaigns/' + encodeURIComponent(id) + '/crosstab?' + qs(params)); },

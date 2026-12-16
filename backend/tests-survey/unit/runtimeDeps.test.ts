@@ -24,7 +24,7 @@ describe('survey-runtime', () => {
       }
     };
     walk(path.join(root, 'src', 'survey'));
-    const builtins = new Set(['crypto', 'fs', 'path', 'net', 'http', 'util']);
+    const builtins = new Set(['crypto', 'fs', 'path', 'net', 'http', 'util', 'tls']);
     const external = [...used].filter((x) => !builtins.has(x)).sort();
     expect(external).toEqual(Object.keys(runtime.dependencies).sort());
   });

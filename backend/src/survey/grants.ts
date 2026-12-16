@@ -11,6 +11,7 @@ export const OWNER_TABLES = [
   'accounts', 'campaigns', 'questionnaires', 'responses', 'answers', 'respondent_identity', 'respondent_contacts',
   'audit_log', 'idempotency_keys', 'erasure_log', 'schema_migrations',
   'zones', 'campaign_assignments', 'campaign_quotas', 'campaign_events', 'response_reviews',
+  'account_tokens', 'account_totp', 'account_recovery_codes', 'notifications',
 ] as const;
 /** Tables internes du limiteur, propriété de survey_rate_owner : aucun accès direct pour l'application. */
 export const RATE_TABLES = ['rate_events', 'rate_state'] as const;
@@ -36,6 +37,11 @@ export const APP_PRIVILEGES: Matrix = {
   campaign_events: ['SELECT', 'INSERT'],
   // Phase 3 : revues en AJOUT SEUL (aucun UPDATE ni DELETE pour l'application ; un déclencheur refuse aussi tout UPDATE).
   response_reviews: ['SELECT', 'INSERT'],
+  // Phase 5 : jetons (usage unique = UPDATE de used_at), second facteur, codes de secours, notifications. Aucune suppression par l'application.
+  account_tokens: ['SELECT', 'INSERT', 'UPDATE'],
+  account_totp: ['SELECT', 'INSERT', 'UPDATE'],
+  account_recovery_codes: ['SELECT', 'INSERT', 'UPDATE'],
+  notifications: ['SELECT', 'INSERT', 'UPDATE'],
 };
 
 /** Rôle d'effacement (NOLOGIN) : utilisé uniquement par la CLI administrative, jamais par le processus HTTP. */
@@ -69,7 +75,7 @@ export const REPORTING_COLUMNS: Record<string, readonly string[]> = {
   accounts: ['id', 'full_name', 'role', 'status', 'supervisor_id', 'zone'],
 };
 
-export const APP_SEQUENCES = ['audit_log_id_seq', 'campaign_events_id_seq', 'response_reviews_id_seq'] as const;
+export const APP_SEQUENCES = ['audit_log_id_seq', 'campaign_events_id_seq', 'response_reviews_id_seq', 'account_recovery_codes_id_seq', 'notifications_id_seq'] as const;
 export const ERASURE_SEQUENCES = ['audit_log_id_seq', 'erasure_log_id_seq'] as const;
 
 /** Fonctions exécutables par le rôle applicatif (signature complète), toutes SECURITY DEFINER avec search_path fixé. */
@@ -90,7 +96,7 @@ export function grantStatements(schema: string): string[] {
   out.push(`REVOKE ALL ON ${all} FROM ${ROLE_APP}, ${ROLE_ERASURE}, ${ROLE_REPORTING}`);
   // Les droits par colonne ne sont pas retirés par REVOKE sur la table : on les retire explicitement avant de réappliquer la liste.
   out.push(`DO $$ DECLARE r record; BEGIN FOR r IN SELECT table_name, column_name FROM information_schema.columns WHERE table_schema = '${schema}' LOOP EXECUTE format('REVOKE ALL (%I) ON ${schema}.%I FROM ${ROLE_REPORTING}', r.column_name, r.table_name); END LOOP; END $$`);
-  out.push(`REVOKE ALL ON SEQUENCE ${schema}.audit_log_id_seq, ${schema}.erasure_log_id_seq, ${schema}.campaign_events_id_seq, ${schema}.response_reviews_id_seq FROM ${ROLE_APP}, ${ROLE_ERASURE}`);
+  out.push(`REVOKE ALL ON SEQUENCE ${schema}.audit_log_id_seq, ${schema}.erasure_log_id_seq, ${schema}.campaign_events_id_seq, ${schema}.response_reviews_id_seq, ${schema}.account_recovery_codes_id_seq, ${schema}.notifications_id_seq FROM ${ROLE_APP}, ${ROLE_ERASURE}`);
   for (const [role, matrix] of [[ROLE_APP, APP_PRIVILEGES], [ROLE_ERASURE, ERASURE_PRIVILEGES]] as const) {
     for (const [table, privs] of Object.entries(matrix)) out.push(`GRANT ${privs.join(', ')} ON ${schema}.${table} TO ${role}`);
   }
