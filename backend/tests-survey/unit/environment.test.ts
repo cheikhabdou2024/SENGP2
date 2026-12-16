@@ -1,3 +1,4 @@
+import { allowedOrigin, SURVEY_ALLOWED_ORIGIN, SURVEY_FORMATION_ORIGIN } from '../../src/survey/cors';
 import { assertEnvironmentMatchesDatabase, databaseNameOf, EnvironmentError, surveyEnvironment } from '../../src/survey/environment';
 
 const url = (db: string) => `postgres://survey_app:pw@host.example:5432/${db}?sslmode=verify-full`;
@@ -26,5 +27,12 @@ describe('environnement Survey (production / formation)', () => {
     expect(assertEnvironmentMatchesDatabase({ SURVEY_ENV: 'formation', SURVEY_DATABASE_URL: url('sengp_survey_formation') })).toBe('formation');
     expect(() => assertEnvironmentMatchesDatabase({ SURVEY_ENV: 'formation', SURVEY_DATABASE_URL: url('sengp_survey') })).toThrow(/requires a database/);
     expect(() => assertEnvironmentMatchesDatabase({ SURVEY_ENV: 'formation' })).toThrow(EnvironmentError);
+  });
+
+  it('l\'origine CORS suit l\'environnement : une seule origine, jamais élargie (valeur invalide = production)', () => {
+    expect(allowedOrigin({})).toBe(SURVEY_ALLOWED_ORIGIN);
+    expect(allowedOrigin({ SURVEY_ENV: 'formation' })).toBe(SURVEY_FORMATION_ORIGIN);
+    expect(allowedOrigin({ SURVEY_ENV: 'nimporte' })).toBe(SURVEY_ALLOWED_ORIGIN);
+    expect(SURVEY_FORMATION_ORIGIN).not.toBe(SURVEY_ALLOWED_ORIGIN);
   });
 });

@@ -63,7 +63,7 @@ describe('CORS : une seule origine', () => {
     const r = await app().options(`${P}/auth/login`).set('Origin', SURVEY_ALLOWED_ORIGIN).set('Access-Control-Request-Method', 'POST').set('Access-Control-Request-Headers', 'authorization,content-type,idempotency-key');
     expect(r.headers['access-control-allow-origin']).toBe(SURVEY_ALLOWED_ORIGIN);
     expect(r.headers['access-control-allow-credentials']).toBeUndefined();
-    expect(r.headers['access-control-allow-methods']).toBe('GET,POST,PATCH,OPTIONS');
+    expect(r.headers['access-control-allow-methods']).toBe('GET,POST,PATCH,PUT,OPTIONS');
     expect(r.headers['access-control-allow-headers']).toBe('Authorization,Content-Type,Idempotency-Key');
     expect(r.headers['access-control-allow-origin']).not.toBe('*');
   });

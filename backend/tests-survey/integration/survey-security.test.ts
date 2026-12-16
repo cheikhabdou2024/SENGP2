@@ -112,7 +112,7 @@ describe('CORS : une seule origine', () => {
       .set('Access-Control-Request-Method', 'POST')
       .set('Access-Control-Request-Headers', 'Authorization, Content-Type, Idempotency-Key');
     expect(pre.status).toBe(204);
-    expect(pre.headers['access-control-allow-methods']).toBe('GET,POST,PATCH,OPTIONS');
+    expect(pre.headers['access-control-allow-methods']).toBe('GET,POST,PATCH,PUT,OPTIONS');
     expect(pre.headers['access-control-allow-headers']).toBe('Authorization,Content-Type,Idempotency-Key');
     expect(pre.headers['access-control-allow-credentials']).toBeUndefined();
     const bad = await api().options(`${API}/campaigns`).set('Origin', 'https://sengp.co').set('Access-Control-Request-Method', 'POST');
