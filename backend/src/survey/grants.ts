@@ -1,4 +1,4 @@
-import { ROLE_APP, ROLE_ERASURE } from './config';
+import { ROLE_APP, ROLE_ERASURE, ROLE_REPORTING } from './config';
 
 /**
  * Matrice de référence des privilèges SQL de Survey. UNE seule source : elle est APPLIQUÉE par le lanceur de migrations et
@@ -51,6 +51,24 @@ export const ERASURE_PRIVILEGES: Matrix = {
   response_reviews: ['SELECT', 'DELETE'],
 };
 
+/**
+ * Rôle de résultats (phase 4), lecture seule. AUCUN accès à : respondent_identity, respondent_contacts, audit_log, idempotency_keys, erasure_log, tables du limiteur.
+ * Tables entières sans donnée d'identité, plus des droits PAR COLONNE sur responses (sans client_uuid, empreintes d'effacement ni de soumission) et accounts (sans e-mail, téléphone, mot de passe).
+ */
+export const REPORTING_PRIVILEGES: Matrix = {
+  campaigns: ['SELECT'],
+  questionnaires: ['SELECT'],
+  answers: ['SELECT'],
+  zones: ['SELECT'],
+  campaign_assignments: ['SELECT'],
+  campaign_quotas: ['SELECT'],
+  response_reviews: ['SELECT'],
+};
+export const REPORTING_COLUMNS: Record<string, readonly string[]> = {
+  responses: ['id', 'campaign_id', 'questionnaire_id', 'questionnaire_version', 'investigator_id', 'status', 'consent_given', 'consent_text_version', 'language', 'started_at', 'submitted_at', 'approx_zone', 'deleted_at', 'created_at'],
+  accounts: ['id', 'full_name', 'role', 'status', 'supervisor_id', 'zone'],
+};
+
 export const APP_SEQUENCES = ['audit_log_id_seq', 'campaign_events_id_seq', 'response_reviews_id_seq'] as const;
 export const ERASURE_SEQUENCES = ['audit_log_id_seq', 'erasure_log_id_seq'] as const;
 
@@ -69,11 +87,15 @@ export const APP_FUNCTIONS = [
 export function grantStatements(schema: string): string[] {
   const out: string[] = [];
   const all = OWNER_TABLES.map((t) => `${schema}.${t}`).join(', ');
-  out.push(`REVOKE ALL ON ${all} FROM ${ROLE_APP}, ${ROLE_ERASURE}`);
+  out.push(`REVOKE ALL ON ${all} FROM ${ROLE_APP}, ${ROLE_ERASURE}, ${ROLE_REPORTING}`);
+  // Les droits par colonne ne sont pas retirés par REVOKE sur la table : on les retire explicitement avant de réappliquer la liste.
+  out.push(`DO $$ DECLARE r record; BEGIN FOR r IN SELECT table_name, column_name FROM information_schema.columns WHERE table_schema = '${schema}' LOOP EXECUTE format('REVOKE ALL (%I) ON ${schema}.%I FROM ${ROLE_REPORTING}', r.column_name, r.table_name); END LOOP; END $$`);
   out.push(`REVOKE ALL ON SEQUENCE ${schema}.audit_log_id_seq, ${schema}.erasure_log_id_seq, ${schema}.campaign_events_id_seq, ${schema}.response_reviews_id_seq FROM ${ROLE_APP}, ${ROLE_ERASURE}`);
   for (const [role, matrix] of [[ROLE_APP, APP_PRIVILEGES], [ROLE_ERASURE, ERASURE_PRIVILEGES]] as const) {
     for (const [table, privs] of Object.entries(matrix)) out.push(`GRANT ${privs.join(', ')} ON ${schema}.${table} TO ${role}`);
   }
+  for (const [table, privs] of Object.entries(REPORTING_PRIVILEGES)) out.push(`GRANT ${privs.join(', ')} ON ${schema}.${table} TO ${ROLE_REPORTING}`);
+  for (const [table, cols] of Object.entries(REPORTING_COLUMNS)) out.push(`GRANT SELECT (${cols.join(', ')}) ON ${schema}.${table} TO ${ROLE_REPORTING}`);
   for (const s of APP_SEQUENCES) out.push(`GRANT USAGE ON SEQUENCE ${schema}.${s} TO ${ROLE_APP}`);
   for (const s of ERASURE_SEQUENCES) out.push(`GRANT USAGE ON SEQUENCE ${schema}.${s} TO ${ROLE_ERASURE}`);
   return out;

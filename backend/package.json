@@ -21,6 +21,7 @@
     "test:survey": "jest --config jest.survey.config.js",
     "test:survey:integration": "jest --config jest.survey.integration.config.js --runInBand",
     "survey:bootstrap": "ts-node src/survey/cli/bootstrap.ts",
+    "survey:ensure-reporting-role": "ts-node src/survey/cli/ensure-reporting-role.ts",
     "survey:migrate": "ts-node src/survey/cli/migrate.ts",
     "survey:disable-migrator": "ts-node src/survey/cli/disable-migrator.ts",
     "survey:create-admin": "ts-node src/survey/cli/create-admin.ts",

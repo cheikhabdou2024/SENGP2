@@ -152,5 +152,79 @@
     });
   }
 
+  // ---- Résultats réels (phase 4) : vue d'ensemble issue du serveur (rôle SQL de lecture seule, entretiens retenus) ----
+  var SVG = 'http://www.w3.org/2000/svg';
+  var STATUS = { active: 'en cours', paused: 'en pause', closed: 'terminée' };
+
+  function renderTrend(rows) {
+    var box = $('trend30');
+    while (box.firstChild) box.removeChild(box.firstChild);
+    if (!rows.length) { var p = document.createElement('p'); p.className = 'hint'; p.textContent = 'Aucun entretien retenu sur les 30 derniers jours.'; box.appendChild(p); return; }
+    var w = Math.max(280, rows.length * 22), h = 120;
+    var max = Math.max.apply(null, rows.map(function (x) { return x.count; }));
+    var svg = document.createElementNS(SVG, 'svg');
+    svg.setAttribute('viewBox', '0 0 ' + w + ' ' + (h + 22));
+    svg.setAttribute('role', 'img');
+    svg.setAttribute('aria-label', 'Entretiens retenus par jour');
+    rows.forEach(function (x, i) {
+      var bh = Math.max(2, Math.round((x.count / max) * (h - 16)));
+      var r = document.createElementNS(SVG, 'rect');
+      r.setAttribute('x', String(i * 22 + 4)); r.setAttribute('y', String(h - bh)); r.setAttribute('width', '16'); r.setAttribute('height', String(bh)); r.setAttribute('class', 'bar');
+      var t = document.createElementNS(SVG, 'title'); t.textContent = x.day.split('-').reverse().join('/') + ' : ' + x.count; r.appendChild(t);
+      svg.appendChild(r);
+      if (rows.length <= 14 || i % Math.ceil(rows.length / 10) === 0) {
+        var l = document.createElementNS(SVG, 'text');
+        l.setAttribute('x', String(i * 22 + 12)); l.setAttribute('y', String(h + 14)); l.setAttribute('text-anchor', 'middle'); l.setAttribute('class', 'tick');
+        l.textContent = x.day.slice(8) + '/' + x.day.slice(5, 7);
+        svg.appendChild(l);
+      }
+    });
+    box.appendChild(svg);
+  }
+
+  function renderOverview(o) {
+    var t = o.totals;
+    text('kpi-retained', D.formatInt(t.retained));
+    sub('kpi-retained-sub', t.rejected ? t.rejected + (t.rejected > 1 ? ' rejetés au contrôle qualité' : ' rejeté au contrôle qualité') : 'Aucun rejet', '');
+    text('kpi-review', D.formatInt(t.to_review));
+    sub('kpi-review-sub', t.to_review ? 'Entretiens sans décision humaine' : 'Rien à contrôler', t.to_review ? 'is-warn' : '');
+    renderTrend(o.timeline);
+    var body = $('camp-body');
+    while (body.firstChild) body.removeChild(body.firstChild);
+    if (!o.campaigns.length) {
+      var tr0 = document.createElement('tr');
+      var td0 = cell(tr0, 'Aucune campagne en cours, en pause ou terminée.', 'is-note');
+      td0.colSpan = 5;
+      body.appendChild(tr0);
+      return;
+    }
+    o.campaigns.forEach(function (c) {
+      var tr = document.createElement('tr');
+      cell(tr, c.name, 'team-name');
+      cell(tr, STATUS[c.status] || c.status);
+      cell(tr, D.formatInt(c.retained), 'num');
+      cell(tr, c.target_interviews ? c.retained + ' / ' + c.target_interviews + ' (' + Math.min(100, Math.round((c.retained / c.target_interviews) * 100)) + ' %)' : 'non défini', 'num');
+      var td = document.createElement('td');
+      var a = document.createElement('a');
+      a.href = 'resultats.html?campaign=' + encodeURIComponent(c.id);
+      a.textContent = 'Résultats';
+      td.appendChild(a);
+      tr.appendChild(td);
+      body.appendChild(tr);
+    });
+  }
+
+  function loadOverview() {
+    window.SurveyApi.reportingOverview().then(function (r) {
+      if (r.ok) { renderOverview(r.data); return; }
+      sub('kpi-retained-sub', NA, 'is-na');
+      sub('kpi-review-sub', NA, 'is-na');
+      var box = $('trend30');
+      while (box.firstChild) box.removeChild(box.firstChild);
+      var p = document.createElement('p'); p.className = 'hint'; p.textContent = NA; box.appendChild(p);
+    });
+  }
+
   load();
+  loadOverview();
 })();

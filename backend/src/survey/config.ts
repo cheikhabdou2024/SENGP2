@@ -15,6 +15,8 @@ export const ROLE_APP = 'survey_app';
 export const ROLE_ERASURE = 'survey_erasure';
 export const ROLE_ERASURE_OPERATOR = 'survey_erasure_operator';
 export const ROLE_PUBLISHER_OPERATOR = 'survey_publisher_operator';
+/** Rôle de LECTURE SEULE des résultats (phase 4) : NOLOGIN, jamais d'accès à l'identité ni aux contacts des répondants. L'application l'endosse (SET LOCAL ROLE) pour ses requêtes de résultats. */
+export const ROLE_REPORTING = 'survey_reporting';
 export const SURVEY_DB_ROLE = ROLE_APP;
 
 export interface SurveyConfig {

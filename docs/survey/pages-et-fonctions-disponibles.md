@@ -21,15 +21,16 @@ Objectif : `https://campagne.sengp.co` n'affiche que ce qui fonctionne réelleme
 | Mes campagnes (tableau de bord) | enquêteur | campagnes affectées, objectif, avancement ; choix de la campagne s'il y en a plusieurs |
 | Collecte hors ligne (phase 2) | enquêteur | brouillon repris, entretien conservé chiffré sans réseau puis envoyé automatiquement, questionnaire en cache (voir collecte-hors-ligne.md) |
 | Contrôle qualité (controle.html) | superviseur (son équipe), administrateur | signalements automatiques, file à contrôler, valider / signaler / rejeter avec motif, indicateurs par enquêteur (phase 3) |
+| Résultats (resultats.html, menus Statistiques et Exports) | administrateur (tout + export CSV), superviseur (son équipe) | répartitions par question, croisements, évolution, filtre de zone ; effectifs < 5 masqués ; export CSV pseudonymisé et audité (phase 4, voir resultats-et-exports.md) |
+| Tableau de bord administrateur (admin.html) | administrateur | entretiens retenus, à contrôler, évolution 30 jours, campagnes avec avancement (phase 4) |
 
 ## Désactivé ou masqué, avec explication
 
 | Élément | État affiché | Raison |
 |---|---|---|
 | « Nouvel entretien » (tableau de bord enquêteur) | grisé + « Aucun questionnaire n'est ouvert pour le moment » tant que l'API répond 404, ou « La collecte n'est pas encore ouverte » tant que la clé d'effacement n'est pas configurée (503 `COLLECTION_DISABLED`, aucune écriture) | le questionnaire V1 n'est publié qu'après validation juridique du consentement et test de la procédure d'effacement (étape G9) |
-| Menu Enquêtes, Questionnaires, Statistiques, Exports, Paramètres | « Bientôt », non cliquable | pas de page ni d'API |
+| Menu Enquêtes, Questionnaires, Paramètres | « Bientôt », non cliquable | pas de page ni d'API |
 | Notifications (cloche) | bouton désactivé | non implémentées |
-| « Voyageurs fréquents », « Intérêt pour SEN GP », graphiques par âge et par intérêt | « Données indisponibles » | les analyses n'existent pas encore |
 
 ## Ce qui n'existe pas et ne sera pas simulé
 Aucune donnée d'exemple n'est insérée en base ou dans les pages. Les comptes sont créés par l'administrateur réel (commande `survey:create-admin`, étape G4) ; les entretiens n'existent que s'ils ont été saisis par un enquêteur réel après la publication du questionnaire.

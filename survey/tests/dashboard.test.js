@@ -198,14 +198,17 @@ test('aucune donnée de la maquette n’est reprise comme donnée réelle', () =
     for (const p of illustrative) assert.ok(!p.test(t), `${f} : valeur illustrative de la maquette (${p})`);
   }
   const h = read('admin.html');
-  assert.equal((h.match(/Données indisponibles/g) || []).length >= 4, true);
+  // Les anciens graphiques « maquette » (âge, intérêt, voyageurs fréquents) ne sont plus codés en dur : ils viennent de l'API de résultats.
+  assert.equal((h.match(/Données indisponibles/g) || []).length, 0);
+  assert.match(read('js/admin.js'), /Données indisponibles/);
+  assert.ok(!/tranche d.âge|Voyageurs fréquents|Intérêt pour/.test(h), 'plus de widget fixe lié à une question précise');
   assert.ok(!/<canvas|chart\.js|d3\b/i.test(h + read('js/admin.js')), 'pas de graphique alimenté sans API');
 });
 
-test('la page n’appelle que les API existantes (comptes et réponses) et ne lit pas les réponses une à une', () => {
+test('la page n’appelle que les API prévues (comptes, réponses, vue d’ensemble des résultats) et ne lit pas les réponses une à une', () => {
   const js = read('js/admin.js');
   const calls = [...js.matchAll(/SurveyApi\.(\w+)/g)].map((m) => m[1]);
-  assert.deepEqual([...new Set(calls)].sort(), ['accounts', 'responses']);
+  assert.deepEqual([...new Set(calls)].sort(), ['accounts', 'reportingOverview', 'responses']);
   assert.ok(!/fetch\(/.test(js), 'les appels passent par SurveyApi');
 });
 
@@ -228,7 +231,7 @@ test('navigation : seules les rubriques existantes sont actives, les autres sont
   assert.deepEqual(items.map((i) => i.label), ['Tableau de bord', 'Enquêtes', 'Campagnes', 'Contrôle qualité', 'Enquêteurs', 'Superviseurs', 'Questionnaires', 'Statistiques', 'Exports', 'Paramètres']);
   for (const i of items) {
     if (i.tag === 'span') assert.match(i.cls, /is-soon/, `${i.label} sans page doit être inactive`);
-    else assert.ok(fs.existsSync(path.join(src, i.href)), `${i.label} : ${i.href} introuvable`);
+    else assert.ok(fs.existsSync(path.join(src, i.href.split('#')[0])), `${i.label} : ${i.href} introuvable`);
   }
 });
 

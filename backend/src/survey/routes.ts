@@ -16,9 +16,11 @@ import { collectionGate } from './collection';
 import * as campaigns from './campaigns.service';
 import * as lifecycle from './lifecycle.service';
 import * as review from './review.service';
+import * as reporting from './reporting.service';
+import { BASES, Basis } from './reporting';
 
 /**
- * Routes de SEN GP Survey : exactement 42 (25 + 13 de la phase 1 + 4 de la phase 3), sous /api/v1/survey (voir tests/survey/surface). Toute autre route répond 404.
+ * Routes de SEN GP Survey : exactement 46 (25 + 13 de la phase 1 + 4 de la phase 3 + 4 de la phase 4), sous /api/v1/survey (voir tests/survey/surface). Toute autre route répond 404.
  * Chaque route métier déclare EXPLICITEMENT son type de limite (`limitRead` / `limitWrite`), après l'authentification.
  * Aucune route de suppression ni de modification générale des campagnes ; le cycle de vie (activer, pause, reprise, clôture) passe par des routes dédiées ; aucune création de compte hors enquêteurs et superviseurs.
  */
@@ -669,6 +671,68 @@ router.post(
   wrap(async (req, res) => {
     if (!canReview(req)) return ResponseUtil.forbidden(res, 'Insufficient permissions');
     return ResponseUtil.created(res, await review.submitReview(req.surveyUser!, req.params.id, req.body.decision, req.body.reason_code, actorOf(req)));
+  })
+);
+
+// --- Résultats (phase 4) --------------------------------------------------------------------------
+// Administrateur : toutes les campagnes ; superviseur : son équipe seulement. Requêtes sous le rôle SQL de lecture seule ; effectifs inférieurs à 5 masqués ; jamais d'identité ni de contact.
+const canReport = (req: SurveyRequest) => permissionsOf(req.surveyUser!.role).some((p) => p === 'reports:all' || p === 'reports:team');
+const basisOf = (v: unknown): Basis => (BASES as readonly string[]).includes(String(v)) ? (v as Basis) : 'retained';
+const basisCheck = query('basis').optional().isIn(['retained', 'valid', 'all']);
+const zoneCheck = query('zone_id').optional().isUUID().withMessage('Invalid zone_id');
+const questionIdCheck = (name: string) => query(name).isString().matches(/^[A-Za-z0-9_.-]{1,80}$/).withMessage(`Invalid ${name}`);
+
+router.get(
+  '/reporting/overview',
+  surveyAuth,
+  limitRead,
+  wrap(async (req, res) => {
+    if (!canReport(req)) return ResponseUtil.forbidden(res, 'Insufficient permissions');
+    return ResponseUtil.success(res, await reporting.overview(req.surveyUser!));
+  })
+);
+
+router.get(
+  '/campaigns/:id/results',
+  surveyAuth,
+  limitRead,
+  validate([param('id').isUUID().withMessage('Invalid id'), basisCheck, zoneCheck]),
+  wrap(async (req, res) => {
+    if (!canReport(req)) return ResponseUtil.forbidden(res, 'Insufficient permissions');
+    return ResponseUtil.success(res, await reporting.campaignResults(req.surveyUser!, req.params.id, { basis: basisOf(req.query.basis), zoneId: req.query.zone_id ? String(req.query.zone_id) : undefined }));
+  })
+);
+
+router.get(
+  '/campaigns/:id/crosstab',
+  surveyAuth,
+  limitRead,
+  validate([param('id').isUUID().withMessage('Invalid id'), questionIdCheck('row'), questionIdCheck('col'), basisCheck, zoneCheck]),
+  wrap(async (req, res) => {
+    if (!canReport(req)) return ResponseUtil.forbidden(res, 'Insufficient permissions');
+    return ResponseUtil.success(res, await reporting.campaignCrosstab(req.surveyUser!, req.params.id, String(req.query.row), String(req.query.col),
+      { basis: basisOf(req.query.basis), zoneId: req.query.zone_id ? String(req.query.zone_id) : undefined }));
+  })
+);
+
+// Export CSV pseudonymisé (administrateur) : audité AVANT livraison ; borné à 50 000 entretiens.
+router.get(
+  '/campaigns/:id/export',
+  surveyAuth,
+  limitRead,
+  requireSurveyPermission('reports:export'),
+  validate([param('id').isUUID().withMessage('Invalid id'), basisCheck, query('file').optional().isIn(['data', 'codebook']), query('sep').optional().isIn(['semicolon', 'comma'])]),
+  wrap(async (req, res) => {
+    const out = await reporting.exportCampaign(req.surveyUser!, req.params.id,
+      { basis: basisOf(req.query.basis), file: req.query.file === 'codebook' ? 'codebook' : 'data', separator: req.query.sep === 'comma' ? ',' : ';' }, actorOf(req));
+    res.status(200).set({
+      'Content-Type': 'text/csv; charset=utf-8',
+      'Content-Disposition': `attachment; filename="${out.filename}"`,
+      'Cache-Control': 'no-store',
+      'X-Content-Type-Options': 'nosniff',
+      'X-Export-Sha256': out.sha256,
+      'X-Export-Rows': String(out.rows),
+    }).send(out.body);
   })
 );
 

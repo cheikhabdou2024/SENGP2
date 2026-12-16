@@ -76,7 +76,9 @@ Ce qui est grisé n'est **pas en panne** : c'est volontairement masqué tant que
 - **Entretiens soumis** : nombre total d'entretiens enregistrés (vrai compteur calculé par le serveur).
 - **Enquêteurs actifs** : comptes d'enquêteurs actifs.
 - Équipes et période : filtres de lecture.
-- Les blocs « Voyageurs fréquents », « Intérêt pour SEN GP », graphiques : **« Données indisponibles »** — normal pour le moment.
+- **Entretiens retenus** et **À contrôler** : vrais compteurs (les entretiens rejetés au contrôle qualité ne sont pas retenus).
+- **Évolution sur 30 jours** et **tableau des campagnes** (retenus / objectif) : calculés par le serveur ; le lien « Résultats » ouvre le détail par question.
+- Les menus **Statistiques** et **Exports** ouvrent la page Résultats : répartitions par question, croisements, export CSV pseudonymisé (voir `resultats-et-exports.md`). Les cases de **moins de 5 personnes sont masquées** : c'est volontaire.
 
 Au démarrage, tout est à **0** : c'est la preuve qu'il n'y a aucune donnée fictive.
 

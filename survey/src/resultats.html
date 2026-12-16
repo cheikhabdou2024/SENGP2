@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="fr" data-roles="supervisor survey_admin">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0b1730">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Résultats · SEN GP Enquête</title>
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="stylesheet" href="css/survey.css">
+</head>
+<body>
+  <main class="wrap wide">
+    <div class="top">
+      <div class="brand"><img src="icons/icon-192.png" alt=""><div><b>SEN GP Enquête</b><span id="who"></span></div></div>
+      <div>
+        <a class="btn secondary" id="back" href="admin.html">Retour</a>
+        <button id="logout" class="secondary" type="button">Se déconnecter</button>
+      </div>
+    </div>
+
+    <section class="card" aria-labelledby="t-results">
+      <h1 id="t-results">Résultats</h1>
+      <p class="hint">Les résultats ne portent que sur les entretiens <b>retenus</b> (les entretiens rejetés au contrôle qualité sont exclus par défaut). Toute case qui compterait <b>moins de 5 personnes</b> est masquée pour protéger les répondants. Aucun nom ni contact n'apparaît ici.</p>
+      <div class="filters">
+        <label for="f-campaign">Campagne</label>
+        <select id="f-campaign"></select>
+        <label for="f-basis">Entretiens pris en compte</label>
+        <select id="f-basis">
+          <option value="retained">Retenus (hors rejetés)</option>
+          <option value="valid">Validés seulement</option>
+          <option value="all">Tous les entretiens soumis</option>
+        </select>
+        <span id="zone-wrap" hidden>
+          <label for="f-zone">Zone</label>
+          <select id="f-zone"><option value="">Toutes les zones</option></select>
+        </span>
+      </div>
+      <p id="scope-note" class="hint"></p>
+      <div id="state" class="msg" role="status" aria-live="polite"></div>
+    </section>
+
+    <section class="card" id="summary" aria-labelledby="t-summary" hidden>
+      <h2 id="t-summary">Vue d'ensemble</h2>
+      <ul class="rstats" id="stats"></ul>
+      <p id="stats-note" class="hint"></p>
+      <h3>Entretiens par jour</h3>
+      <div id="trend" class="trend"></div>
+    </section>
+
+    <section class="card" id="questions" aria-labelledby="t-questions" hidden>
+      <h2 id="t-questions">Réponses par question</h2>
+      <div id="question-list"></div>
+    </section>
+
+    <section class="card" id="cross" aria-labelledby="t-cross" hidden>
+      <h2 id="t-cross">Croiser deux questions</h2>
+      <p class="hint">Par exemple : tranche d'âge × intérêt pour devenir GP. Les cases de moins de 5 personnes sont masquées.</p>
+      <div class="filters">
+        <label for="x-row">En lignes</label>
+        <select id="x-row"></select>
+        <label for="x-col">En colonnes</label>
+        <select id="x-col"></select>
+        <button id="x-go" type="button">Croiser</button>
+      </div>
+      <div class="table-wrap"><table id="x-table"></table></div>
+      <div id="x-msg" class="msg" role="status" aria-live="polite"></div>
+    </section>
+
+    <section class="card" id="export" aria-labelledby="t-export" hidden>
+      <h2 id="t-export">Exporter les données</h2>
+      <p class="hint">Fichier CSV <b>pseudonymisé</b> : un identifiant interne par entretien, <b>sans nom, sans contact, sans texte libre</b>. Chaque export est enregistré dans le journal d'audit avec son empreinte. Le dictionnaire donne le sens des colonnes et des codes.</p>
+      <div class="filters">
+        <label for="e-basis">Entretiens</label>
+        <select id="e-basis">
+          <option value="retained">Retenus (hors rejetés)</option>
+          <option value="valid">Validés seulement</option>
+          <option value="all">Tous (le statut de contrôle est indiqué)</option>
+        </select>
+        <label for="e-sep">Séparateur</label>
+        <select id="e-sep">
+          <option value="semicolon">Point-virgule (Excel en français)</option>
+          <option value="comma">Virgule (R, Python, Excel anglais)</option>
+        </select>
+      </div>
+      <div class="actions">
+        <button id="e-data" type="button">Télécharger les données</button>
+        <button id="e-codebook" class="secondary" type="button">Télécharger le dictionnaire</button>
+      </div>
+      <div id="e-msg" class="msg" role="status" aria-live="polite"></div>
+    </section>
+  </main>
+  <script src="js/config.js"></script>
+  <script src="js/session.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/guard.js"></script>
+  <script src="js/resultats.js"></script>
+  <script src="js/pwa.js"></script>
+</body>
+</html>

@@ -26,6 +26,6 @@ export const surveyCors = cors({
   credentials: false,
   methods: ['GET', 'POST', 'PATCH', 'PUT', 'OPTIONS'],
   allowedHeaders: ['Authorization', 'Content-Type', 'Idempotency-Key'],
-  exposedHeaders: ['Idempotency-Replayed', 'Retry-After'],
+  exposedHeaders: ['Idempotency-Replayed', 'Retry-After', 'Content-Disposition', 'X-Export-Sha256', 'X-Export-Rows'],
   maxAge: 600,
 });

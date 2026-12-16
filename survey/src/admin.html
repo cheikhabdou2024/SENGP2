@@ -27,8 +27,8 @@
           <li><a class="nav-item" href="comptes.html"><svg class="ic" aria-hidden="true"><use href="img/icons.svg#i-users"/></svg><span>Enquêteurs</span></a></li>
           <li><a class="nav-item" href="superviseurs.html"><svg class="ic" aria-hidden="true"><use href="img/icons.svg#i-users"/></svg><span>Superviseurs</span></a></li>
           <li><span class="nav-item is-soon" aria-disabled="true"><svg class="ic" aria-hidden="true"><use href="img/icons.svg#i-clipboard"/></svg><span>Questionnaires</span><small>Bientôt</small></span></li>
-          <li><span class="nav-item is-soon" aria-disabled="true"><svg class="ic" aria-hidden="true"><use href="img/icons.svg#i-chart"/></svg><span>Statistiques</span><small>Bientôt</small></span></li>
-          <li><span class="nav-item is-soon" aria-disabled="true"><svg class="ic" aria-hidden="true"><use href="img/icons.svg#i-download"/></svg><span>Exports</span><small>Bientôt</small></span></li>
+          <li><a class="nav-item" href="resultats.html"><svg class="ic" aria-hidden="true"><use href="img/icons.svg#i-chart"/></svg><span>Statistiques</span></a></li>
+          <li><a class="nav-item" href="resultats.html#export"><svg class="ic" aria-hidden="true"><use href="img/icons.svg#i-download"/></svg><span>Exports</span></a></li>
           <li><span class="nav-item is-soon" aria-disabled="true"><svg class="ic" aria-hidden="true"><use href="img/icons.svg#i-gear"/></svg><span>Paramètres</span><small>Bientôt</small></span></li>
         </ul>
       </nav>
@@ -88,11 +88,11 @@
           </article>
           <article class="kpi kpi-orange">
             <span class="kpi-ico"><svg class="ic" aria-hidden="true"><use href="img/icons.svg#i-plane"/></svg></span>
-            <div><h2>Voyageurs fréquents</h2><p class="kpi-val">—</p><p class="kpi-sub is-na">Données indisponibles</p></div>
+            <div><h2>Entretiens retenus</h2><p id="kpi-retained" class="kpi-val">—</p><p id="kpi-retained-sub" class="kpi-sub"></p></div>
           </article>
           <article class="kpi kpi-green">
             <span class="kpi-ico"><svg class="ic" aria-hidden="true"><use href="img/icons.svg#i-handshake"/></svg></span>
-            <div><h2>Intérêt pour SEN GP</h2><p class="kpi-val">—</p><p class="kpi-sub is-na">Données indisponibles</p></div>
+            <div><h2>À contrôler</h2><p id="kpi-review" class="kpi-val">—</p><p id="kpi-review-sub" class="kpi-sub"></p></div>
           </article>
           <article class="kpi kpi-violet">
             <span class="kpi-ico"><svg class="ic" aria-hidden="true"><use href="img/icons.svg#i-users"/></svg></span>
@@ -102,12 +102,17 @@
 
         <section class="grid-2">
           <article class="card-w">
-            <h2>Répondants par tranche d'âge</h2>
-            <div class="empty"><svg class="ic" aria-hidden="true"><use href="img/icons.svg#i-chartempty"/></svg><p>Données indisponibles</p><small>La répartition par âge sera disponible avec les analyses.</small></div>
+            <h2>Entretiens retenus par jour (30 derniers jours)</h2>
+            <div id="trend30" class="trend"><p class="hint">Chargement…</p></div>
           </article>
           <article class="card-w">
-            <h2>Intérêt pour devenir GP</h2>
-            <div class="empty"><svg class="ic" aria-hidden="true"><use href="img/icons.svg#i-chartempty"/></svg><p>Données indisponibles</p><small>Les résultats seront disponibles avec les analyses.</small></div>
+            <h2>Campagnes</h2>
+            <div class="table-scroll">
+              <table class="teams">
+                <thead><tr><th scope="col">Campagne</th><th scope="col">Statut</th><th scope="col">Retenus</th><th scope="col">Objectif</th><th scope="col"><span class="sr">Résultats</span></th></tr></thead>
+                <tbody id="camp-body"></tbody>
+              </table>
+            </div>
           </article>
         </section>
 

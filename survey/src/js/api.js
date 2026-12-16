@@ -38,7 +38,35 @@
     };
   }
 
+  function qs(params) {
+    return Object.keys(params || {}).filter(function (k) { return params[k] !== undefined && params[k] !== ''; })
+      .map(function (k) { return encodeURIComponent(k) + '=' + encodeURIComponent(params[k]); }).join('&');
+  }
+
+  /** Téléchargement d'un export CSV (réponse non JSON). Renvoie le texte, le nom de fichier, l'empreinte et le nombre de lignes annoncés par le serveur. */
+  async function download(path) {
+    var headers = { Accept: 'text/csv' };
+    var s = window.SurveySession.load();
+    if (s) headers.Authorization = 'Bearer ' + s.token;
+    var res;
+    try { res = await fetch(window.SURVEY_API_BASE + path, { method: 'GET', headers: headers }); }
+    catch (e) { return { ok: false, status: 0, message: 'Réseau indisponible. Vérifiez votre connexion.' }; }
+    if (res.status === 401) { window.SurveySession.clear(); location.replace('connexion.html?expired=1'); return { ok: false, status: 401, message: 'Session expirée.' }; }
+    if (!res.ok) {
+      var json = null;
+      try { json = await res.json(); } catch (e) { /* corps vide */ }
+      return { ok: false, status: res.status, message: (json && json.message) || 'Export impossible.', code: json && json.code };
+    }
+    var cd = res.headers.get('Content-Disposition') || '';
+    var m = /filename="([^"]+)"/.exec(cd);
+    return { ok: true, status: 200, text: await res.text(), filename: m ? m[1] : 'export.csv', sha256: res.headers.get('X-Export-Sha256'), rows: res.headers.get('X-Export-Rows') };
+  }
+
   window.SurveyApi = {
+    reportingOverview: function () { return request('GET', '/reporting/overview'); },
+    campaignResults: function (id, params) { var q = qs(params); return request('GET', '/campaigns/' + encodeURIComponent(id) + '/results' + (q ? '?' + q : '')); },
+    campaignCrosstab: function (id, params) { return request('GET', '/campaigns/' + encodeURIComponent(id) + '/crosstab?' + qs(params)); },
+    exportCampaign: function (id, params) { var q = qs(params); return download('/campaigns/' + encodeURIComponent(id) + '/export' + (q ? '?' + q : '')); },
     login: function (email, password) { return request('POST', '/auth/login', { email: email, password: password }, false); },
     me: function () { return request('GET', '/auth/me'); },
     changePassword: function (current, next) {

@@ -11,8 +11,8 @@ export const SURVEY_ROLES: readonly SurveyRole[] = ['survey_admin', 'supervisor'
  *  - investigator : crée ses réponses et ne voit que les siennes.
  */
 const PERMISSIONS: Record<SurveyRole, readonly string[]> = {
-  survey_admin: ['accounts:read', 'accounts:write', 'responses:read:all', 'questionnaires:read', 'campaigns:read', 'campaigns:write', 'zones:read', 'zones:write', 'reviews:all'],
-  supervisor: ['accounts:read:team', 'responses:read:team', 'questionnaires:read', 'campaigns:progress:team', 'campaigns:read:assigned', 'zones:read', 'reviews:team'],
+  survey_admin: ['accounts:read', 'accounts:write', 'responses:read:all', 'questionnaires:read', 'campaigns:read', 'campaigns:write', 'zones:read', 'zones:write', 'reviews:all', 'reports:all', 'reports:export'],
+  supervisor: ['accounts:read:team', 'responses:read:team', 'questionnaires:read', 'campaigns:progress:team', 'campaigns:read:assigned', 'zones:read', 'reviews:team', 'reports:team'],
   investigator: ['responses:create', 'responses:read:own', 'questionnaires:read', 'campaigns:read:assigned', 'zones:read'],
 };
 

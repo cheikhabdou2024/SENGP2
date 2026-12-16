@@ -2,7 +2,7 @@ import fs from 'fs';
 import path from 'path';
 import { Client } from 'pg';
 import {
-  ROLE_APP, ROLE_ERASURE, ROLE_ERASURE_OPERATOR, ROLE_MIGRATOR, ROLE_OWNER, ROLE_PUBLISHER_OPERATOR, ROLE_RATE_OWNER, SURVEY_SCHEMA,
+  ROLE_APP, ROLE_ERASURE, ROLE_ERASURE_OPERATOR, ROLE_MIGRATOR, ROLE_OWNER, ROLE_PUBLISHER_OPERATOR, ROLE_RATE_OWNER, ROLE_REPORTING, SURVEY_SCHEMA,
 } from './config';
 import { buildClientConfig, tlsOptionsFromEnv } from './db';
 import { grantStatements } from './grants';
@@ -49,6 +49,33 @@ async function createRole(c: Client, name: string, options: string, password?: s
   await c.query(`ALTER ROLE ${id} WITH ${options}${password === undefined ? '' : ` PASSWORD ${c.escapeLiteral(password)}`}`);
 }
 
+/**
+ * Rôle de résultats (phase 4) : NOLOGIN, sans héritage, et l'application peut l'endosser (SET LOCAL ROLE) sans en hériter les droits.
+ * Idempotent, ne touche à aucun mot de passe : utilisable seul sur une base déjà installée (npm run survey:ensure-reporting-role).
+ */
+export async function ensureReportingRole(c: Client, log?: (m: string) => void): Promise<void> {
+  await createRole(c, ROLE_REPORTING, 'NOLOGIN NOINHERIT NOCREATEDB NOCREATEROLE', undefined, log);
+  const v = parseInt((await c.query('SHOW server_version_num')).rows[0].server_version_num, 10);
+  await c.query(`GRANT ${ROLE_REPORTING} TO ${ROLE_APP}${v >= 160000 ? ' WITH INHERIT FALSE, SET TRUE' : ''}`);
+  await c.query(`GRANT USAGE ON SCHEMA ${SURVEY_SCHEMA} TO ${ROLE_REPORTING}`);
+  const bad = await c.query('SELECT 1 FROM pg_roles WHERE rolname = $1 AND (rolsuper OR rolcreaterole OR rolcreatedb OR rolreplication OR rolbypassrls OR rolcanlogin)', [ROLE_REPORTING]);
+  if (bad.rowCount) throw new Error('the reporting role must hold no elevated attribute and no login');
+}
+
+export async function ensureReportingRoleWithMaster(masterUrl: string, log?: (m: string) => void): Promise<void> {
+  const c = await connect(masterUrl);
+  try {
+    await c.query('BEGIN');
+    await ensureReportingRole(c, log);
+    await c.query('COMMIT');
+  } catch (e) {
+    await c.query('ROLLBACK').catch(() => undefined);
+    throw e;
+  } finally {
+    await c.end();
+  }
+}
+
 export async function bootstrapSurvey(opts: BootstrapOptions): Promise<void> {
   const log = opts.log || (() => undefined);
   if ([opts.appPassword, opts.migratorPassword, opts.erasureOperatorPassword, opts.publisherOperatorPassword].some((p) => p.length < 24)) throw new Error('role passwords must be at least 24 characters');
@@ -77,6 +104,7 @@ export async function bootstrapSurvey(opts: BootstrapOptions): Promise<void> {
     await c.query(`CREATE SCHEMA IF NOT EXISTS ${SURVEY_SCHEMA} AUTHORIZATION ${ROLE_OWNER}`);
     await c.query(`GRANT USAGE ON SCHEMA ${SURVEY_SCHEMA} TO ${ROLE_APP}, ${ROLE_ERASURE}, ${ROLE_RATE_OWNER}`);
     await c.query(`GRANT CREATE ON SCHEMA ${SURVEY_SCHEMA} TO ${ROLE_RATE_OWNER}`);
+    await ensureReportingRole(c, log);
     // Pas de REVOKE sur PUBLIC : rien n'est retiré au schéma `public`, qui appartient à SEN GP.
     await c.query(`ALTER ROLE ${ROLE_APP} SET search_path = ${SURVEY_SCHEMA}`);
     await c.query(`ALTER ROLE ${ROLE_APP} SET statement_timeout = '15s'`);
@@ -259,6 +287,13 @@ export async function checkIsolation(surveyUrl: string): Promise<IsolationCheck[
     for (const r of [ROLE_OWNER, ROLE_RATE_OWNER, ROLE_MIGRATOR, ROLE_ERASURE, ROLE_ERASURE_OPERATOR, ROLE_PUBLISHER_OPERATOR]) {
       await denied(`cannot SET ROLE ${r}`, `SET ROLE ${r}`);
     }
+    // Le rôle de résultats est le SEUL que l'application peut endosser ; il ne lit ni l'identité, ni les contacts, ni le journal, et n'écrit rien.
+    await allowed('can SET ROLE survey_reporting (read-only results role)', `SET LOCAL ROLE ${ROLE_REPORTING}`);
+    await denied('reporting role cannot read respondent identity', `SET LOCAL ROLE ${ROLE_REPORTING}; SELECT 1 FROM ${s}.respondent_identity LIMIT 1`);
+    await denied('reporting role cannot read respondent contacts', `SET LOCAL ROLE ${ROLE_REPORTING}; SELECT 1 FROM ${s}.respondent_contacts LIMIT 1`);
+    await denied('reporting role cannot read the audit log', `SET LOCAL ROLE ${ROLE_REPORTING}; SELECT 1 FROM ${s}.audit_log LIMIT 1`);
+    await denied('reporting role cannot read account e-mails', `SET LOCAL ROLE ${ROLE_REPORTING}; SELECT email FROM ${s}.accounts LIMIT 1`);
+    await denied('reporting role cannot write', `SET LOCAL ROLE ${ROLE_REPORTING}; INSERT INTO ${s}.zones (name, level) VALUES ('x', 1)`);
     await denied('cannot read server files', `SELECT pg_read_file('/etc/passwd')`);
   } finally {
     await client.end();
