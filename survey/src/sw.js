@@ -55,6 +55,8 @@ const SHELL = [
   'detail-campagne.html',
   'js/detail-campagne.js',
   'js/pilotage.js',
+  'controle.html',
+  'js/controle.js',
   'js/avancement.js',
   'nouvelle-campagne.html',
   'js/nouvelle-campagne.js',

@@ -15,9 +15,10 @@ import * as responses from './responses.service';
 import { collectionGate } from './collection';
 import * as campaigns from './campaigns.service';
 import * as lifecycle from './lifecycle.service';
+import * as review from './review.service';
 
 /**
- * Routes de SEN GP Survey : exactement 38 (25 + 13 de la phase 1), sous /api/v1/survey (voir tests/survey/surface). Toute autre route répond 404.
+ * Routes de SEN GP Survey : exactement 42 (25 + 13 de la phase 1 + 4 de la phase 3), sous /api/v1/survey (voir tests/survey/surface). Toute autre route répond 404.
  * Chaque route métier déclare EXPLICITEMENT son type de limite (`limitRead` / `limitWrite`), après l'authentification.
  * Aucune route de suppression ni de modification générale des campagnes ; le cycle de vie (activer, pause, reprise, clôture) passe par des routes dédiées ; aucune création de compte hors enquêteurs et superviseurs.
  */
@@ -608,6 +609,67 @@ router.patch(
   requireSurveyPermission('zones:write'),
   validate([param('id').isUUID().withMessage('Invalid id'), body('name').isString().trim().isLength({ min: 2, max: 120 }).withMessage('name must be 2 to 120 characters')]),
   wrap(async (req, res) => ResponseUtil.success(res, await lifecycle.renameZone(req.params.id, req.body.name, actorOf(req))))
+);
+
+// --- Contrôle qualité (phase 3) -------------------------------------------------------------------
+// Administrateur : tout ; superviseur : uniquement les enquêteurs rattachés à lui. Jamais d'identité ni de contact du répondant. Les revues sont en ajout seul.
+const canReview = (req: SurveyRequest) => permissionsOf(req.surveyUser!.role).some((p) => p === 'reviews:all' || p === 'reviews:team');
+router.get(
+  '/reviews/queue',
+  surveyAuth,
+  limitRead,
+  validate([
+    query('state').optional().isIn(['to_review', 'reviewed', 'all']),
+    query('campaign_id').optional().isUUID().withMessage('Invalid campaign_id'),
+    query('flagged').optional().isIn(['0', '1']),
+    query('limit').optional().isInt({ min: 1, max: 50 }),
+    query('offset').optional().isInt({ min: 0 }),
+  ]),
+  wrap(async (req, res) => {
+    if (!canReview(req)) return ResponseUtil.forbidden(res, 'Insufficient permissions');
+    const q = req.query as Record<string, string | undefined>;
+    return ResponseUtil.success(res, await review.reviewQueue(req.surveyUser!, {
+      state: (q.state as review.QueueState) || 'to_review', campaignId: q.campaign_id, flaggedOnly: q.flagged === '1',
+      limit: parseInt(q.limit || '20', 10), offset: parseInt(q.offset || '0', 10),
+    }));
+  })
+);
+
+router.get(
+  '/reviews/quality',
+  surveyAuth,
+  limitRead,
+  validate([query('campaign_id').optional().isUUID().withMessage('Invalid campaign_id')]),
+  wrap(async (req, res) => {
+    if (!canReview(req)) return ResponseUtil.forbidden(res, 'Insufficient permissions');
+    return ResponseUtil.success(res, await review.qualitySummary(req.surveyUser!, req.query.campaign_id ? String(req.query.campaign_id) : undefined));
+  })
+);
+
+router.get(
+  '/reviews/responses/:id',
+  surveyAuth,
+  limitRead,
+  validate([param('id').isUUID().withMessage('Invalid id')]),
+  wrap(async (req, res) => {
+    if (!canReview(req)) return ResponseUtil.forbidden(res, 'Insufficient permissions');
+    return ResponseUtil.success(res, await review.reviewDetail(req.surveyUser!, req.params.id));
+  })
+);
+
+router.post(
+  '/reviews/responses/:id',
+  surveyAuth,
+  limitWrite,
+  validate([
+    param('id').isUUID().withMessage('Invalid id'),
+    body('decision').isIn(['valid', 'flagged', 'rejected']).withMessage('decision must be valid, flagged or rejected'),
+    body('reason_code').optional({ values: 'null' }).isString().isLength({ max: 40 }),
+  ]),
+  wrap(async (req, res) => {
+    if (!canReview(req)) return ResponseUtil.forbidden(res, 'Insufficient permissions');
+    return ResponseUtil.created(res, await review.submitReview(req.surveyUser!, req.params.id, req.body.decision, req.body.reason_code, actorOf(req)));
+  })
 );
 
 // --- Questionnaire ----------------------------------------------------------------------------

@@ -33,6 +33,7 @@ Opérations d'exploitation (accès temporaire à la base de formation, comme en 
 2. **Superviseur** : première connexion (mot de passe à changer), page Supervision : avancement de l'équipe par enquêteur, dernière activité.
 3. **Administrateur** : ouvrir la campagne « à piloter » → **Affecter** deux enquêteurs avec un objectif → **Activer** (la liste des prérequis manquants s'affiche tant que ce n'est pas prêt) → **Mettre en pause** (un enquêteur voit alors « campagne en pause ») → **Reprendre** → **Clôturer**.
 4. Créer un nouvel enquêteur, le rattacher à un superviseur, l'affecter à la campagne en cours.
+5. **Contrôle qualité** (superviseur 1 ou 2, ou administrateur) : ouvrir « Contrôle qualité » ; les entretiens signalés d'office (trop courts, réponses en ligne droite, doublon) sont en tête de file. Ouvrir un entretien, le **valider**, en **signaler** un autre, **rejeter** un troisième et constater que l'avancement de l'enquêteur baisse ; puis le rétablir en le validant. Voir `controle-qualité` : docs/survey/controle-qualite.md.
 
 ## 2. Pilotage des campagnes (production et formation)
 Cycle de vie : **Brouillon → En cours ⇄ En pause → Terminée** (définitif). Les transitions sont aussi imposées par la base de données.

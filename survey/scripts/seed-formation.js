@@ -70,6 +70,17 @@ function fakeAnswers(def) {
   return answers;
 }
 
+/** Réponses « toujours la première option » (pour montrer le signalement automatique de réponses en ligne droite). */
+function firstOptionAnswers(def) {
+  const answers = {};
+  for (const section of def.sections) for (const q of section.questions) {
+    if (['q6', 'q7', 'q8'].includes(q.id) && !(answers.q5 && answers.q5.selected[0] === 'oui')) continue;
+    const o = (q.options || []).filter(NO_TEXT)[0];
+    if (o) answers[q.id] = { selected: [o.value] };
+  }
+  return answers;
+}
+
 async function main() {
   const admin = await login(ADMIN, ADMIN_PW, process.env.FORMATION_ADMIN_NEW_PASSWORD);
   const zones = {};
@@ -102,14 +113,17 @@ async function main() {
     const token = await login(`enqueteur${i + 1}@formation.invalid`, USER_PW, FINAL_PW);
     const active = must(await call('GET', `/questionnaires/active?campaign_id=${camp}`, token), 'questionnaire');
     for (let k = 0; k < PER_INV; k++) {
-      const answers = fakeAnswers(active.definition);
+      // Cas d'école pour la formation au contrôle qualité : entretiens très courts (6e enquêteur), réponses en ligne droite (4e), doublon (5e).
+      const fast = i === 5 && k < 3;
+      const straight = i === 3 && k < 2;
+      const answers = straight ? firstOptionAnswers(active.definition) : fakeAnswers(active.definition);
       const body = {
         client_uuid: crypto.randomUUID(),
         erasure_reference: `v${active.erasure_key_version}-${crypto.randomBytes(16).toString('hex').match(/.{4}/g).join('-')}`,
         questionnaire_id: active.id, questionnaire_version: active.version, campaign_id: camp,
         consent_given: true, consent_text_version: active.definition.consent.version, language: 'fr',
-        started_at: new Date(Date.now() - 4 * 60e3).toISOString(),
-        respondent: { first_name: pick(FIRST), last_name: pick(LAST) + ' (formation)' },
+        started_at: new Date(Date.now() - (fast ? 12e3 : 4 * 60e3)).toISOString(),
+        respondent: i === 4 && k < 2 ? { first_name: 'Doublon', last_name: 'Exemple (formation)' } : { first_name: pick(FIRST), last_name: pick(LAST) + ' (formation)' },
         answers,
         contact: answers.q14 && answers.q14.selected[0] === 'oui' ? '+221700000000' : null,
       };

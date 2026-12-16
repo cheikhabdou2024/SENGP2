@@ -3,6 +3,7 @@ import { getSurveyPool } from './db';
 import { SurveyError } from './errors';
 import { AuditActor, surveyAuditTx } from './audit';
 import { collectionState } from './collection';
+import { notRejectedSql } from './quality';
 import { SurveyUser } from './auth';
 
 /**
@@ -21,7 +22,7 @@ const TO: Record<LifecycleAction, string> = { activate: 'active', pause: 'paused
 const FROM: Record<LifecycleAction, readonly string[]> = { activate: ['draft'], pause: ['active'], resume: ['paused'], close: ['active', 'paused'] };
 
 /** Entretien compté : même définition que partout ailleurs (ni brouillon, ni rejeté, ni supprimé). */
-const COUNTED = `r.deleted_at IS NULL AND r.status IN ('submitted', 'valid', 'flagged') AND r.questionnaire_version IS NOT NULL`;
+const COUNTED = `r.deleted_at IS NULL AND r.status IN ('submitted', 'valid', 'flagged') AND r.questionnaire_version IS NOT NULL AND ${notRejectedSql('r')}`;
 
 export interface TransitionOptions {
   /** Requis pour `activate` : l'administrateur confirme que le texte de consentement de ce questionnaire est validé. */

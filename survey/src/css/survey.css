@@ -153,6 +153,13 @@ progress::-moz-progress-bar { background: linear-gradient(90deg, var(--teal), #7
 .modal .sheet .row button { flex: 1; }
 .done { text-align: center; padding-top: 32px; }
 .done .check { width: 88px; height: 88px; margin: 0 auto 20px; border-radius: 50%; display: grid; place-items: center; background: var(--teal-tint); border: 2px solid var(--teal); color: var(--teal); font-size: 44px; font-weight: 800; }
+.filters { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin: 8px 0 12px; }
+.filters select { min-height: 44px; }
+.filters .inline { display: inline-flex; gap: 8px; align-items: center; }
+.pager { display: flex; gap: 12px; align-items: center; justify-content: space-between; margin-top: 12px; }
+.answers { padding-left: 20px; display: grid; gap: 10px; }
+.decision select { min-height: 44px; max-width: 100%; margin: 6px 0 12px; }
+.decision .actions { display: flex; flex-wrap: wrap; gap: 10px; }
 .done .actions { display: grid; gap: 12px; margin-top: 28px; }
 
 @media (min-width: 720px) {

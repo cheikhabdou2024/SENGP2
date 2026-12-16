@@ -53,6 +53,13 @@
     endAssignment: function (id, aid) { return request('POST', '/campaigns/' + encodeURIComponent(id) + '/assignments/' + encodeURIComponent(aid) + '/end', {}); },
     campaignAction: function (id, action, body) { return request('POST', '/campaigns/' + encodeURIComponent(id) + '/' + action, body || {}); },
     zones: function () { return request('GET', '/zones'); },
+    reviewQueue: function (params) {
+      var qs = Object.keys(params || {}).filter(function (k) { return params[k] !== undefined && params[k] !== ''; }).map(function (k) { return encodeURIComponent(k) + '=' + encodeURIComponent(params[k]); }).join('&');
+      return request('GET', '/reviews/queue' + (qs ? '?' + qs : ''));
+    },
+    reviewQuality: function (campaignId) { return request('GET', '/reviews/quality' + (campaignId ? '?campaign_id=' + encodeURIComponent(campaignId) : '')); },
+    reviewDetail: function (id) { return request('GET', '/reviews/responses/' + encodeURIComponent(id)); },
+    reviewDecision: function (id, body) { return request('POST', '/reviews/responses/' + encodeURIComponent(id), body); },
     createZone: function (payload) { return request('POST', '/zones', payload); },
     submitInterview: function (payload) { return request('POST', '/responses', payload); },
     campaigns: function (params) {

@@ -215,6 +215,7 @@ Identique à l'enquêteur (3.1), mais vous arrivez sur **Supervision** : la list
 ### 4.2 Votre rôle en semaine 1
 - **J1 :** relire avec vos enquêteurs le consentement et les 14 questions ; faire faire le jeu de rôle.
 - **J2 :** accompagner **physiquement** les premiers entretiens réels ; noter les questions incomprises, les hésitations, les sujets sensibles.
+- **Chaque jour dès J2 :** ouvrir **Contrôle qualité** (bouton sur votre page Supervision) : traiter les entretiens « à contrôler », signalés en premier (trop courts, réponses en ligne droite, doublons probables). Valider, signaler ou rejeter avec un motif ; un entretien rejeté ne compte plus mais peut être rétabli. Voir controle-qualite.md.
 - **J3 à J5 :** vérifier chaque matin que chaque enquêteur s'est connecté, rappeler les bonnes pratiques, remonter les incidents à l'administrateur.
 
 ### 4.3 Ce que vous voyez (et pas)

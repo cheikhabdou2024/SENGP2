@@ -3,6 +3,7 @@ import { PoolClient } from 'pg';
 import { getSurveyPool } from './db';
 import { SurveyError } from './errors';
 import { AuditActor, surveyAuditTx } from './audit';
+import { notRejectedSql } from './quality';
 
 /**
  * Campagnes de l'enquête. Règles :
@@ -29,7 +30,7 @@ export type CampaignStatus = (typeof CAMPAIGN_STATUSES)[number];
 
 
 /** Entretien soumis : même définition que le tableau de bord (envoyé, validé, à vérifier ; ni brouillon ni rejeté). */
-const SUBMITTED = `r.deleted_at IS NULL AND r.status IN ('submitted', 'valid', 'flagged') AND r.questionnaire_version IS NOT NULL`;
+const SUBMITTED = `r.deleted_at IS NULL AND r.status IN ('submitted', 'valid', 'flagged') AND r.questionnaire_version IS NOT NULL AND ${notRejectedSql('r')}`;
 
 const SELECT = `
   SELECT c.id, c.name, c.description, c.status,

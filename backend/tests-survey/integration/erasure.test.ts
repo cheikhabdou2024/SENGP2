@@ -133,6 +133,20 @@ describe('effacement', () => {
     expect(await rows('SELECT 1 FROM survey.responses WHERE erasure_ref_hmac IS NULL')).toEqual([]); // aucune ligne fantôme
   });
 
+  it('phase 3 : les revues de qualité d\'une réponse effacée disparaissent avec elle (aucun motif ni identifiant orphelin)', async () => {
+    const a = await submit('Awa');
+    const b = await submit('Bineta');
+    const admin = (await rows(`INSERT INTO survey.accounts (email, full_name, password_hash, role) VALUES ('rev@survey.test', 'Rev', 'x', 'survey_admin') RETURNING id`))[0].id;
+    for (const id of [a.id, b.id]) {
+      await adminPool().query(`INSERT INTO survey.response_reviews (response_id, reviewer_id, decision, reason_code) VALUES ($1, NULL, 'flagged', 'too_fast')`, [id]);
+      await adminPool().query(`INSERT INTO survey.response_reviews (response_id, reviewer_id, decision, reason_code) VALUES ($1, $2, 'rejected', 'other')`, [id, admin]);
+    }
+    const out = await asErasure((c) => eraseByReference(c, a.erasure_reference, requireErasureKeyring()));
+    expect(out.outcome).toBe('erased');
+    expect(await rows('SELECT 1 FROM survey.response_reviews WHERE response_id = $1', [a.id])).toEqual([]);
+    expect((await rows('SELECT 1 FROM survey.response_reviews WHERE response_id = $1', [b.id])).length).toBeGreaterThanOrEqual(2); // + éventuel signalement automatique selon l'heure
+  });
+
   it('registre et audit SANS donnée personnelle : HMAC, version de clé, identifiant d\'opération, issue', async () => {
     const a = await submit('Awa');
     await asErasure((c) => eraseByReference(c, a.erasure_reference, requireErasureKeyring()));

@@ -20,6 +20,7 @@ Objectif : `https://campagne.sengp.co` n'affiche que ce qui fonctionne réelleme
 | Avancement de l'équipe (supervision) | superviseur | enquêteurs de son équipe : fait / objectif, dernière activité |
 | Mes campagnes (tableau de bord) | enquêteur | campagnes affectées, objectif, avancement ; choix de la campagne s'il y en a plusieurs |
 | Collecte hors ligne (phase 2) | enquêteur | brouillon repris, entretien conservé chiffré sans réseau puis envoyé automatiquement, questionnaire en cache (voir collecte-hors-ligne.md) |
+| Contrôle qualité (controle.html) | superviseur (son équipe), administrateur | signalements automatiques, file à contrôler, valider / signaler / rejeter avec motif, indicateurs par enquêteur (phase 3) |
 
 ## Désactivé ou masqué, avec explication
 

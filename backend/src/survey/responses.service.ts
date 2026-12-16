@@ -5,6 +5,7 @@ import { ErasureKeyError, hmacOfReference } from './erasureKeys';
 import { requireCollectionKeyring } from './collection';
 import { SurveyUser } from './auth';
 import { QuestionnaireDefinition, validateSubmission } from './questionnaire/engine';
+import { evaluateInterview, minInterviewSeconds, notRejectedSql, oddHoursCheckEnabled } from './quality';
 
 /** Colonnes publiques d'une réponse : jamais la référence d'effacement (même hachée), jamais l'identité ni le contact du répondant. */
 const COLUMNS = `id, client_uuid, campaign_id, questionnaire_id, questionnaire_version, investigator_id, status,
@@ -197,6 +198,18 @@ export async function submitInterview(user: SurveyUser, input: SubmitInterviewIn
         [response.id, contactKind(clean.contact), clean.contact]
       );
     }
+    // Contrôles qualité automatiques (phase 3) : signalements en AJOUT SEUL, dans la même transaction. Ils ne modifient ni ne bloquent l'entretien.
+    const reasons: string[] = evaluateInterview(def, clean.answers, { startedAt, submittedAt: new Date(), minSeconds: minInterviewSeconds(), oddHours: oddHoursCheckEnabled() });
+    const duplicate = await client.query(
+      `SELECT 1 FROM survey.respondent_identity i JOIN survey.responses o ON o.id = i.response_id
+        WHERE o.campaign_id = $1 AND o.id <> $2 AND o.deleted_at IS NULL AND o.submitted_at > NOW() - INTERVAL '24 hours'
+          AND survey.fold_text(i.first_name) = survey.fold_text($3) AND survey.fold_text(i.last_name) = survey.fold_text($4) LIMIT 1`,
+      [questionnaire.campaign_id, response.id, clean.respondent.first_name, clean.respondent.last_name]
+    );
+    if (duplicate.rowCount) reasons.push('probable_duplicate');
+    for (const reason of reasons) {
+      await client.query(`INSERT INTO survey.response_reviews (response_id, reviewer_id, decision, reason_code) VALUES ($1, NULL, 'flagged', $2)`, [response.id, reason]);
+    }
     // L'audit fait partie de la même transaction que l'entretien : aucune réponse ne peut être validée sans sa trace.
     await client.query(
       `INSERT INTO survey.audit_log (actor_id, actor_role, action, target_type, target_id, metadata)
@@ -230,11 +243,11 @@ export async function listResponses(user: SurveyUser, limit: number, offset: num
   const pool = getSurveyPool();
   const scope = `deleted_at IS NULL AND ${scopeClause(user)} AND ($1::uuid IS NOT NULL)`;
   const [items, totals] = await Promise.all([
-    pool.query(`SELECT ${COLUMNS} FROM survey.responses WHERE ${scope} ORDER BY created_at DESC LIMIT $2 OFFSET $3`, [user.id, limit, offset]),
+    pool.query(`SELECT ${COLUMNS}, ${notRejectedSql('survey.responses')} IS NOT TRUE AS review_rejected FROM survey.responses WHERE ${scope} ORDER BY created_at DESC LIMIT $2 OFFSET $3`, [user.id, limit, offset]),
     pool.query(
       `SELECT COUNT(*)::int AS total,
               COUNT(*) FILTER (WHERE submitted_at >= date_trunc('day', now() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC')::int AS today
-         FROM survey.responses WHERE ${scope}`,
+         FROM survey.responses WHERE ${scope} AND ${notRejectedSql('survey.responses')}`,
       [user.id]
     ),
   ]);

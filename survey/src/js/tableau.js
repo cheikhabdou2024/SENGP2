@@ -90,8 +90,8 @@
       left.appendChild(when);
       left.appendChild(sub);
       var pill = document.createElement('span');
-      pill.className = 'pill' + (x.status === 'submitted' ? '' : ' warn');
-      pill.textContent = x.status === 'submitted' ? 'Envoyé' : 'Brouillon';
+      pill.className = 'pill' + (x.status === 'submitted' && !x.review_rejected ? '' : ' warn');
+      pill.textContent = x.review_rejected ? 'Non retenu' : (x.status === 'submitted' ? 'Envoyé' : 'Brouillon');
       li.appendChild(left);
       li.appendChild(pill);
       list.appendChild(li);
