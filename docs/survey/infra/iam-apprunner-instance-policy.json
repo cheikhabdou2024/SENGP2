@@ -1,0 +1,15 @@
+{
+  "_comment": "Politique du role d'instance sengp-survey-apprunner-instance (approbation : tasks.apprunner.amazonaws.com). CREE a la porte G2 avec DEUX secrets : l'URL de base (survey_app) et le secret des jetons. La cle d'effacement courante (SURVEY_ERASURE_HMAC_KEY) est REPORTEE a G9 : a ce moment seulement, ajouter son ARN ci-dessous (modification IAM soumise a autorisation distincte). Le secret des cles RETIREES n'est lu que par la CLI d'effacement. Ne modifie pas la politique secrets-apprunner de SEN GP. Remplacer <ACCOUNT_ID> au moment de l'execution.",
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "ReadSurveySecretsOnly",
+      "Effect": "Allow",
+      "Action": ["secretsmanager:GetSecretValue"],
+      "Resource": [
+        "arn:aws:secretsmanager:us-east-1:<ACCOUNT_ID>:secret:sengp/survey/prod/SURVEY_DATABASE_URL-*",
+        "arn:aws:secretsmanager:us-east-1:<ACCOUNT_ID>:secret:sengp/survey/prod/SURVEY_JWT_SECRET-*"
+      ]
+    }
+  ]
+}
