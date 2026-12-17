@@ -29,6 +29,35 @@ export function suppressCounts(counts: number[], exclusive: boolean, k: number =
   return { counts: out, suppressed: masked > 0 };
 }
 
+/**
+ * Tableau croisé : masque les cellules sous le seuil, puis applique la suppression COMPLÉMENTAIRE sur chaque ligne (si les cellules d'une ligne se partagent les mêmes
+ * personnes : question en colonne à choix unique) et sur chaque colonne (question en ligne à choix unique), jusqu'à stabilité. Les effectifs de chaque option sont publiés
+ * ailleurs (répartition par question) : sans cela, une cellule masquée seule se déduirait par différence (revue de sécurité du 17/12/2026).
+ */
+export function suppressTable(table: number[][], rowLinesExclusive: boolean, colLinesExclusive: boolean, k: number = PRIVACY_THRESHOLD): Array<Array<number | null>> {
+  const out: Array<Array<number | null>> = table.map((r) => r.map((c) => (c > 0 && c < k ? null : c)));
+  const nRows = out.length;
+  const nCols = nRows ? out[0].length : 0;
+  const fix = (cells: Array<[number, number]>): boolean => {
+    if (cells.filter(([i, j]) => out[i][j] === null).length !== 1) return false;
+    let best: [number, number] | null = null;
+    for (const [i, j] of cells) {
+      const v = out[i][j];
+      if (v !== null && v > 0 && (!best || v < (out[best[0]][best[1]] as number))) best = [i, j];
+    }
+    if (!best) return false;
+    out[best[0]][best[1]] = null;
+    return true;
+  };
+  let changed = true;
+  while (changed) {
+    changed = false;
+    if (rowLinesExclusive) for (let i = 0; i < nRows; i++) changed = fix(Array.from({ length: nCols }, (_, j) => [i, j] as [number, number])) || changed;
+    if (colLinesExclusive) for (let j = 0; j < nCols; j++) changed = fix(Array.from({ length: nRows }, (_, i) => [i, j] as [number, number])) || changed;
+  }
+  return out;
+}
+
 /** Pourcentage entier d'une cellule visible parmi les répondants à la question ; null si la cellule ou le total est masqué. */
 export function percent(count: number | null, answered: number | null): number | null {
   if (count === null || !answered) return null;

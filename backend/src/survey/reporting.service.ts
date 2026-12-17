@@ -7,7 +7,7 @@ import { SurveyUser } from './auth';
 import { ROLE_REPORTING } from './config';
 import { notRejectedSql } from './quality';
 import { QuestionnaireDefinition, allQuestions } from './questionnaire/engine';
-import { Basis, EXPORT_BASE_COLUMNS, PRIVACY_THRESHOLD, percent, suppressCounts, toCsv } from './reporting';
+import { Basis, EXPORT_BASE_COLUMNS, PRIVACY_THRESHOLD, percent, suppressCounts, suppressTable, toCsv } from './reporting';
 
 /**
  * Résultats, tableaux de bord et exports (phase 4).
@@ -170,11 +170,13 @@ export async function campaignCrosstab(user: SurveyUser, campaignId: string, row
         WHERE ${p.where} AND r.questionnaire_id = $${n - 2}`, params)).rows[0].n as number;
     const lookup = new Map(cells.map((x) => [`${x.row_value}\u0000${x.col_value}`, x.n]));
     const small = both < PRIVACY_THRESHOLD;
-    const rows = rq.options.map((ro) => {
-      const raw = cq.options.map((co) => lookup.get(`${ro.value}\u0000${co.value}`) || 0);
-      const m = small ? { counts: raw.map((v) => (v > 0 ? null : v)), suppressed: raw.some((v) => v > 0) } : suppressCounts(raw, false);
-      const total = !m.suppressed && !small && rq.type === 'single' && cq.type === 'single' ? raw.reduce((s, v) => s + v, 0) : null;
-      return { value: ro.value, label: ro.label, cells: m.counts, total };
+    const rawTable = rq.options.map((ro) => cq.options.map((co) => lookup.get(`${ro.value}\u0000${co.value}`) || 0));
+    // Les cellules d'une ligne se partagent les mêmes personnes si la question en colonne est à choix unique (et inversement pour les colonnes).
+    const shown = small ? rawTable.map((r) => r.map((v) => (v > 0 ? null : v))) : suppressTable(rawTable, cq.type === 'single', rq.type === 'single');
+    const rows = rq.options.map((ro, i) => {
+      const masked = shown[i].some((v) => v === null);
+      const total = !masked && !small && rq.type === 'single' && cq.type === 'single' ? rawTable[i].reduce((s, v) => s + v, 0) : null;
+      return { value: ro.value, label: ro.label, cells: shown[i], total };
     });
     return {
       campaign: { id: camp.id, name: camp.name }, scope: viewerScope(user), basis: o.basis, threshold: PRIVACY_THRESHOLD,

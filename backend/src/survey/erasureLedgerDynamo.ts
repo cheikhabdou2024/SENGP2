@@ -193,14 +193,47 @@ export class DynamoLedger implements LedgerStore {
   }
 }
 
-/** Client SDK v2 historique conservé ici pour compatibilité de cette version ; migration vers SDK v3 à réaliser avant mise en production. */
+/**
+ * Adaptateur du kit AWS SDK v3 (`@aws-sdk/client-dynamodb`, dépendance de DÉVELOPPEMENT : poste d'administration uniquement, absente de l'image du service) vers l'interface
+ * `DynamoLike` utilisée par le registre. Les erreurs v3 (`name`, `$retryable`, `$metadata.httpStatusCode`) sont ramenées aux champs attendus (`code`, `statusCode`, `retryable`).
+ * Les nouvelles tentatives restent celles du registre (le SDK n'en fait aucune : `maxAttempts: 1`).
+ */
+interface V3Client { send(command: unknown): Promise<unknown>; }
+interface V3Commands {
+  PutItemCommand: new (i: unknown) => unknown; GetItemCommand: new (i: unknown) => unknown;
+  UpdateItemCommand: new (i: unknown) => unknown; ScanCommand: new (i: unknown) => unknown;
+}
+
+export function normalizeV3Error(e: unknown): unknown {
+  const x = e as { name?: string; code?: string; $retryable?: unknown; $metadata?: { httpStatusCode?: number } } | null;
+  if (x && typeof x === 'object') {
+    if (!x.code && typeof x.name === 'string') x.code = x.name;
+    const status = x.$metadata?.httpStatusCode;
+    if (typeof status === 'number') (x as { statusCode?: number }).statusCode = status;
+    if (x.$retryable) (x as { retryable?: boolean }).retryable = true;
+  }
+  return e;
+}
+
+export function dynamoLikeFromV3(client: V3Client, c: V3Commands): DynamoLike {
+  const call = <T>(Cmd: new (i: unknown) => unknown, input: unknown): AwsRequest<T> => ({
+    promise: async () => { try { return (await client.send(new Cmd(input))) as T; } catch (e) { throw normalizeV3Error(e); } },
+  });
+  return {
+    putItem: (p) => call(c.PutItemCommand, p),
+    getItem: (p) => call(c.GetItemCommand, p),
+    updateItem: (p) => call(c.UpdateItemCommand, p),
+    scan: (p) => call(c.ScanCommand, p),
+  };
+}
+
 export function createDynamoLedger(tableName: string, region = process.env.AWS_REGION || 'us-east-1'): DynamoLedger {
-  let AWS: { DynamoDB: new (c: { region: string; maxRetries: number }) => DynamoLike };
+  let sdk: { DynamoDBClient: new (c: { region: string; maxAttempts: number }) => V3Client } & V3Commands;
   try {
     // eslint-disable-next-line @typescript-eslint/no-var-requires
-    AWS = require('aws-sdk');
+    sdk = require('@aws-sdk/client-dynamodb');
   } catch {
-    throw new LedgerError('the aws-sdk package is required for the DynamoDB ledger (administration workstation only)');
+    throw new LedgerError('the @aws-sdk/client-dynamodb package is required for the DynamoDB ledger (administration workstation only)');
   }
-  return new DynamoLedger({ client: new AWS.DynamoDB({ region, maxRetries: 0 }), tableName });
+  return new DynamoLedger({ client: dynamoLikeFromV3(new sdk.DynamoDBClient({ region, maxAttempts: 1 }), sdk), tableName });
 }

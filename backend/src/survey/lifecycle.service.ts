@@ -242,6 +242,11 @@ export async function campaignProgress(campaignId: string, viewer: SurveyUser) {
   const c = await pool.query(`SELECT id, name, status, target_interviews FROM survey.campaigns WHERE id = $1`, [campaignId]);
   if (!c.rowCount) throw new SurveyError(404, 'Campaign not found');
   const teamOnly = viewer.role === 'supervisor';
+  // Un superviseur ne voit une campagne que si un enquêteur de son équipe y est (ou y a été) affecté : sinon même réponse que « inexistante » (revue de sécurité, 17/12/2026).
+  if (teamOnly) {
+    const own = await pool.query(`SELECT 1 FROM survey.campaign_assignments a JOIN survey.accounts i ON i.id = a.investigator_id WHERE a.campaign_id = $1 AND i.supervisor_id = $2 LIMIT 1`, [campaignId, viewer.id]);
+    if (!own.rowCount) throw new SurveyError(404, 'Campaign not found');
+  }
   const params: unknown[] = [campaignId];
   let scope = '';
   if (teamOnly) { params.push(viewer.id); scope = 'AND i.supervisor_id = $2'; }

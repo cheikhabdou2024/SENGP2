@@ -189,7 +189,8 @@ describe('croisements', () => {
     expect(r.body.data.respondents).toBe(18);
     const cols = r.body.data.columns.map((c: { value: string }) => c.value);
     const row = (v: string) => Object.fromEntries(cols.map((c: string, i: number) => [c, r.body.data.rows.find((x: { value: string }) => x.value === v).cells[i]]));
-    expect(row('france')).toEqual({ age_18_24: 0, age_25_34: 5, age_35_44: null, age_45_54: 0, age_55_plus: 0 }); // 3 masqué
+    // 3 masqué (seuil) ; le 5 est masqué à son tour (complémentaire) : les effectifs par option étant publiés ailleurs (france = 8), une cellule masquée seule se déduirait par différence.
+    expect(row('france')).toEqual({ age_18_24: 0, age_25_34: null, age_35_44: null, age_45_54: 0, age_55_plus: 0 });
     expect(row('canada')).toEqual({ age_18_24: 0, age_25_34: null, age_35_44: null, age_45_54: 0, age_55_plus: 0 }); // 2 et 2 masqués
     expect(row('autre')).toEqual({ age_18_24: 6, age_25_34: 0, age_35_44: 0, age_45_54: 0, age_55_plus: 0 });
     expect(r.body.data.rows.find((x: { value: string }) => x.value === 'france').total).toBeNull(); // une cellule masquée : total non exposé

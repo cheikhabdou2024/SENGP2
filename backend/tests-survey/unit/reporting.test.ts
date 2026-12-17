@@ -1,4 +1,4 @@
-import { PRIVACY_THRESHOLD, csvCell, percent, suppressCounts, toCsv } from '../../src/survey/reporting';
+import { PRIVACY_THRESHOLD, csvCell, percent, suppressCounts, suppressTable, toCsv } from '../../src/survey/reporting';
 
 describe('seuil de confidentialité', () => {
   it('le seuil est de 5', () => expect(PRIVACY_THRESHOLD).toBe(5));
@@ -57,5 +57,23 @@ describe('CSV', () => {
 
   it('assemble des lignes terminées par CRLF', () => {
     expect(toCsv([['a', 'b'], [1, 'x;y']], ';')).toBe('a;b\r\n1;"x;y"\r\n');
+  });
+});
+
+describe('suppressTable : recoupement avec les effectifs publiés par ailleurs', () => {
+
+  it('une cellule masquée seule dans une ligne partagée est complétée par la plus petite autre cellule non nulle', () => {
+    expect(suppressTable([[2, 6, 9], [10, 10, 10]], true, false)).toEqual([[null, null, 9], [10, 10, 10]]);
+  });
+  it('idem sur les colonnes, et jusqu\'à stabilité (le complément peut créer un nouveau cas)', () => {
+    const t = suppressTable([[2, 8, 9], [7, 8, 9], [9, 9, 9]], true, true);
+    for (let i = 0; i < 3; i++) { expect(t[i].filter((v: number | null) => v === null).length).not.toBe(1); }
+    for (let j = 0; j < 3; j++) { expect(t.map((r: Array<number | null>) => r[j]).filter((v: number | null) => v === null).length).not.toBe(1); }
+  });
+  it('sans partage (choix multiples) : seulement le seuil, aucune cellule en plus', () => {
+    expect(suppressTable([[2, 6, 9]], false, false)).toEqual([[null, 6, 9]]);
+  });
+  it('les zéros ne sont jamais masqués ni utilisés comme complément', () => {
+    expect(suppressTable([[2, 0, 9]], true, false)).toEqual([[null, 0, null]]);
   });
 });
