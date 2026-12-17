@@ -78,3 +78,8 @@ Collecte : réponse 503 `COLLECTION_DISABLED` ; aucune clé HMAC, aucun registre
 - **Surveillance** : tableau de bord CloudWatch sengp-survey, alarmes RDS (processeur, stockage, connexions, mémoire) et App Runner (5xx), alarme de la tâche de conservation, abonnement aux événements RDS (sauvegardes) sur le sujet SNS sengp-survey-alerts — **abonnement e-mail toujours « en attente de confirmation »**.
 - Formation : migration, isolation, service, frontend ; 10/10 contrôles en navigateur réel (conservation, registre complet, retard, identifiant invalide refusé, CSP). Production : instantané sengp-survey-pre-phase7-20261217, migration 016, isolation (35 contrôles) réussie, service, frontend ; /ready 200, nouvelles routes 401 sans jeton, aucune alarme, SEN GP principal inchangé. Accès temporaires fermés, migrateur NOLOGIN.
 - Tests : suite d'intégration complète 455 réussis (6 ignorés), 257 unitaires, 281 frontend.
+
+## Clôture des points ouverts de la phase 7 (17 décembre 2026)
+- **Revue de sécurité indépendante** : aucun constat critique ni élevé ; 2 faibles corrigés (croisements, périmètre superviseur) ; verrouillage de comptes : décision ouverte (voir conformite-et-exploitation.md §10).
+- **Test de charge réel** (formation, 200 comptes) : 0 erreur en régime continu, rafale synchronisée limitée par la concurrence d'instance ; défauts trouvés : pare-feu 8 Ko, import lent (limite 100 lignes), métriques App Runner sans ServiceID (corrigées).
+- **PostgreSQL 18.7** : formation puis production (instantané `sengp-survey-pre-pg18-20261217`), suite complète 458 tests réussis sur PostgreSQL 18. **SDK AWS v3** pour le registre DynamoDB.

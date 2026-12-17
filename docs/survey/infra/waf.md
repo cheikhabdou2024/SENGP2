@@ -19,7 +19,7 @@ La règle `allow-operators` est **retirée**. Action par défaut : ALLOW. Règle
 |---|---|---|
 | 10 | `AWSManagedRulesAmazonIpReputationList` | Block |
 | 20 | `AWSManagedRulesKnownBadInputsRuleSet` | Block |
-| 30 | `AWSManagedRulesCommonRuleSet` — **vérifier** que `SizeRestriction_BODY` (8 Ko) ne bloque pas un entretien réel ; sinon passer cette règle seule en Count, la taille étant déjà limitée à 100 Ko par le service | Block |
+| 30 | `AWSManagedRulesCommonRuleSet` — **vérifier** que `SizeRestrictions_BODY` (8 Ko ; **le nom exact est avec un « s »**, la consigne « Count » écrite sans « s » ne faisait rien : constaté le 17/12/2026, corrigée sur la politique en attente d'accord) ne bloque pas un entretien réel ; sinon passer cette règle seule en Count, la taille étant déjà limitée à 100 Ko par le service | Block |
 | 40 | `rate-login` : règle basée sur le taux, **200 requêtes / 5 min / IP**, restreinte à l'URI se terminant par `/api/v1/survey/auth/login` | Block |
 | 50 | `rate-general` : **20 000 requêtes / 5 min / IP** | Block |
 
