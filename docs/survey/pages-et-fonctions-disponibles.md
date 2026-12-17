@@ -22,6 +22,7 @@ Objectif : `https://campagne.sengp.co` n'affiche que ce qui fonctionne réelleme
 | Collecte hors ligne (phase 2) | enquêteur | brouillon repris, entretien conservé chiffré sans réseau puis envoyé automatiquement, questionnaire en cache (voir collecte-hors-ligne.md) |
 | Contrôle qualité (controle.html) | superviseur (son équipe), administrateur | signalements automatiques, file à contrôler, valider / signaler / rejeter avec motif, indicateurs par enquêteur (phase 3) |
 | Résultats (resultats.html, menus Statistiques et Exports) | administrateur (tout + export CSV), superviseur (son équipe) | répartitions par question, croisements, évolution, filtre de zone ; effectifs < 5 masqués ; export CSV pseudonymisé et audité (phase 4, voir resultats-et-exports.md) |
+| Conformité (conformite.html) | administrateur | conservation des données (suppression automatique 24 mois après la clôture d'une campagne), dernières suppressions, registre des demandes d'effacement avec délai de 30 jours (phase 7, voir conformite-et-exploitation.md) |
 | Tableau de bord administrateur (admin.html) | administrateur | entretiens retenus, à contrôler, évolution 30 jours, campagnes avec avancement (phase 4) |
 
 ## Désactivé ou masqué, avec explication

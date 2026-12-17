@@ -70,3 +70,11 @@ Collecte : réponse 503 `COLLECTION_DISABLED` ; aucune clé HMAC, aucun registre
 - **Éditeur de questionnaires** (voir `editeur-de-questionnaires.md`) : migration 015 (famille, validation du consentement enregistrée, déclencheur de garde ; la V1 reçoit sa famille `sengp-voyageurs-gp`), 6 routes (65 au total), image `717ccddaf05f`.
 - Formation : migration, isolation, service, frontend ; 15/15 contrôles en navigateur réel (création, modèle, condition vers la question précédente, enregistrement, aperçu, problème signalé en français, publication avec attestation, verrouillage, nouvelle version). Production : instantané `sengp-survey-pre-phase6-20261216`, migration, isolation, service, frontend. Accès temporaires fermés, migrateur NOLOGIN.
 - Tests : suite d'intégration complète verte (dont 10 tests de l'éditeur), 250 unitaires, 277 frontend.
+
+## Phase 7 (17 décembre 2026)
+- **Conformité et exploitation** (voir conformite-et-exploitation.md) : conservation de **24 mois après la clôture** (décision du propriétaire), suppression automatique toutes les 6 h, écran Conformité, registre des demandes d'effacement (30 jours), notification 30 jours avant l'échéance. Migration 016, image 7f6d8b0303dd, routes 65 → 69.
+- **Défaut corrigé** : 195 refus sur 200 envois simultanés (connexion du pool gardée pendant une seconde demande). Régression testée.
+- **Essai de restauration** (formation) : 28 min 2 s, contenu identique, isolation réussie ; RPO observé ≈ 3 min. Instance de test supprimée.
+- **Surveillance** : tableau de bord CloudWatch sengp-survey, alarmes RDS (processeur, stockage, connexions, mémoire) et App Runner (5xx), alarme de la tâche de conservation, abonnement aux événements RDS (sauvegardes) sur le sujet SNS sengp-survey-alerts — **abonnement e-mail toujours « en attente de confirmation »**.
+- Formation : migration, isolation, service, frontend ; 10/10 contrôles en navigateur réel (conservation, registre complet, retard, identifiant invalide refusé, CSP). Production : instantané sengp-survey-pre-phase7-20261217, migration 016, isolation (35 contrôles) réussie, service, frontend ; /ready 200, nouvelles routes 401 sans jeton, aucune alarme, SEN GP principal inchangé. Accès temporaires fermés, migrateur NOLOGIN.
+- Tests : suite d'intégration complète 455 réussis (6 ignorés), 257 unitaires, 281 frontend.
