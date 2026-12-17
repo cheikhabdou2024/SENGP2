@@ -1,14 +1,21 @@
 import { dynamoLikeFromV3, normalizeV3Error, isTransientDynamoError, DynamoLedger } from '../../src/survey/erasureLedgerDynamo';
 
 // Les vraies classes de commande du SDK v3 (dépendance de développement) : on vérifie que les paramètres traversent tels quels, sans réseau.
-// eslint-disable-next-line @typescript-eslint/no-var-requires
-const sdk = require('@aws-sdk/client-dynamodb');
+// Le paquet est installé sur le poste d'administration (npm install --no-save @aws-sdk/client-dynamodb) : s'il est absent (CI), des classes de commande équivalentes le remplacent.
+const fakeCommand = (name: string) => ({ [name]: class { constructor(public input: unknown) {} } })[name];
+let sdk: Record<string, unknown>;
+try {
+  // eslint-disable-next-line @typescript-eslint/no-var-requires
+  sdk = require('@aws-sdk/client-dynamodb');
+} catch {
+  sdk = { PutItemCommand: fakeCommand('PutItemCommand'), GetItemCommand: fakeCommand('GetItemCommand'), UpdateItemCommand: fakeCommand('UpdateItemCommand'), ScanCommand: fakeCommand('ScanCommand') };
+}
 
 describe('adaptateur AWS SDK v3', () => {
   it('transmet chaque opération au client dans la commande correspondante, avec les mêmes paramètres', async () => {
     const sent: Array<{ name: string; input: unknown }> = [];
     const client = { send: async (cmd: { constructor: { name: string }; input: unknown }) => { sent.push({ name: cmd.constructor.name, input: cmd.input }); return { Item: undefined, Items: [] }; } };
-    const d = dynamoLikeFromV3(client, sdk);
+    const d = dynamoLikeFromV3(client, sdk as never);
     await d.putItem({ TableName: 't', Item: { a: { S: 'x' } }, ConditionExpression: 'attribute_not_exists(a)' }).promise();
     await d.getItem({ TableName: 't', Key: { a: { S: 'x' } }, ConsistentRead: true }).promise();
     await d.updateItem({ TableName: 't', Key: { a: { S: 'x' } }, UpdateExpression: 'SET #s = :v', ConditionExpression: '#s = :p', ExpressionAttributeNames: { '#s': 's' }, ExpressionAttributeValues: { ':v': { S: '1' }, ':p': { S: '0' } } }).promise();
@@ -46,7 +53,7 @@ describe('adaptateur AWS SDK v3', () => {
         return { Items: [...store.values()] };
       },
     };
-    const ledger = new DynamoLedger({ client: dynamoLikeFromV3(client, sdk), tableName: 'sengp-test-ledger', sleep: async () => undefined });
+    const ledger = new DynamoLedger({ client: dynamoLikeFromV3(client, sdk as never), tableName: 'sengp-test-ledger', sleep: async () => undefined });
     const h = 'a'.repeat(64);
     const entry = { v: 1 as const, operation_id: '5b8f6c3e-1d42-4e0a-9a57-0c1f2b3d4e5f', request_hmac: h, key_version: 1, status: 'pending' as const, outcome: 'pending' as const, rows_removed: 0, erased_at: new Date().toISOString() };
     const first = await ledger.begin(entry);
