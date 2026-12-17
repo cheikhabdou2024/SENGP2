@@ -10,7 +10,7 @@ import { inviteAccount } from './tokens.service';
  * superviseurs d'abord, puis enquêteurs rattachés ; chaque compte reçoit une invitation et un mot de passe aléatoire que personne ne connaît).
  * Colonnes : email, full_name, role (investigator | supervisor), supervisor_email (facultatif, enquêteurs), zone (facultatif). Séparateur « ; » ou « , ».
  */
-export const IMPORT_MAX_ROWS = 100; // ~0,7 s par compte sur l'instance actuelle (une requête dure au plus 120 s) et corps < 8 Ko exigé par le pare-feu (mesuré en formation, 17/12/2026)
+export const IMPORT_MAX_ROWS = 40; // chiffrement des mots de passe : 100 comptes dépassent 120 s (504) sur l'instance actuelle, 40 passent en ~30 s (mesuré en formation, 17/12/2026)
 export const IMPORT_MAX_BYTES = 100_000;
 
 export interface ImportRow {

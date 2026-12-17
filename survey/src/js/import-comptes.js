@@ -41,7 +41,7 @@
     say('');
     current = csv;
     Api.importAccounts(csv, false).then(function (r) {
-      if (!r.ok) { $('report').hidden = true; say(r.code === 'IMPORT_BAD_HEADER' ? 'Colonnes manquantes : email, full_name et role sont obligatoires.' : r.code === 'IMPORT_TOO_LARGE' ? 'Fichier trop volumineux (100 lignes au plus).' : (r.message || 'Aperçu impossible.')); return; }
+      if (!r.ok) { $('report').hidden = true; say(r.code === 'IMPORT_BAD_HEADER' ? 'Colonnes manquantes : email, full_name et role sont obligatoires.' : r.code === 'IMPORT_TOO_LARGE' ? 'Fichier trop volumineux (40 lignes au plus).' : (r.message || 'Aperçu impossible.')); return; }
       render(r.data, false);
     });
   }

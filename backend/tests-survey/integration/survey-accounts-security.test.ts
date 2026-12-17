@@ -302,7 +302,7 @@ describe('import CSV de comptes', () => {
     const sup = await mk('supervisor');
     expect((await api().post(`${API}/accounts/import`).set(sAuth(admin)).send({ csv: 'email;role\r\na@b.co;investigator' })).body.code).toBe('IMPORT_BAD_HEADER');
     expect((await api().post(`${API}/accounts/import`).set(sAuth(admin)).send({ csv: 'email;full_name;role' })).body.code).toBe('IMPORT_EMPTY');
-    const many = ['email;full_name;role', ...Array.from({ length: 101 }, (_, i) => `u${i}@example.org;User ${i};investigator`)].join('\n');
+    const many = ['email;full_name;role', ...Array.from({ length: 41 }, (_, i) => `u${i}@example.org;User ${i};investigator`)].join('\n');
     expect((await api().post(`${API}/accounts/import`).set(sAuth(admin)).send({ csv: many })).status).toBe(413);
     expect((await api().post(`${API}/accounts/import`).set(sAuth(sup)).send({ csv: CSV })).status).toBe(403);
   });

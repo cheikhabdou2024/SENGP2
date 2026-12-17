@@ -32,7 +32,7 @@ La création classique avec mot de passe provisoire reste possible (formulaires 
 
 ## 4. Import CSV de comptes (administrateur)
 
-Page **Inviter des comptes** : une personne ou un fichier (100 lignes au plus : environ 0,7 s par compte sur l'instance actuelle et corps limité à 8 Ko par le pare-feu ; au-delà, plusieurs fichiers). Colonnes `email;full_name;role;supervisor_email;zone` (séparateur `;` ou `,`). **Aperçu** ligne par ligne (aucune écriture : adresse invalide, déjà utilisée, doublon, rôle inconnu, superviseur introuvable), puis **création en bloc refusée s'il reste une erreur** ; superviseurs créés avant les enquêteurs qui leur sont rattachés ; chaque compte reçoit une invitation et un mot de passe aléatoire inconnu de tous. Les noms commençant par `=`, `+`, `-`, `@` sont neutralisés (rapport rouvert dans un tableur).
+Page **Inviter des comptes** : une personne ou un fichier (40 lignes au plus : le chiffrement des mots de passe prend environ 1 s par compte sur l'instance actuelle et 100 lignes dépassent le délai de 120 s ; au-delà, plusieurs fichiers). Colonnes `email;full_name;role;supervisor_email;zone` (séparateur `;` ou `,`). **Aperçu** ligne par ligne (aucune écriture : adresse invalide, déjà utilisée, doublon, rôle inconnu, superviseur introuvable), puis **création en bloc refusée s'il reste une erreur** ; superviseurs créés avant les enquêteurs qui leur sont rattachés ; chaque compte reçoit une invitation et un mot de passe aléatoire inconnu de tous. Les noms commençant par `=`, `+`, `-`, `@` sont neutralisés (rapport rouvert dans un tableur).
 
 ## 5. Notifications internes
 
