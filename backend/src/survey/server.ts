@@ -8,6 +8,7 @@ import { startupCollectionState } from './collection';
 import { assertEnvironmentMatchesDatabase } from './environment';
 import { log } from './log';
 import { purgeRateEvents } from './rateLimit/limiter';
+import { startRetentionJob } from './retention.service';
 
 /**
  * Point d'entrée du service SEN GP Survey : démarre UNIQUEMENT l'application Survey (dist/survey/server.js).
@@ -66,6 +67,7 @@ async function main(): Promise<void> {
       return fail('config');
     }
     if (cfg.enabled) setInterval(() => void purgeRateEvents(), 60_000).unref();
+    if (cfg.enabled) startRetentionJob();
   }
 
   const server: http.Server = app.listen(port, '0.0.0.0', () => log.info({ event: 'listening' }));

@@ -73,6 +73,8 @@ const SHELL = [
   'js/questionnaires.js',
   'editeur-questionnaire.html',
   'js/editeur-questionnaire.js',
+  'conformite.html',
+  'js/conformite.js',
   'js/avancement.js',
   'nouvelle-campagne.html',
   'js/nouvelle-campagne.js',

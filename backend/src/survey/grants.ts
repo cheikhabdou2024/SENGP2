@@ -12,6 +12,7 @@ export const OWNER_TABLES = [
   'audit_log', 'idempotency_keys', 'erasure_log', 'schema_migrations',
   'zones', 'campaign_assignments', 'campaign_quotas', 'campaign_events', 'response_reviews',
   'account_tokens', 'account_totp', 'account_recovery_codes', 'notifications',
+  'retention_runs', 'erasure_requests',
 ] as const;
 /** Tables internes du limiteur, propriété de survey_rate_owner : aucun accès direct pour l'application. */
 export const RATE_TABLES = ['rate_events', 'rate_state'] as const;
@@ -43,6 +44,9 @@ export const APP_PRIVILEGES: Matrix = {
   account_totp: ['SELECT', 'INSERT', 'UPDATE'],
   account_recovery_codes: ['SELECT', 'INSERT', 'UPDATE'],
   notifications: ['SELECT', 'INSERT', 'UPDATE'],
+  // Phase 7 : historique des purges (lecture seule : les lignes sont écrites par la fonction retention_purge) et registre des demandes d'effacement (suivi, jamais de DELETE).
+  retention_runs: ['SELECT'],
+  erasure_requests: ['SELECT', 'INSERT', 'UPDATE'],
 };
 
 /** Rôle d'effacement (NOLOGIN) : utilisé uniquement par la CLI administrative, jamais par le processus HTTP. */
@@ -88,6 +92,9 @@ export const APP_FUNCTIONS = [
   'rate_purge()',
   'idempotency_purge_expired(integer)',
   'supervision_changed_since(uuid,timestamp with time zone)',
+  'retention_overview()',
+  'retention_purge(integer)',
+  'housekeeping_purge(integer)',
 ] as const;
 
 /** Ordre de grâce : l'instruction SQL de (ré)application, exécutée sous `SET ROLE survey_owner`. */

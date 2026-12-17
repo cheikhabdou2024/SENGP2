@@ -158,9 +158,9 @@ describe('fonctions SECURITY DEFINER', () => {
   it('toutes les fonctions rate_* : SECURITY DEFINER, search_path fixé, propriétaire survey_rate_owner, EXECUTE retiré à PUBLIC et donné à survey_app seulement', async () => {
     const fns = await q<any>(
       `SELECT p.oid, p.proname, p.prosecdef, p.proconfig, p.proacl::text AS acl, pg_get_function_identity_arguments(p.oid) AS args
-         FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace WHERE n.nspname = 'survey' AND (p.proname LIKE 'rate\\_%' OR p.proname IN ('idempotency_purge_expired', 'supervision_changed_since'))`
+         FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace WHERE n.nspname = 'survey' AND (p.proname LIKE 'rate\\_%' OR p.proname IN ('idempotency_purge_expired', 'supervision_changed_since', 'retention_overview', 'retention_purge', 'housekeeping_purge'))`
     );
-    expect(fns.map((f) => f.proname).sort()).toEqual(['idempotency_purge_expired', 'rate_consume', 'rate_finalize_login', 'rate_purge', 'rate_reserve_login', 'rate_reset_account', 'supervision_changed_since']);
+    expect(fns.map((f) => f.proname).sort()).toEqual(['housekeeping_purge', 'idempotency_purge_expired', 'rate_consume', 'rate_finalize_login', 'rate_purge', 'rate_reserve_login', 'rate_reset_account', 'retention_overview', 'retention_purge', 'supervision_changed_since']);
     for (const f of fns) {
       expect(f.prosecdef).toBe(true);
       expect(f.proconfig).toContain('search_path=pg_catalog, survey, pg_temp');
@@ -170,7 +170,7 @@ describe('fonctions SECURITY DEFINER', () => {
       expect((await q<any>(`SELECT has_function_privilege('public', $1::oid, 'EXECUTE') AS ok`, [f.oid]))[0].ok).toBe(false);
     }
     expect(APP_FUNCTIONS).toHaveLength(fns.length);
-    expect(fns.length).toBe(7);
+    expect(fns.length).toBe(10);
     for (const sig of APP_FUNCTIONS) expect((await q<any>(`SELECT has_function_privilege($1, $2::regprocedure, 'EXECUTE') AS ok`, [ROLE_APP, `survey.${sig}`]))[0].ok).toBe(true);
     // Les fonctions de limiteur ne peuvent être exécutées par aucun autre rôle Survey.
     for (const r of [ROLE_ERASURE, ROLE_MIGRATOR]) expect((await q<any>(`SELECT has_function_privilege($1, 'survey.rate_purge()'::regprocedure, 'EXECUTE') AS ok`, [r]))[0].ok).toBe(false);

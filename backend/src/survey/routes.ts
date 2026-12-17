@@ -25,10 +25,12 @@ import * as lifecycle from './lifecycle.service';
 import * as review from './review.service';
 import * as reporting from './reporting.service';
 import * as questionnaires from './questionnaires.service';
+import * as retention from './retention.service';
+import * as erasureRequests from './erasureRequests.service';
 import { BASES, Basis } from './reporting';
 
 /**
- * Routes de SEN GP Survey : exactement 65 (25 + 13 de la phase 1 + 4 de la phase 3 + 4 de la phase 4 + 13 de la phase 5 + 6 de la phase 6), sous /api/v1/survey (voir tests/survey/surface). Toute autre route répond 404.
+ * Routes de SEN GP Survey : exactement 69 (25 + 13 de la phase 1 + 4 de la phase 3 + 4 de la phase 4 + 13 de la phase 5 + 6 de la phase 6 + 4 de la phase 7), sous /api/v1/survey (voir tests/survey/surface). Toute autre route répond 404.
  * Chaque route métier déclare EXPLICITEMENT son type de limite (`limitRead` / `limitWrite`), après l'authentification.
  * Aucune route de suppression ni de modification générale des campagnes ; le cycle de vie (activer, pause, reprise, clôture) passe par des routes dédiées ; aucune création de compte hors enquêteurs et superviseurs.
  */
@@ -1033,6 +1035,39 @@ router.get(
     // `data` reste la liste (compatibilité) ; les totaux EXACTS (jamais déduits de la liste tronquée) sont dans `meta`.
     return ResponseUtil.success(res, r.items, undefined, { total: r.total, today: r.today });
   })
+);
+
+// --- Conformité (phase 7, administrateur) ----------------------------------------------------------------
+// Conservation : 24 mois après la clôture d'une campagne (purge automatique, voir retention.service). Registre des demandes d'effacement : SUIVI seulement,
+// l'effacement lui-même reste une procédure d'exploitation (jamais exécuté par le service web).
+const compliance = requireSurveyPermission('compliance:manage');
+router.get('/compliance/retention', surveyAuth, limitRead, compliance, wrap(async (_req, res) => ResponseUtil.success(res, await retention.overview())));
+router.get('/erasure-requests', surveyAuth, limitRead, compliance, validate([query('status').optional().isIn(['open', 'all'])]),
+  wrap(async (req, res) => ResponseUtil.success(res, await erasureRequests.list(req.query.status as string | undefined))));
+router.post(
+  '/erasure-requests',
+  surveyAuth,
+  limitWrite,
+  compliance,
+  validate([
+    body('channel').isIn([...erasureRequests.CHANNELS]).withMessage('Invalid channel'),
+    body('received_on').optional({ values: 'null' }).isISO8601({ strict: true, strictSeparator: true }).withMessage('Invalid received_on'),
+    body('note').optional({ values: 'null' }).isString().isLength({ max: 400 }).withMessage('Note too long'),
+  ]),
+  wrap(async (req, res) => ResponseUtil.created(res, await erasureRequests.create({ channel: req.body.channel, received_on: req.body.received_on || undefined, note: req.body.note || undefined }, actorOf(req))))
+);
+router.patch(
+  '/erasure-requests/:id',
+  surveyAuth,
+  limitWrite,
+  compliance,
+  validate([
+    param('id').isUUID().withMessage('Invalid id'),
+    body('status').optional().isIn([...erasureRequests.STATUSES]).withMessage('Invalid status'),
+    body('operation_id').optional({ values: 'null' }).isUUID().withMessage('Invalid operation_id'),
+    body('note').optional({ values: 'null' }).isString().isLength({ max: 400 }).withMessage('Note too long'),
+  ]),
+  wrap(async (req, res) => ResponseUtil.success(res, await erasureRequests.update(req.params.id, { status: req.body.status, operation_id: req.body.operation_id, note: req.body.note }, actorOf(req))))
 );
 
 export default router;

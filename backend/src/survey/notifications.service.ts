@@ -50,6 +50,7 @@ export function weekKey(d: Date = new Date()): string {
 export async function refreshDerived(user: SurveyUser): Promise<void> {
   if (user.role === 'investigator') return;
   const pool = getSurveyPool();
+  if (user.role === 'survey_admin') await notifyRetention(user.id).catch(() => undefined);
   const params: unknown[] = [];
   let scope = '';
   if (user.role === 'supervisor') { params.push(user.id); scope = `AND i.supervisor_id = $1`; }
@@ -72,6 +73,16 @@ export async function refreshDerived(user: SurveyUser): Promise<void> {
     `SELECT COUNT(*)::int AS n FROM survey.responses r JOIN survey.accounts i ON i.id = r.investigator_id
       WHERE ${COUNTED} AND ${FLAGGED} AND ${HUMAN} IS NULL ${scope}`, params)).rows[0].n;
   if (rev > 0) await notify(pool, user.id, 'to_review', `${rev} entretien(s) signalé(s) à contrôler`, null, 'controle.html', `to_review:${new Date().toISOString().slice(0, 10)}`);
+}
+
+/** Conservation proche (administrateur) : campagne dont les entretiens seront supprimés sous 30 jours (une notification par campagne). */
+async function notifyRetention(adminId: string): Promise<void> {
+  const rows = (await getSurveyPool().query(
+    `SELECT campaign_id, name, due_at FROM survey.retention_overview() WHERE responses > 0 AND due_at > NOW() AND due_at <= NOW() + INTERVAL '30 days'`)).rows;
+  for (const r of rows) {
+    await notify(getSurveyPool(), adminId, 'retention_due', `Suppression prévue : ${r.name}`,
+      `Les entretiens seront supprimés le ${new Date(r.due_at).toISOString().slice(0, 10)}. Exportez-les avant cette date si nécessaire.`, 'conformite.html', `retention:${r.campaign_id}`);
+  }
 }
 
 export async function list(user: SurveyUser, limit: number, unreadOnly: boolean) {

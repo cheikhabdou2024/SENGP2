@@ -152,6 +152,10 @@ export async function submitInterview(user: SurveyUser, input: SubmitInterviewIn
   }))).digest();
 
   const client = await getSurveyPool().connect();
+  // La connexion est RENDUE au pool avant toute autre requête du pool (relecture, notifications) : la garder pendant qu'on en demande une seconde
+  // fait s'attendre mutuellement les requêtes simultanées dès qu'elles sont aussi nombreuses que les connexions (mesuré : 195 refus 503 sur 200 envois simultanés).
+  let released = false;
+  const give = () => { if (!released) { released = true; client.release(); } };
   try {
     await client.query('BEGIN');
     const inserted = await client.query(
@@ -166,6 +170,7 @@ export async function submitInterview(user: SurveyUser, input: SubmitInterviewIn
     );
     if (!inserted.rowCount) {
       await client.query('ROLLBACK');
+      give();
       const existing = await getSurveyPool().query(
         `SELECT ${COLUMNS}, erasure_ref_hmac, erasure_key_version, submission_hash
            FROM survey.responses WHERE client_uuid = $1 AND investigator_id = $2`,
@@ -218,6 +223,7 @@ export async function submitInterview(user: SurveyUser, input: SubmitInterviewIn
       [user.id, user.role, response.id, JSON.stringify({ questionnaire_version: response.questionnaire_version })]
     );
     await client.query('COMMIT');
+    give();
     // Notifications (au mieux : un échec ici n'annule jamais l'entretien déjà enregistré).
     try {
       const pool = getSurveyPool();
@@ -231,7 +237,7 @@ export async function submitInterview(user: SurveyUser, input: SubmitInterviewIn
     await client.query('ROLLBACK').catch(() => undefined);
     throw e;
   } finally {
-    client.release();
+    give();
   }
 }
 

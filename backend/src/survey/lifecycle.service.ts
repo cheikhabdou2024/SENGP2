@@ -146,6 +146,7 @@ export interface AssignInput { investigator_id: string; zone_id?: string | null;
 
 export async function assignInvestigator(campaignId: string, input: AssignInput, actor: AuditActor) {
   const client = await getSurveyPool().connect();
+  let released = false;
   try {
     await client.query('BEGIN');
     await lockOpenCampaign(client, campaignId);
@@ -167,6 +168,8 @@ export async function assignInvestigator(campaignId: string, input: AssignInput,
     );
     await surveyAuditTx(client, actor, 'campaign.investigator_assigned', { type: 'campaign', id: campaignId }, undefined, { assignment_id: r.rows[0].id });
     await client.query('COMMIT');
+    client.release(); // rendue au pool avant les requêtes suivantes (voir responses.service)
+    released = true;
     try {
       const camp = (await getSurveyPool().query(`SELECT name FROM survey.campaigns WHERE id = $1`, [campaignId])).rows[0];
       await notify(getSurveyPool(), input.investigator_id, 'assignment', 'Nouvelle campagne affectée', camp ? `Vous êtes affecté(e) à « ${camp.name} ».` : null, 'enqueteur.html', `assignment:${r.rows[0].id}:${Date.now()}`);
@@ -176,7 +179,7 @@ export async function assignInvestigator(campaignId: string, input: AssignInput,
     await client.query('ROLLBACK').catch(() => undefined);
     throw e;
   } finally {
-    client.release();
+    if (!released) client.release();
   }
 }
 

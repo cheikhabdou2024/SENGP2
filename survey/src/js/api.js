@@ -65,6 +65,10 @@
   }
 
   window.SurveyApi = {
+    retentionOverview: function () { return request('GET', '/compliance/retention'); },
+    erasureRequests: function () { return request('GET', '/erasure-requests'); },
+    erasureRequestCreate: function (payload) { return request('POST', '/erasure-requests', payload); },
+    erasureRequestUpdate: function (id, payload) { return request('PATCH', '/erasure-requests/' + encodeURIComponent(id), payload); },
     questionnairesList: function () { return request('GET', '/questionnaires'); },
     questionnaireGet: function (id) { return request('GET', '/questionnaires/' + encodeURIComponent(id)); },
     questionnaireCreate: function (payload) { return request('POST', '/questionnaires', payload); },

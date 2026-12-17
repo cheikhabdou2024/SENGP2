@@ -1,7 +1,7 @@
 import router from '../../src/survey/routes';
 import { rateKindOf } from '../../src/survey/rateLimit/middleware';
 
-/** Surface de l'API Survey : exactement 65 routes, aucune autre, et un type de limite EXPLICITE sur chaque route authentifiée. */
+/** Surface de l'API Survey : exactement 69 routes, aucune autre, et un type de limite EXPLICITE sur chaque route authentifiée. */
 const EXPECTED = [
   'GET /health', 'GET /ready',
   'POST /auth/login', 'GET /auth/me', 'POST /auth/change-password',
@@ -25,6 +25,8 @@ const EXPECTED = [
   'POST /accounts/:id/invite', 'POST /accounts/import', 'GET /notifications', 'POST /notifications/read',
   // Phase 6 : éditeur de questionnaires.
   'GET /questionnaires', 'POST /questionnaires', 'GET /questionnaires/:id', 'PUT /questionnaires/:id', 'POST /questionnaires/:id/publish', 'POST /questionnaires/:id/retire',
+  // Phase 7 : conformité (conservation, registre des demandes d'effacement).
+  'GET /compliance/retention', 'GET /erasure-requests', 'POST /erasure-requests', 'PATCH /erasure-requests/:id',
 ];
 
 const REMOVED = [
@@ -37,9 +39,9 @@ const routes = (router as unknown as { stack: Layer[] }).stack
   .flatMap((l) => Object.keys(l.route!.methods).map((m) => ({ id: `${m.toUpperCase()} ${l.route!.path}`, method: m.toUpperCase(), handlers: l.route!.stack.map((s) => s.handle) })));
 
 describe('surface de l\'API Survey', () => {
-  it('expose exactement les 65 routes prévues', () => {
+  it('expose exactement les 69 routes prévues', () => {
     expect(routes.map((r) => r.id).sort()).toEqual([...EXPECTED].sort());
-    expect(routes).toHaveLength(65);
+    expect(routes).toHaveLength(69);
   });
 
   it('n\'expose aucune des routes supprimées', () => {
