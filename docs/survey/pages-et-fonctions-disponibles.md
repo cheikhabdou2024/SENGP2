@@ -23,6 +23,9 @@ Objectif : `https://campagne.sengp.co` n'affiche que ce qui fonctionne réelleme
 | Contrôle qualité (controle.html) | superviseur (son équipe), administrateur | signalements automatiques, file à contrôler, valider / signaler / rejeter avec motif, indicateurs par enquêteur (phase 3) |
 | Résultats (resultats.html, menus Statistiques et Exports) | administrateur (tout + export CSV), superviseur (son équipe) | répartitions par question, croisements, évolution, filtre de zone ; effectifs < 5 masqués ; export CSV pseudonymisé et audité (phase 4, voir resultats-et-exports.md) |
 | Conformité (conformite.html) | administrateur | conservation des données (suppression automatique 24 mois après la clôture d'une campagne), dernières suppressions, registre des demandes d'effacement avec délai de 30 jours (phase 7, voir conformite-et-exploitation.md) |
+| Questionnaires (questionnaires.html, editeur-questionnaire.html) | administrateur | édition, versions, publication (corps de requête jusqu'à 100 Ko depuis le passage de la règle de taille du pare-feu en comptage) |
+| Inviter des comptes (import-comptes.html) | administrateur | import CSV avec aperçu, **40 lignes au plus** par fichier (au-delà, plusieurs fichiers) |
+| Notifications (notifications.html) | tous les rôles | liste et cloche dans l'application ; pas de notification push (phase 8) |
 | Tableau de bord administrateur (admin.html) | administrateur | entretiens retenus, à contrôler, évolution 30 jours, campagnes avec avancement (phase 4) |
 
 ## Désactivé ou masqué, avec explication
@@ -30,8 +33,8 @@ Objectif : `https://campagne.sengp.co` n'affiche que ce qui fonctionne réelleme
 | Élément | État affiché | Raison |
 |---|---|---|
 | « Nouvel entretien » (tableau de bord enquêteur) | grisé + « Aucun questionnaire n'est ouvert pour le moment » tant que l'API répond 404, ou « La collecte n'est pas encore ouverte » tant que la clé d'effacement n'est pas configurée (503 `COLLECTION_DISABLED`, aucune écriture) | le questionnaire V1 n'est publié qu'après validation juridique du consentement et test de la procédure d'effacement (étape G9) |
-| Menu Enquêtes, Questionnaires, Paramètres | « Bientôt », non cliquable | pas de page ni d'API |
-| Notifications (cloche) | bouton désactivé | non implémentées |
+| Menu Enquêtes et Paramètres | « Bientôt », non cliquable | pas de page ni d'API |
+| Notifications push, application Android, intégrations externes | absents | phase 8 (optionnelle) |
 
 ## Ce qui n'existe pas et ne sera pas simulé
 Aucune donnée d'exemple n'est insérée en base ou dans les pages. Les comptes sont créés par l'administrateur réel (commande `survey:create-admin`, étape G4) ; les entretiens n'existent que s'ils ont été saisis par un enquêteur réel après la publication du questionnaire.
