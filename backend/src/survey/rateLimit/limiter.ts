@@ -13,6 +13,8 @@ export interface LoginReservation {
   requestId: string;
   ipKey: Buffer;
   accountKey: Buffer;
+  /** Couple (e-mail, adresse) : le blocage de 5 échecs porte sur ce couple ; `accountKey` n'est plus que le plafond global (migration 017). */
+  pairKey: Buffer;
 }
 
 export type ReserveOutcome =
@@ -26,11 +28,12 @@ export async function reserveLogin(secret: string, rawIp: string | undefined, em
     requestId: crypto.randomUUID(),
     ipKey: hmacKey(secret, 'ip', normalizeIp(rawIp)),
     accountKey: hmacKey(secret, 'email', normalizeEmail(email)),
+    pairKey: hmacKey(secret, 'account', `${normalizeEmail(email)}|${normalizeIp(rawIp)}`),
   };
   try {
     const r = await db.query(
-      'SELECT * FROM survey.rate_reserve_login($1, $2, $3)',
-      [reservation.requestId, reservation.ipKey, reservation.accountKey]
+      'SELECT * FROM survey.rate_reserve_login($1, $2, $3, $4)',
+      [reservation.requestId, reservation.ipKey, reservation.accountKey, reservation.pairKey]
     );
     const row = r.rows[0];
     if (!row.allowed) return { allowed: false, retryAfterSeconds: row.retry_after_seconds, bucket: row.blocked_bucket };
@@ -46,7 +49,7 @@ export async function reserveLogin(secret: string, rawIp: string | undefined, em
 
 export async function finalizeLogin(res: LoginReservation, success: boolean, db: Db = getSurveyPool()): Promise<void> {
   try {
-    await db.query('SELECT survey.rate_finalize_login($1, $2, $3, $4)', [res.requestId, res.ipKey, res.accountKey, success]);
+    await db.query('SELECT survey.rate_finalize_login($1, $2, $3, $4, $5)', [res.requestId, res.ipKey, res.accountKey, res.pairKey, success]);
   } catch {
     throw new LimiterUnavailable();
   }

@@ -13,8 +13,10 @@ export interface Threshold {
 export const RATE_WINDOW_MINUTES = 15;
 
 export const THRESHOLDS = {
-  /** Échecs de connexion par compte (e-mail normalisé). */
-  loginAccountFailure: { limit: 5, alert: 4 },
+  /** Échecs de connexion par couple (e-mail normalisé, adresse) : un tiers ne peut pas bloquer un compte depuis une autre adresse (migration 017). */
+  loginPairFailure: { limit: 5, alert: 4 },
+  /** Plafond global d'échecs par compte (e-mail normalisé), toutes adresses confondues : garde-fou contre une attaque répartie. */
+  loginAccountFailure: { limit: 50, alert: 40 },
   /** Échecs de connexion par adresse (IPv6 regroupée en /64). */
   loginIpFailure: { limit: 150, alert: 75 },
   /** Toutes les tentatives de connexion par adresse, succès compris. */

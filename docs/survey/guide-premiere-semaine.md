@@ -41,7 +41,7 @@ Ce qui est grisé n'est **pas en panne** : c'est volontairement masqué tant que
 ### 0.4 Règles de sécurité à répéter à tout le monde
 1. **Un compte = une personne.** Pas de partage d'identifiants, même entre collègues.
 2. Mot de passe d'**au moins 10 caractères**. Il est **provisoire** à la première connexion : le site oblige à le changer.
-3. Après **5 échecs de connexion**, le compte est verrouillé temporairement (message « Compte verrouillé temporairement. Réessayez dans quelques minutes. »). **Attendre** ; ne pas multiplier les essais.
+3. Après **5 échecs de connexion depuis la même adresse**, la connexion est bloquée temporairement pour cette adresse (une autre adresse n'est pas bloquée) (message « Compte verrouillé temporairement. Réessayez dans quelques minutes. »). **Attendre** ; ne pas multiplier les essais.
 4. La session dure **12 heures** ; ensuite il faut se reconnecter.
 5. Se **déconnecter** sur un téléphone ou un ordinateur partagé (menu en haut à droite → Déconnexion).
 6. On ne **photographie** pas et on ne **recopie** pas les données des personnes interrogées en dehors de l'application.

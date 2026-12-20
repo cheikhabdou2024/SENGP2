@@ -146,7 +146,7 @@ Table **journalisée** `survey.rate_events (id, request_id, bucket, key_hash, oc
 
 | Fonction (propriétaire `survey_rate_owner`, SECURITY DEFINER, `search_path = pg_catalog, survey, pg_temp`, `EXECUTE` retiré à PUBLIC et donné à `survey_app`) | Rôle |
 |---|---|
-| `rate_reserve_login(request_id, ip, account)` | Réserve **atomiquement** 3 événements `pending` (`login_ip_total`, `login_ip_failure`, `login_account_failure`) ou refuse (429) sans aucune trace partielle ; renvoie les compteurs et `Retry-After` |
+| `rate_reserve_login(request_id, ip, account, pair)` | Réserve **atomiquement** 4 événements `pending` (`login_ip_total`, `login_ip_failure`, `login_account_failure` = plafond global de 50 par e-mail, `login_pair_failure` = 5 par couple e-mail + adresse ; migration 017) ou refuse (429) sans aucune trace partielle ; renvoie les compteurs et `Retry-After` |
 | `rate_finalize_login(request_id, ip, account, succès)` | Succès : l'événement de tentative totale reste compté, les deux événements de quota d'échec cessent de compter ; échec : les trois comptent. Idempotente ; un résultat contradictoire, une clé qui ne correspond pas ou une réservation inconnue sont refusés |
 | `rate_reset_account(account)` | Remise à zéro des échecs d'**un** compte (réinitialisation du mot de passe par un administrateur ; l'opération est auditée) |
 | `rate_consume(request_id, bucket, key)` | Lectures/écritures authentifiées par compte : refus 429 ou événement `consumed` ; les seuils (300/150/5 et 600/120) sont définis dans les fonctions SQL, non fournis par le rôle applicatif |

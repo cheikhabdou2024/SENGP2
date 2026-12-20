@@ -86,7 +86,8 @@ describe('CORS : une seule origine', () => {
 describe('configuration', () => {
   it('seuils initiaux exacts, centralisés', () => {
     expect(THRESHOLDS).toEqual({
-      loginAccountFailure: { limit: 5, alert: 4 },
+      loginPairFailure: { limit: 5, alert: 4 },
+      loginAccountFailure: { limit: 50, alert: 40 },
       loginIpFailure: { limit: 150, alert: 75 },
       loginIpTotal: { limit: 300, alert: 150 },
       read: { limit: 600 },

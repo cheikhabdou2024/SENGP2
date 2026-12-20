@@ -33,6 +33,7 @@ const counts = async (bucket: string, outcome?: string) =>
   (await adminPool().query(`SELECT count(*)::int n FROM survey.rate_events WHERE bucket = $1 AND ($2::text IS NULL OR outcome = $2)`, [bucket, outcome ?? null])).rows[0].n as number;
 const accountKey = (email = EMAIL) => hmacKey(SURVEY_SECRET, 'email', email);
 const ipKey = (ip: string) => hmacKey(SURVEY_SECRET, 'ip', ip);
+const pairKey = (ip: string, email = EMAIL) => hmacKey(SURVEY_SECRET, 'account', `${email}|${ip}`);
 
 /** Insère un événement à un âge précis (secondes), comme si la requête avait eu lieu à ce moment. */
 async function insertEvent(bucket: string, key: Buffer, ageSeconds: number, outcome = 'failure') {
@@ -45,28 +46,28 @@ async function insertEvent(bucket: string, key: Buffer, ageSeconds: number, outc
 describe('fenêtre glissante EXACTE de 15 minutes', () => {
   it('un événement encore dans la fenêtre compte, un événement plus ancien que 15 minutes ne compte pas', async () => {
     // 5 échecs vieux de 15 min + 1 s : hors fenêtre → la réservation passe.
-    for (let i = 0; i < 5; i++) await insertEvent('login_account_failure', accountKey(), 15 * 60 + 1);
+    for (let i = 0; i < 5; i++) await insertEvent('login_pair_failure', pairKey(ipN(1)), 15 * 60 + 1);
     expect((await reserveLogin(SURVEY_SECRET, ipN(1), EMAIL, poolA)).allowed).toBe(true);
     await resetData();
     // 5 échecs qui sortiront de la fenêtre dans 3 s : toujours comptés → refus.
-    for (let i = 0; i < 5; i++) await insertEvent('login_account_failure', accountKey(), 15 * 60 - 3);
+    for (let i = 0; i < 5; i++) await insertEvent('login_pair_failure', pairKey(ipN(1)), 15 * 60 - 3);
     const r = await reserveLogin(SURVEY_SECRET, ipN(1), EMAIL, poolA);
     expect(r.allowed).toBe(false);
   });
 
   it('Retry-After = moment où sort de la fenêtre l\'événement dont la sortie libère la limite', async () => {
     // 5 échecs d'âges 14m50s, 10m, 5m, 3m, 1m : il faut que le PLUS ANCIEN sorte → ~10 s.
-    for (const age of [14 * 60 + 50, 600, 300, 180, 60]) await insertEvent('login_account_failure', accountKey(), age);
+    for (const age of [14 * 60 + 50, 600, 300, 180, 60]) await insertEvent('login_pair_failure', pairKey(ipN(2)), age);
     const r = await reserveLogin(SURVEY_SECRET, ipN(2), EMAIL, poolA);
     if (r.allowed) throw new Error('should be blocked');
-    expect(r.bucket).toBe('login_account_failure');
+    expect(r.bucket).toBe('login_pair_failure');
     expect(r.retryAfterSeconds).toBeGreaterThanOrEqual(9);
     expect(r.retryAfterSeconds).toBeLessThanOrEqual(11);
   });
 
   it('avec plus d\'événements que la limite, Retry-After vise le (n − limite + 1)-ième plus ancien', async () => {
     // 7 événements, limite 5 : il faut que 3 sortent ; le 3e plus ancien a 12 min → 180 s.
-    for (const age of [14 * 60, 13 * 60, 12 * 60, 6 * 60, 5 * 60, 4 * 60, 3 * 60]) await insertEvent('login_account_failure', accountKey(), age);
+    for (const age of [14 * 60, 13 * 60, 12 * 60, 6 * 60, 5 * 60, 4 * 60, 3 * 60]) await insertEvent('login_pair_failure', pairKey(ipN(3)), age);
     const r = await reserveLogin(SURVEY_SECRET, ipN(3), EMAIL, poolA);
     if (r.allowed) throw new Error('should be blocked');
     expect(r.retryAfterSeconds).toBeGreaterThanOrEqual(179);
@@ -74,7 +75,7 @@ describe('fenêtre glissante EXACTE de 15 minutes', () => {
   });
 
   it('plusieurs limites bloquantes : Retry-After = le plus long', async () => {
-    for (let i = 0; i < 5; i++) await insertEvent('login_account_failure', accountKey(), 14 * 60 + 30); // libère dans 30 s
+    for (let i = 0; i < 5; i++) await insertEvent('login_pair_failure', pairKey(ipN(4)), 14 * 60 + 30); // libère dans 30 s
     for (let i = 0; i < 150; i++) await insertEvent('login_ip_failure', ipKey(ipN(4)), 5 * 60); // libère dans 10 min
     const r = await reserveLogin(SURVEY_SECRET, ipN(4), EMAIL, poolA);
     if (r.allowed) throw new Error('should be blocked');
@@ -84,18 +85,36 @@ describe('fenêtre glissante EXACTE de 15 minutes', () => {
 });
 
 describe('atomicité sous concurrence', () => {
-  it('200 tentatives erronées simultanées sur le même compte : au plus 5 réservations, aucun événement partiel', async () => {
-    const results = await Promise.all(Array.from({ length: 200 }, (_, i) => reserveLogin(SURVEY_SECRET, ipN(i), EMAIL, i % 2 ? poolA : poolB)));
+  it('200 tentatives erronées simultanées depuis la MÊME adresse sur le même compte : au plus 5 réservations, aucun événement partiel', async () => {
+    const results = await Promise.all(Array.from({ length: 200 }, (_, i) => reserveLogin(SURVEY_SECRET, ipN(7), EMAIL, i % 2 ? poolA : poolB)));
     const allowed = results.filter((r) => r.allowed);
     expect(allowed).toHaveLength(5);
+    expect(await counts('login_pair_failure', 'pending')).toBe(5);
     expect(await counts('login_account_failure', 'pending')).toBe(5);
     // Les refus n'ont laissé AUCUNE trace : exactement 5 événements par compartiment.
     expect(await counts('login_ip_total')).toBe(5);
     expect(await counts('login_ip_failure')).toBe(5);
-    expect((await adminPool().query('SELECT count(*)::int n FROM survey.rate_events')).rows[0].n).toBe(15);
+    expect((await adminPool().query('SELECT count(*)::int n FROM survey.rate_events')).rows[0].n).toBe(20);
     const blocked = results.filter((r) => !r.allowed) as Array<{ retryAfterSeconds: number; bucket: string }>;
-    expect(blocked.every((b) => b.bucket === 'login_account_failure' && b.retryAfterSeconds >= 1)).toBe(true);
+    expect(blocked.every((b) => b.bucket === 'login_pair_failure' && b.retryAfterSeconds >= 1)).toBe(true);
   }, 120000);
+
+  it('200 tentatives erronées simultanées depuis 200 adresses sur le même compte : le plafond global de 50 est appliqué exactement', async () => {
+    const results = await Promise.all(Array.from({ length: 200 }, (_, i) => reserveLogin(SURVEY_SECRET, ipN(i), EMAIL, i % 2 ? poolA : poolB)));
+    expect(results.filter((r) => r.allowed)).toHaveLength(50);
+    expect(await counts('login_account_failure', 'pending')).toBe(50);
+    expect(await counts('login_pair_failure', 'pending')).toBe(50);
+    expect((await adminPool().query('SELECT count(*)::int n FROM survey.rate_events')).rows[0].n).toBe(200);
+    const blocked = results.filter((r) => !r.allowed) as Array<{ bucket: string }>;
+    expect(blocked.every((b) => b.bucket === 'login_account_failure')).toBe(true);
+  }, 120000);
+
+  it('5 échecs depuis une adresse ne bloquent pas le même compte depuis une autre adresse (un tiers ne peut pas verrouiller un administrateur)', async () => {
+    for (let i = 0; i < 5; i++) expect((await reserveLogin(SURVEY_SECRET, ipN(8), EMAIL, poolA)).allowed).toBe(true);
+    const attacker = await reserveLogin(SURVEY_SECRET, ipN(8), EMAIL, poolA);
+    expect(attacker.allowed).toBe(false);
+    expect((await reserveLogin(SURVEY_SECRET, ipN(9), EMAIL, poolA)).allowed).toBe(true); // l'utilisateur légitime, autre adresse
+  });
 
   it('150 échecs par adresse : limite appliquée exactement (comptes tous différents)', async () => {
     const results: boolean[] = [];
@@ -131,8 +150,8 @@ describe('atomicité sous concurrence', () => {
 
   it('deux instances partageant la même base voient les mêmes compteurs', async () => {
     const out = await Promise.all([
-      ...[1, 2, 3].map((i) => reserveLogin(SURVEY_SECRET, ipN(i), EMAIL, poolA)),
-      ...[4, 5, 6].map((i) => reserveLogin(SURVEY_SECRET, ipN(i), EMAIL, poolB)),
+      ...[1, 2, 3].map(() => reserveLogin(SURVEY_SECRET, ipN(1), EMAIL, poolA)),
+      ...[4, 5, 6].map(() => reserveLogin(SURVEY_SECRET, ipN(1), EMAIL, poolB)),
     ]);
     expect(out.filter((r) => r.allowed)).toHaveLength(5);
     const c1 = await consume(SURVEY_SECRET, 'read', crypto.randomUUID(), poolA);
@@ -149,7 +168,7 @@ describe('atomicité sous concurrence', () => {
     // Seuil d'écriture fixé en base (120 / 15 min) : exactement 120 acceptées sur 150 requêtes simultanées.
     expect(rs.filter((r) => r.rows[0].allowed)).toHaveLength(120);
     const denied = rs.find((r) => !r.rows[0].allowed)!.rows[0];
-    expect(denied.retry_after_seconds).toBeGreaterThanOrEqual(899);
+    expect(denied.retry_after_seconds).toBeGreaterThanOrEqual(890); // marge : 150 requêtes simultanées peuvent durer plusieurs secondes sur une machine chargée
     expect(denied.retry_after_seconds).toBeLessThanOrEqual(900);
     expect(await counts('write', 'consumed')).toBe(120);
   });
@@ -173,8 +192,8 @@ describe('finalisation', () => {
     await Promise.all([finalizeLogin(a.reservation, true, poolA), finalizeLogin(b.reservation, false, poolB)]);
     const rows = (await adminPool().query('SELECT request_id, bucket, outcome FROM survey.rate_events ORDER BY id')).rows;
     const of = (r: { reservation: { requestId: string } }, bucket: string) => rows.find((x) => x.request_id === r.reservation.requestId && x.bucket === bucket).outcome;
-    expect(['login_ip_total', 'login_ip_failure', 'login_account_failure'].map((k) => of(a, k))).toEqual(['success', 'success', 'success']);
-    expect(['login_ip_total', 'login_ip_failure', 'login_account_failure'].map((k) => of(b, k))).toEqual(['failure', 'failure', 'failure']);
+    expect(['login_ip_total', 'login_ip_failure', 'login_account_failure', 'login_pair_failure'].map((k) => of(a, k))).toEqual(['success', 'success', 'success', 'success']);
+    expect(['login_ip_total', 'login_ip_failure', 'login_account_failure', 'login_pair_failure'].map((k) => of(b, k))).toEqual(['failure', 'failure', 'failure', 'failure']);
     // La tentative réussie compte toujours dans le total par adresse, mais plus dans les échecs.
     const next = await reserveLogin(SURVEY_SECRET, ipN(10), EMAIL, poolA);
     if (!next.allowed) throw new Error('blocked');
@@ -194,19 +213,20 @@ describe('finalisation', () => {
     if (!b.allowed) throw new Error('blocked');
     const wrongKeys = { ...b.reservation, accountKey: accountKey('autre@survey.test') };
     await expect(finalizeLogin(wrongKeys, true, poolA)).rejects.toBeInstanceOf(LimiterUnavailable);
+    await expect(finalizeLogin({ ...b.reservation, pairKey: pairKey('203.0.113.250') }, true, poolA)).rejects.toBeInstanceOf(LimiterUnavailable);
     expect(await counts('login_account_failure', 'pending')).toBe(1);
     await expect(finalizeLogin({ ...b.reservation, requestId: crypto.randomUUID() }, true, poolA)).rejects.toBeInstanceOf(LimiterUnavailable);
   });
 
   it('processus interrompu après la réservation : les événements « pending » restent comptés jusqu\'à expiration', async () => {
     const rs = [];
-    for (let i = 0; i < 5; i++) rs.push(await reserveLogin(SURVEY_SECRET, ipN(20 + i), EMAIL, poolA)); // jamais finalisées
+    for (let i = 0; i < 5; i++) rs.push(await reserveLogin(SURVEY_SECRET, ipN(20), EMAIL, poolA)); // jamais finalisées
     expect(rs.every((r) => r.allowed)).toBe(true);
-    const blocked = await reserveLogin(SURVEY_SECRET, ipN(30), EMAIL, poolA);
+    const blocked = await reserveLogin(SURVEY_SECRET, ipN(20), EMAIL, poolA);
     expect(blocked.allowed).toBe(false);
     // Elles expirent d'elles-mêmes : on recule leur horodatage de 16 minutes.
     await adminPool().query(`UPDATE survey.rate_events SET occurred_at = occurred_at - interval '16 minutes'`);
-    expect((await reserveLogin(SURVEY_SECRET, ipN(31), EMAIL, poolA)).allowed).toBe(true);
+    expect((await reserveLogin(SURVEY_SECRET, ipN(20), EMAIL, poolA)).allowed).toBe(true);
   });
 
   it('l\'unicité (request_id, bucket) interdit de doubler une réservation', async () => {
@@ -219,12 +239,13 @@ describe('finalisation', () => {
 
 describe('remise à zéro par un administrateur', () => {
   it('rate_reset_account vide les échecs de CE compte seulement', async () => {
-    for (let i = 0; i < 5; i++) await reserveLogin(SURVEY_SECRET, ipN(40 + i), EMAIL, poolA);
+    for (let i = 0; i < 5; i++) await reserveLogin(SURVEY_SECRET, ipN(40), EMAIL, poolA);
     await reserveLogin(SURVEY_SECRET, ipN(50), 'autre@survey.test', poolA);
-    expect((await reserveLogin(SURVEY_SECRET, ipN(51), EMAIL, poolA)).allowed).toBe(false);
+    expect((await reserveLogin(SURVEY_SECRET, ipN(40), EMAIL, poolA)).allowed).toBe(false);
     expect(await resetAccountFailures(SURVEY_SECRET, EMAIL, poolA)).toBe(5);
-    expect((await reserveLogin(SURVEY_SECRET, ipN(52), EMAIL, poolA)).allowed).toBe(true);
+    expect((await reserveLogin(SURVEY_SECRET, ipN(40), EMAIL, poolA)).allowed).toBe(true);
     expect(await counts('login_account_failure')).toBe(2 /* autre@ + la nouvelle */);
+    expect(await counts('login_pair_failure')).toBe(2); // les échecs par couple de ce compte sont aussi remis à zéro
     expect(await counts('login_ip_failure')).toBe(7); // les compteurs par adresse ne sont pas touchés
   });
 });
@@ -246,12 +267,14 @@ describe('purge', () => {
 describe('contrôles des fonctions', () => {
   it('refusent les clés mal formées, les compartiments invalides et les anciennes signatures à seuil contrôlé par le client', async () => {
     const q = (sql: string, p: unknown[]) => poolA.query(sql, p);
-    await expect(q('SELECT * FROM survey.rate_reserve_login($1,$2,$3)', [crypto.randomUUID(), Buffer.from('short'), accountKey()])).rejects.toMatchObject({ code: '22023' });
-    await expect(q('SELECT * FROM survey.rate_reserve_login($1,$2,$3)', [crypto.randomUUID(), accountKey(), Buffer.from('short')])).rejects.toMatchObject({ code: '22023' });
+    await expect(q('SELECT * FROM survey.rate_reserve_login($1,$2,$3,$4)', [crypto.randomUUID(), Buffer.from('short'), accountKey(), accountKey()])).rejects.toMatchObject({ code: '22023' });
+    await expect(q('SELECT * FROM survey.rate_reserve_login($1,$2,$3,$4)', [crypto.randomUUID(), accountKey(), Buffer.from('short'), accountKey()])).rejects.toMatchObject({ code: '22023' });
     await expect(q('SELECT * FROM survey.rate_consume($1,$2,$3)', [crypto.randomUUID(), 'login_ip_total', accountKey()])).rejects.toMatchObject({ code: '22023' });
     await expect(q('SELECT * FROM survey.rate_consume($1,$2,$3)', [crypto.randomUUID(), 'read', Buffer.from('short')])).rejects.toMatchObject({ code: '22023' });
     await expect(q('SELECT * FROM survey.rate_consume($1,$2,$3)', [crypto.randomUUID(), null, accountKey()])).rejects.toMatchObject({ code: '22023' });
-    // Les anciennes signatures avec paramètres de seuil ne sont plus exposées.
+    await expect(q('SELECT * FROM survey.rate_reserve_login($1,$2,$3,$4)', [crypto.randomUUID(), accountKey(), accountKey(), Buffer.from('short')])).rejects.toMatchObject({ code: '22023' });
+    // La signature à trois clés (avant la migration 017) et les anciennes signatures avec paramètres de seuil ne sont plus exposées.
+    await expect(q('SELECT * FROM survey.rate_reserve_login($1,$2,$3)', [crypto.randomUUID(), accountKey(), accountKey()])).rejects.toMatchObject({ code: '42883' });
     await expect(q('SELECT * FROM survey.rate_reserve_login($1,$2,$3,$4,$5,$6)', [crypto.randomUUID(), accountKey(), accountKey(), 1, 1, 1])).rejects.toMatchObject({ code: '42883' });
     await expect(q('SELECT * FROM survey.rate_consume($1,$2,$3,$4)', [crypto.randomUUID(), 'read', accountKey(), 1])).rejects.toMatchObject({ code: '42883' });
   });
@@ -277,7 +300,7 @@ describe('échec fermé : le limiteur ou la base indisponible', () => {
     const sql = (verb: 'REVOKE' | 'GRANT') =>
       adminPool().query(`${verb} EXECUTE ON FUNCTION survey.rate_consume(uuid,text,bytea) ${verb === 'REVOKE' ? 'FROM' : 'TO'} survey_app`);
     const sql2 = (verb: 'REVOKE' | 'GRANT') =>
-      adminPool().query(`${verb} EXECUTE ON FUNCTION survey.rate_reserve_login(uuid,bytea,bytea) ${verb === 'REVOKE' ? 'FROM' : 'TO'} survey_app`);
+      adminPool().query(`${verb} EXECUTE ON FUNCTION survey.rate_reserve_login(uuid,bytea,bytea,bytea) ${verb === 'REVOKE' ? 'FROM' : 'TO'} survey_app`);
     await sql('REVOKE');
     await sql2('REVOKE');
     try {

@@ -80,6 +80,6 @@ Collecte : réponse 503 `COLLECTION_DISABLED` ; aucune clé HMAC, aucun registre
 - Tests : suite d'intégration complète 455 réussis (6 ignorés), 257 unitaires, 281 frontend.
 
 ## Clôture des points ouverts de la phase 7 (17 décembre 2026)
-- **Revue de sécurité indépendante** : aucun constat critique ni élevé ; 2 faibles corrigés (croisements, périmètre superviseur) ; verrouillage de comptes : décision ouverte (voir conformite-et-exploitation.md §10).
+- **Revue de sécurité indépendante** : aucun constat critique ni élevé ; 2 faibles corrigés (croisements, périmètre superviseur) ; verrouillage de comptes : corrigé par la migration 017 (blocage par couple e-mail + adresse, plafond global de 50 échecs par e-mail), préparée et testée en local le 20/12/2026, **pas encore déployée** (voir conformite-et-exploitation.md §10).
 - **Test de charge réel** (formation, 200 comptes) : 0 erreur en régime continu, rafale synchronisée limitée par la concurrence d'instance ; défauts trouvés : pare-feu 8 Ko, import lent (limite 100 lignes), métriques App Runner sans ServiceID (corrigées).
 - **PostgreSQL 18.7** : formation puis production (instantané `sengp-survey-pre-pg18-20261217`), suite complète 458 tests réussis sur PostgreSQL 18. **SDK AWS v3** pour le registre DynamoDB.

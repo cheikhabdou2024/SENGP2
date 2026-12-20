@@ -23,7 +23,7 @@ La règle `allow-operators` est **retirée**. Action par défaut : ALLOW. Règle
 | 40 | `rate-login` : règle basée sur le taux, **200 requêtes / 5 min / IP**, restreinte à l'URI se terminant par `/api/v1/survey/auth/login` | Block |
 | 50 | `rate-general` : **20 000 requêtes / 5 min / IP** | Block |
 
-Ces règles sont des protections **volumétriques secondaires**. Le limiteur SQL du service reste l'autorité pour les limites exactes (5 échecs par compte, 150/300 par adresse, 600 lectures / 120 écritures par compte, fenêtre de 15 minutes).
+Ces règles sont des protections **volumétriques secondaires**. Le limiteur SQL du service reste l'autorité pour les limites exactes (5 échecs par couple compte + adresse et 50 par compte au total, 150/300 par adresse, 600 lectures / 120 écritures par compte, fenêtre de 15 minutes).
 
 La liste blanche des opérateurs ne doit **pas** subsister dans la politique publique.
 

@@ -17,6 +17,6 @@ describe('socle', () => {
     const r = await checkIsolation(appUrl());
     expect(r.filter((x) => !x.ok)).toEqual([]);
     expect(r.length).toBeGreaterThan(20);
-    expect((await adminPool().query('SELECT count(*)::int n FROM survey.schema_migrations')).rows[0].n).toBe(16);
+    expect((await adminPool().query('SELECT count(*)::int n FROM survey.schema_migrations')).rows[0].n).toBe(17);
   });
 });

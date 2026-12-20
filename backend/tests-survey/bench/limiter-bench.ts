@@ -154,7 +154,7 @@ async function pool<T>(total: number, conc: number, task: (i: number) => Promise
       // Temps d'exécution CÔTÉ SERVEUR (échantillon : 1 appel sur 10, via EXPLAIN ANALYZE ; l'appel est réellement exécuté).
       await pool(Math.floor(OPS / 10), conc, async (i) => {
         const k1 = crypto.randomBytes(32), k2 = crypto.randomBytes(32);
-        const r = await db.query('EXPLAIN (ANALYZE, TIMING OFF, FORMAT JSON) SELECT * FROM survey.rate_reserve_login($1, $2, $3)', [crypto.randomUUID(), k1, k2]);
+        const r = await db.query('EXPLAIN (ANALYZE, TIMING OFF, FORMAT JSON) SELECT * FROM survey.rate_reserve_login($1, $2, $3, $4)', [crypto.randomUUID(), k1, k2, crypto.randomBytes(32)]);
         serverReserve.push(r.rows[0]['QUERY PLAN'][0]['Execution Time']);
         void i;
       });
