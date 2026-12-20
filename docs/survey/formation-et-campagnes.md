@@ -26,7 +26,7 @@ Les **mots de passe ne sont pas consignés dans le dépôt** : ils sont communiq
 Contenu préchargé : 5 zones (Dakar > Plateau, Médina, Parcelles Assainies ; Thiès), une campagne « Formation — Enquête voyageurs (simulation) » **en cours** avec 6 enquêteurs affectés, des objectifs par zone et **48 entretiens simulés** (noms suivis de « (formation) »), et une campagne « Formation — Campagne à piloter (exercice) » **en brouillon** pour s'exercer.
 
 ### Remettre la formation à zéro avant une session
-Opérations d'exploitation (accès temporaire à la base de formation, comme en production) : `npm run survey:reset-formation` (refuse de s'exécuter hors formation), puis `survey:create-admin`, `survey:seed-questionnaire`, puis `node survey/scripts/seed-formation.js` (variables `FORMATION_API`, `FORMATION_ADMIN_PASSWORD`, `FORMATION_ADMIN_NEW_PASSWORD`, `FORMATION_USER_PASSWORD`, `FORMATION_USER_FINAL_PASSWORD`). Durée ≈ 5 minutes.
+Opérations d'exploitation (accès temporaire à la base de formation, comme en production) : `npm run survey:reset-formation` (refuse de s'exécuter hors formation), puis `survey:create-admin`, `survey:seed-questionnaire -- --ledger-table sengp-survey-erasure-ledger`, puis `node survey/scripts/seed-formation.js` (variables `FORMATION_API`, `FORMATION_ADMIN_PASSWORD`, `FORMATION_ADMIN_NEW_PASSWORD`, `FORMATION_USER_PASSWORD`, `FORMATION_USER_FINAL_PASSWORD`). Durée ≈ 5 minutes.
 
 ### Exercices proposés
 1. **Enquêteur** : se connecter, lire « Mes campagnes » (objectif, avancement), faire un entretien complet et noter la référence d'effacement (données fictives : l'entraînement est autorisé ici).
