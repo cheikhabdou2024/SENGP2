@@ -11,7 +11,7 @@ Aucune donnée fictive en production. La formation (`https://formation.sengp.co`
 | `connexion`, `changer-mot-de-passe`, `mot-de-passe-oublie`, `activer`, `securite` | ✅ | connexion, blocage temporaire après échecs, activation de compte, mot de passe oublié, double authentification (2FA) administrateur | activer la 2FA à la prochaine connexion administrateur en production ; décision en attente sur la règle de verrouillage |
 | `admin` (tableau de bord) | ✅ | entretiens retenus, à contrôler, évolution sur 30 jours, avancement des campagnes | rien |
 | `campagnes`, `nouvelle-campagne`, `detail-campagne` | ✅ | création, activation, pause, reprise, clôture, zones, affectations, avancement par enquêteur | rien |
-| `questionnaires`, `editeur-questionnaire` | 🟡 | édition, versions, publication | l'enregistrement d'un long questionnaire (corps de plus de 8 Ko) n'a pas encore été testé depuis le changement de règle du pare-feu ; le questionnaire V1 n'est pas publié en production |
+| `questionnaires`, `editeur-questionnaire` | ✅ | édition, versions, publication ; enregistrement d'un questionnaire de 16,7 Ko vérifié en formation le 20/12/2026 (200, pare-feu en comptage) | le questionnaire V1 n'est pas publié en production (attend la validation juridique du consentement) |
 | `comptes`, `nouvel-enqueteur`, `profil-enqueteur`, `superviseurs`, `nouveau-superviseur`, `profil-superviseur` | ✅ | création, modification, suspension, réactivation, réinitialisation | rien |
 | `import-comptes` | 🟡 | import CSV avec aperçu ligne par ligne | 40 lignes au plus par fichier (le chiffrement des mots de passe est lent sur l'instance actuelle) |
 | `enqueteur` (tableau de bord enquêteur) | ✅ | mes campagnes, compteurs, derniers entretiens | enquêteurs à affecter à la campagne V1 |
@@ -51,5 +51,4 @@ Décisions en attente :
 
 Côté technique, sans urgence :
 - remettre la formation à zéro avant la prochaine formation (comptes de charge et d'import à supprimer) ;
-- tester l'enregistrement d'un long questionnaire en formation ;
 - exécuter `ANALYZE` sur la base de production après PostgreSQL 18 quand elle contiendra des données.
