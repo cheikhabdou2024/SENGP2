@@ -1,0 +1,55 @@
+# Tableau d'avancement de SEN GP Survey
+
+État au 20/12/2026. Légende : ✅ complet et en production · 🟡 fonctionne mais partiel · ⏳ pas encore fait · ✖ abandonné.
+
+Aucune donnée fictive en production. La formation (`https://formation.sengp.co`) contient seulement des données synthétiques.
+
+## 1. Avancement par page
+
+| Page | Statut | Ce qui marche | Ce qui manque |
+|---|---|---|---|
+| `connexion`, `changer-mot-de-passe`, `mot-de-passe-oublie`, `activer`, `securite` | ✅ | connexion, blocage temporaire après échecs, activation de compte, mot de passe oublié, double authentification (2FA) administrateur | activer la 2FA à la prochaine connexion administrateur en production ; décision en attente sur la règle de verrouillage |
+| `admin` (tableau de bord) | ✅ | entretiens retenus, à contrôler, évolution sur 30 jours, avancement des campagnes | rien |
+| `campagnes`, `nouvelle-campagne`, `detail-campagne` | ✅ | création, activation, pause, reprise, clôture, zones, affectations, avancement par enquêteur | rien |
+| `questionnaires`, `editeur-questionnaire` | 🟡 | édition, versions, publication | l'enregistrement d'un long questionnaire (corps de plus de 8 Ko) n'a pas encore été testé depuis le changement de règle du pare-feu ; le questionnaire V1 n'est pas publié en production |
+| `comptes`, `nouvel-enqueteur`, `profil-enqueteur`, `superviseurs`, `nouveau-superviseur`, `profil-superviseur` | ✅ | création, modification, suspension, réactivation, réinitialisation | rien |
+| `import-comptes` | 🟡 | import CSV avec aperçu ligne par ligne | 40 lignes au plus par fichier (le chiffrement des mots de passe est lent sur l'instance actuelle) |
+| `enqueteur` (tableau de bord enquêteur) | ✅ | mes campagnes, compteurs, derniers entretiens | enquêteurs à affecter à la campagne V1 |
+| `entretien` | 🟡 | questionnaire, consentement, soumission, mode hors ligne chiffré, référence d'effacement | collecte réelle fermée tant que le consentement n'est pas validé juridiquement et que le questionnaire V1 n'est pas publié |
+| `supervision` | ✅ | équipe et avancement | rien |
+| `controle` | ✅ | signalements automatiques, validation, signalement, rejet avec motif | rien |
+| `resultats` (Statistiques, Exports) | ✅ | répartitions, croisements, évolution, export CSV pseudonymisé et audité ; effectifs inférieurs à 5 masqués | rien |
+| `notifications` | 🟡 | liste et cloche dans l'application | pas de notification push |
+| `conformite` | 🟡 | suppression automatique 24 mois après la clôture, registre des demandes d'effacement (délai de 30 jours) | registre des traitements et AIPD à valider juridiquement ; transfert hors Sénégal à valider ; e-mail d'alerte à confirmer |
+| Menus « Enquêtes » et « Paramètres » | ⏳ | affichés « Bientôt », non cliquables | ni page ni API |
+| Application Android | ✖ | — | non retenue (décision du 20/12/2026) |
+| Notifications push, intégrations externes | ⏳ | — | optionnel, non planifié |
+
+## 2. Avancement par phase de la feuille de route
+
+| Phase | Contenu | Statut |
+|---|---|---|
+| 0 à 3 | base, pilotage des campagnes, collecte hors ligne, contrôle qualité | ✅ |
+| 4 | résultats et exports | ✅ |
+| 5 | comptes, invitations, mot de passe oublié, 2FA, notifications internes | ✅ |
+| 6 | exploitation (alarmes, tableau de bord, journaux, pare-feu) | ✅ |
+| 7 | conformité, conservation 24 mois, effacement, revue de sécurité, test de charge, PostgreSQL 18 | ✅ |
+| 8 | Android, push, intégrations | ✖ / ⏳ (voir ci-dessus) |
+
+## 3. Reste à faire
+
+Actions de votre côté :
+- confirmer l'abonnement e-mail aux alertes (`sengp-survey-alerts`) ;
+- cliquer le lien de vérification SES pour l'adresse d'envoi ;
+- activer la 2FA administrateur à la prochaine connexion en production ;
+- affecter les enquêteurs à la campagne V1 ;
+- faire valider juridiquement le consentement, le registre des traitements, l'AIPD et le transfert hors Sénégal.
+
+Décisions en attente :
+- règle de verrouillage des comptes (par e-mail seul, progressive, ou par e-mail et IP) ;
+- 2 instances minimum et/ou plus de CPU avant une grosse campagne.
+
+Côté technique, sans urgence :
+- remettre la formation à zéro avant la prochaine formation (comptes de charge et d'import à supprimer) ;
+- tester l'enregistrement d'un long questionnaire en formation ;
+- exécuter `ANALYZE` sur la base de production après PostgreSQL 18 quand elle contiendra des données.

@@ -316,7 +316,7 @@ Chaque phase suit le même **cycle de livraison** : développement et tests en l
 **Critères d'acceptation :** restauration réussie et chronométrée ; test de charge dans les objectifs ; aucun constat critique ouvert.
 
 ### Phase 8 — Option : application mobile et extensions (à cadrer)
-Enveloppe Android (Trusted Web Activity) pour le Play Store si la PWA ne suffit pas (notifications push, installation) ; synchronisation d'arrière-plan ; mode kiosque ; cartes de zones (sans position précise individuelle) ; intégrations (export vers l'outil d'analyse de votre choix). À décider après la Phase 4 selon les retours du terrain.
+Enveloppe Android (Trusted Web Activity) : **non retenue** (décision du 20/12/2026, la PWA suffit) ; synchronisation d'arrière-plan ; mode kiosque ; cartes de zones (sans position précise individuelle) ; intégrations (export vers l'outil d'analyse de votre choix). À décider après la Phase 4 selon les retours du terrain.
 
 ---
 
