@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="fr" data-roles="survey_admin">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0b1730">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Éditeur de questionnaire · SEN GP Enquête</title>
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="stylesheet" href="css/survey.css">
+</head>
+<body>
+  <main class="wrap wide">
+    <div class="top">
+      <div class="brand"><img src="icons/icon-192.png" alt=""><div><b>SEN GP Enquête</b><span id="who"></span></div></div>
+      <div>
+        <a class="btn secondary" href="questionnaires.html">Questionnaires</a>
+        <button id="logout" class="secondary" type="button">Se déconnecter</button>
+      </div>
+    </div>
+
+    <section class="card" aria-labelledby="t-head">
+      <h1 id="t-head">Questionnaire</h1>
+      <p id="status-line" class="hint"></p>
+      <label for="f-title">Titre</label>
+      <input id="f-title" type="text" maxlength="160">
+      <label for="f-lang">Langue de l'entretien</label>
+      <select id="f-lang"><option value="fr">Français</option><option value="wo">Wolof</option><option value="en">Anglais</option><option value="pt">Portugais</option><option value="ar">Arabe</option></select>
+      <div id="issues" class="issues" role="status" aria-live="polite" hidden></div>
+    </section>
+
+    <section class="card" aria-labelledby="t-consent">
+      <h2 id="t-consent">Consentement</h2>
+      <p class="hint">Texte lu à voix haute à la personne interrogée. <b>Un même identifiant de version désigne toujours le même texte</b> : si vous changez le texte, changez l'identifiant (ex. consent-2).</p>
+      <label for="c-version">Identifiant de version du consentement</label>
+      <input id="c-version" type="text" maxlength="40">
+      <label for="c-title">Titre</label>
+      <input id="c-title" type="text" maxlength="160">
+      <label for="c-intro">Consigne à l'enquêteur (facultatif)</label>
+      <input id="c-intro" type="text" maxlength="400">
+      <label for="c-text">Texte (un paragraphe par ligne)</label>
+      <textarea id="c-text" rows="6"></textarea>
+      <label for="c-confirm">Libellé de la case de confirmation</label>
+      <input id="c-confirm" type="text" maxlength="200">
+    </section>
+
+    <div id="sections"></div>
+    <div class="actions"><button id="add-section" class="secondary" type="button">+ Ajouter une section</button></div>
+
+    <section class="card" id="preview" aria-labelledby="t-preview" hidden>
+      <h2 id="t-preview">Aperçu</h2>
+      <div id="preview-body"></div>
+    </section>
+
+    <section class="card" aria-labelledby="t-actions">
+      <h2 id="t-actions">Actions</h2>
+      <div class="actions">
+        <button id="save" type="button">Enregistrer le brouillon</button>
+        <button id="show-preview" class="secondary" type="button">Aperçu</button>
+        <button id="new-version" class="secondary" type="button" hidden>Créer une nouvelle version (copie en brouillon)</button>
+        <button id="retire" class="secondary" type="button" hidden>Retirer</button>
+      </div>
+      <div id="publish-box" hidden>
+        <h3>Publier</h3>
+        <p class="hint">Publier rend cette version <b>immuable</b>. Elle pourra alors être associée à une campagne.</p>
+        <label class="inline"><input id="legal" type="checkbox"> J'atteste que le texte de consentement ci-dessus a été validé juridiquement.</label>
+        <button id="publish" type="button" disabled>Publier cette version</button>
+      </div>
+      <div id="msg" class="msg" role="status" aria-live="polite"></div>
+    </section>
+  </main>
+  <script src="js/config.js"></script>
+  <script src="js/session.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/guard.js"></script>
+  <script src="js/editeur-questionnaire.js"></script>
+  <script src="js/pwa.js"></script>
+</body>
+</html>

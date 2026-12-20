@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0b1730">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Connexion · SEN GP Enquête</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="stylesheet" href="css/survey.css">
+</head>
+<body>
+  <main class="wrap">
+    <div class="brand"><img src="icons/icon-192.png" alt=""><div><b>SEN GP Enquête</b><span>Collecte de terrain</span></div></div>
+    <section class="card">
+      <h1>Connexion</h1>
+      <p>Réservé aux enquêteurs, superviseurs et administrateurs de l'enquête.</p>
+      <form id="login" autocomplete="on" novalidate>
+        <label for="email">Adresse e-mail</label>
+        <input id="email" name="email" type="email" autocomplete="username" inputmode="email" required>
+        <label for="password">Mot de passe</label>
+        <input id="password" name="password" type="password" autocomplete="current-password" required>
+        <button id="submit" type="submit">Se connecter</button>
+        <div id="msg" class="msg" role="alert" aria-live="polite"></div>
+        <p><a href="mot-de-passe-oublie.html">Mot de passe oublié ?</a></p>
+      </form>
+      <div id="mfa" hidden>
+        <h2>Vérification en deux étapes</h2>
+        <p class="hint">Saisissez le code à 6 chiffres de votre application d'authentification, ou un code de secours.</p>
+        <form id="mfa-form" autocomplete="off" novalidate>
+          <label for="code">Code</label>
+          <input id="code" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="16" required>
+          <button type="submit">Valider</button>
+          <div id="mfa-msg" class="msg" role="alert" aria-live="polite"></div>
+        </form>
+      </div>
+    </section>
+    <noscript><p>JavaScript est nécessaire pour utiliser cette application.</p></noscript>
+  </main>
+  <script src="js/config.js"></script>
+  <script src="js/session.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/connexion.js"></script>
+  <script src="js/pwa.js"></script>
+</body>
+</html>

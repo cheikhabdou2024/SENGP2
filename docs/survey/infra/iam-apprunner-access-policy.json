@@ -1,0 +1,13 @@
+{
+  "_comment": "Politique du rôle d'accès sengp-survey-apprunner-access (approbation : build.apprunner.amazonaws.com). Lecture du SEUL dépôt ECR sengp-survey. NON CRÉÉE : porte G2.",
+  "Version": "2012-10-17",
+  "Statement": [
+    { "Sid": "EcrToken", "Effect": "Allow", "Action": ["ecr:GetAuthorizationToken"], "Resource": "*" },
+    {
+      "Sid": "PullSurveyRepositoryOnly",
+      "Effect": "Allow",
+      "Action": ["ecr:BatchGetImage", "ecr:GetDownloadUrlForLayer", "ecr:BatchCheckLayerAvailability", "ecr:DescribeImages"],
+      "Resource": "arn:aws:ecr:us-east-1:<ACCOUNT_ID>:repository/sengp-survey"
+    }
+  ]
+}

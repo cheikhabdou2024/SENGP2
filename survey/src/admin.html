@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="fr" data-roles="survey_admin">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0b1730">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Tableau de bord · SEN GP Enquête</title>
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="stylesheet" href="css/admin.css">
+</head>
+<body class="admin-app">
+  <a class="skip" href="#contenu">Aller au contenu</a>
+  <div class="app">
+    <aside id="sidebar" class="side" aria-label="Navigation principale">
+      <div class="side-brand">
+        <div class="logo-plate"><img src="img/logo-officiel-sengp.webp" alt="SENGP : vos colis, notre engagement" width="1000" height="667"></div>
+        <span class="wm-tag">Survey</span>
+        <p class="side-sub">SEN GP Enquête</p>
+      </div>
+      <nav>
+        <ul class="nav">
+          <li><a class="nav-item is-active" href="admin.html" aria-current="page"><svg class="ic" aria-hidden="true"><use href="img/icons.svg#i-home"/></svg><span>Tableau de bord</span></a></li>
+          <li><a class="nav-item" href="campagnes.html"><svg class="ic" aria-hidden="true"><use href="img/icons.svg#i-megaphone"/></svg><span>Campagnes</span></a></li>
+          <li><a class="nav-item" href="controle.html"><svg class="ic" aria-hidden="true"><use href="img/icons.svg#i-check"/></svg><span>Contrôle qualité</span></a></li>
+          <li><a class="nav-item" href="comptes.html"><svg class="ic" aria-hidden="true"><use href="img/icons.svg#i-users"/></svg><span>Enquêteurs</span></a></li>
+          <li><a class="nav-item" href="superviseurs.html"><svg class="ic" aria-hidden="true"><use href="img/icons.svg#i-users"/></svg><span>Superviseurs</span></a></li>
+          <li><a class="nav-item" href="import-comptes.html"><svg class="ic" aria-hidden="true"><use href="img/icons.svg#i-users"/></svg><span>Inviter des comptes</span></a></li>
+          <li><a class="nav-item" href="questionnaires.html"><svg class="ic" aria-hidden="true"><use href="img/icons.svg#i-clipboard"/></svg><span>Questionnaires</span></a></li>
+          <li><a class="nav-item" href="conformite.html"><svg class="ic" aria-hidden="true"><use href="img/icons.svg#i-lock"/></svg><span>Conformité</span></a></li>
+          <li><a class="nav-item" href="resultats.html"><svg class="ic" aria-hidden="true"><use href="img/icons.svg#i-chart"/></svg><span>Statistiques</span></a></li>
+          <li><a class="nav-item" href="resultats.html#export"><svg class="ic" aria-hidden="true"><use href="img/icons.svg#i-download"/></svg><span>Exports</span></a></li>
+          <li><a class="nav-item" href="securite.html"><svg class="ic" aria-hidden="true"><use href="img/icons.svg#i-gear"/></svg><span>Paramètres</span></a></li>
+        </ul>
+      </nav>
+      <div class="side-foot">
+        <img src="img/sidebar-illustration.svg" alt="" width="190" height="130">
+        <p>Étude Voyageurs &amp; Mobilisation des GP</p>
+      </div>
+    </aside>
+    <div id="scrim" class="scrim" hidden></div>
+
+    <div class="main">
+      <header class="head">
+        <button id="menu-toggle" class="icon-btn menu-toggle" type="button" aria-controls="sidebar" aria-expanded="false" aria-label="Ouvrir le menu"><svg class="ic" aria-hidden="true"><use href="img/icons.svg#i-menu"/></svg></button>
+        <div class="head-title">
+          <h1>Tableau de bord</h1>
+          <p>Suivi de la collecte et de la mobilisation des GP</p>
+        </div>
+        <div class="head-tools">
+          <a class="icon-btn bell" href="notifications.html" title="Notifications" aria-label="Notifications"><svg class="ic" aria-hidden="true"><use href="img/icons.svg#i-bell"/></svg></a>
+          <div class="user">
+            <button id="user-btn" class="user-btn" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="user-menu">
+              <span id="avatar" class="avatar" aria-hidden="true"></span>
+              <span class="user-id"><b id="user-name"></b><small id="user-role"></small></span>
+              <svg class="ic chev" aria-hidden="true"><use href="img/icons.svg#i-chevron"/></svg>
+            </button>
+            <ul id="user-menu" class="user-menu" hidden>
+              <li><a href="changer-mot-de-passe.html">Changer mon mot de passe</a></li>
+              <li><button id="logout" type="button">Se déconnecter</button></li>
+            </ul>
+          </div>
+        </div>
+      </header>
+
+      <main id="contenu" class="content">
+        <div class="toolbar">
+          <label class="period" for="period"><svg class="ic" aria-hidden="true"><use href="img/icons.svg#i-calendar"/></svg><span class="sr">Période</span>
+            <select id="period"></select>
+            <svg class="ic chev" aria-hidden="true"><use href="img/icons.svg#i-chevron"/></svg>
+          </label>
+        </div>
+        <p id="period-note" class="period-note"></p>
+
+        <div id="banner" class="banner" role="alert" hidden>
+          <span id="banner-text"></span>
+          <button id="retry" class="link-btn" type="button">Réessayer</button>
+        </div>
+        <div id="partial" class="partial" role="status" hidden>
+          <b>Données partielles.</b>
+          <span id="partial-text"></span>
+        </div>
+        <p id="loading" class="loading" role="status" aria-live="polite">Chargement des données…</p>
+
+        <section class="kpis" aria-label="Indicateurs clés">
+          <article class="kpi kpi-blue">
+            <span class="kpi-ico"><svg class="ic" aria-hidden="true"><use href="img/icons.svg#i-users"/></svg></span>
+            <div><h2>Entretiens soumis</h2><p id="kpi-resp" class="kpi-val">—</p><p id="kpi-resp-sub" class="kpi-sub"></p></div>
+          </article>
+          <article class="kpi kpi-orange">
+            <span class="kpi-ico"><svg class="ic" aria-hidden="true"><use href="img/icons.svg#i-plane"/></svg></span>
+            <div><h2>Entretiens retenus</h2><p id="kpi-retained" class="kpi-val">—</p><p id="kpi-retained-sub" class="kpi-sub"></p></div>
+          </article>
+          <article class="kpi kpi-green">
+            <span class="kpi-ico"><svg class="ic" aria-hidden="true"><use href="img/icons.svg#i-handshake"/></svg></span>
+            <div><h2>À contrôler</h2><p id="kpi-review" class="kpi-val">—</p><p id="kpi-review-sub" class="kpi-sub"></p></div>
+          </article>
+          <article class="kpi kpi-violet">
+            <span class="kpi-ico"><svg class="ic" aria-hidden="true"><use href="img/icons.svg#i-users"/></svg></span>
+            <div><h2>Enquêteurs actifs</h2><p id="kpi-inv" class="kpi-val">—</p><p id="kpi-inv-sub" class="kpi-sub"></p></div>
+          </article>
+        </section>
+
+        <section class="grid-2">
+          <article class="card-w">
+            <h2>Entretiens retenus par jour (30 derniers jours)</h2>
+            <div id="trend30" class="trend"><p class="hint">Chargement…</p></div>
+          </article>
+          <article class="card-w">
+            <h2>Campagnes</h2>
+            <div class="table-scroll">
+              <table class="teams">
+                <thead><tr><th scope="col">Campagne</th><th scope="col">Statut</th><th scope="col">Retenus</th><th scope="col">Objectif</th><th scope="col"><span class="sr">Résultats</span></th></tr></thead>
+                <tbody id="camp-body"></tbody>
+              </table>
+            </div>
+          </article>
+        </section>
+
+        <section class="grid-3">
+          <article class="card-w">
+            <h2>Progression de la collecte</h2>
+            <p class="progress-line"><b id="prog-count">—</b><span id="prog-label"> entretiens soumis</span></p>
+            <p class="target"><svg class="ic" aria-hidden="true"><use href="img/icons.svg#i-target"/></svg><span>Objectif de la campagne : non défini</span></p>
+          </article>
+          <article class="card-w">
+            <h2>État des enquêtes par équipe</h2>
+            <div class="table-scroll">
+              <table class="teams">
+                <thead><tr><th scope="col">Équipe</th><th scope="col">Enquêteur(s)</th><th scope="col">Entretiens</th><th scope="col">Progression</th></tr></thead>
+                <tbody id="teams-body"></tbody>
+              </table>
+            </div>
+          </article>
+        </section>
+        <details class="rules">
+          <summary>Comment lire ces chiffres</summary>
+          <ul>
+            <li><b>Entretiens soumis</b> : questionnaires envoyés (statut envoyé, validé ou à vérifier). Les brouillons et les entretiens rejetés sont exclus. Ce n'est pas un nombre de personnes distinctes : une même personne interrogée deux fois compte deux fois.</li>
+            <li><b>Enquêteurs actifs</b> : comptes d'enquêteur activés (non suspendus) sur le total des comptes d'enquêteur. La ligne dessous indique combien d'entre eux ont réalisé au moins un entretien sur la période.</li>
+            <li><b>Période</b> : jours calendaires en heure de Dakar, aujourd'hui inclus. La comparaison porte sur la période de même durée qui précède immédiatement ; elle n'apparaît que si celle-ci compte au moins un entretien et que les données sont complètes.</li>
+            <li><b>Données partielles</b> : seuls les 2 000 entretiens les plus récents sont lus. Si cette limite est atteinte, un bandeau l'indique : les nombres issus des entretiens sont alors des minimums et aucune variation n'est affichée.</li>
+          </ul>
+        </details>
+      </main>
+    </div>
+  </div>
+  <script src="js/config.js"></script>
+  <script src="js/session.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/guard.js"></script>
+  <script src="js/dashboard.js"></script>
+  <script src="js/shell.js"></script>
+  <script src="js/admin.js"></script>
+</body>
+</html>

@@ -1,0 +1,286 @@
+name: Survey CI
+
+# Contrôles du service SEN GP Survey (isolé de la plateforme principale). Fichier séparé de ci.yml : il ne modifie aucun job existant.
+permissions:
+  contents: read
+
+on:
+  push:
+    branches: [main, 'integration/**']
+  pull_request:
+
+jobs:
+  # Non-régression SEN GP : aucun fichier de la plateforme principale n'est modifié par la branche Survey.
+  guard:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Survey only touches Survey files
+        run: |
+          base="origin/main"
+          if [ "${{ github.event_name }}" = "pull_request" ]; then base="origin/${{ github.base_ref }}"; fi
+          node scripts/check-sengp-unchanged.js "$base"
+
+  backend:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [24, 26]
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npx tsc --noEmit -p tests-survey/tsconfig.json
+      - run: npx eslint src/survey tests-survey --ext .ts
+      - run: npm run test:survey
+
+  integration:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [24, 26]
+    defaults:
+      run:
+        working-directory: backend
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: sengp_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      TEST_DATABASE_URL: postgres://postgres:postgres@localhost:5432/sengp_test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - run: npm ci
+      # La suite TLS est ignorée sans serveur TLS : elle a son propre job (survey-tls).
+      - run: npm run test:survey:integration -- --testPathIgnorePatterns tls.test.ts
+
+  # TLS strict vers PostgreSQL : bonne CA, mauvaise CA, mauvais nom d'hôte, serveur sans TLS (CA de test générée ici, jamais conservée).
+  tls:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: sengp_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      CI: 'true'
+      TEST_DATABASE_URL: postgres://postgres:postgres@localhost:5432/sengp_test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - run: npm ci
+      - name: Start a PostgreSQL server with TLS (test CA, certificate valid for localhost only)
+        run: |
+          set -euo pipefail
+          bash tests-survey/tls/gen-certs.sh "$RUNNER_TEMP/tls"
+          pgbin="$(ls -d /usr/lib/postgresql/*/bin | sort -V | tail -1)"
+          echo postgres > "$RUNNER_TEMP/pwfile"
+          "$pgbin/initdb" -D "$RUNNER_TEMP/pgtls" -U postgres --auth=password --pwfile="$RUNNER_TEMP/pwfile" >/dev/null
+          # Le serveur tourne sous l'utilisateur du runner : le répertoire de sockets par défaut (/var/run/postgresql) ne lui est pas accessible.
+          "$pgbin/pg_ctl" -D "$RUNNER_TEMP/pgtls" -l "$RUNNER_TEMP/pgtls.log" -w start \
+            -o "-p 5433 -c listen_addresses=localhost -c unix_socket_directories=$RUNNER_TEMP -c ssl=on -c ssl_cert_file=$RUNNER_TEMP/tls/server.crt -c ssl_key_file=$RUNNER_TEMP/tls/server.key" || { cat "$RUNNER_TEMP/pgtls.log"; exit 1; }
+      - name: TLS tests
+        env:
+          SURVEY_TLS_TEST_URL: postgres://postgres:postgres@localhost:5433/postgres
+        run: |
+          export SURVEY_TLS_TEST_CA="$RUNNER_TEMP/tls/ca.crt" SURVEY_TLS_TEST_WRONG_CA="$RUNNER_TEMP/tls/wrong-ca.crt"
+          npm run test:survey:integration -- tests-survey/integration/tls.test.ts
+
+  # Image Docker dédiée : construction (sans publication), démarrage réel, absence de tout code ou dépendance de SEN GP.
+  docker:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [24, 26]
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: sengp_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      # Valeurs SYNTHÉTIQUES de CI : aucune relation avec un secret réel.
+      SURVEY_MASTER_DATABASE_URL: postgres://postgres:postgres@localhost:5432/sengp_test?sslmode=disable
+      SURVEY_APP_PASSWORD: ci-survey-app-password-0123456789
+      SURVEY_MIGRATOR_PASSWORD: ci-survey-migrator-password-0123456789
+      SURVEY_ERASURE_OPERATOR_PASSWORD: ci-survey-erasure-operator-password-0123456789
+      SURVEY_PUBLISHER_OPERATOR_PASSWORD: ci-survey-publisher-operator-password-0123456789
+      SURVEY_MIGRATOR_DATABASE_URL: postgres://survey_migrator:ci-survey-migrator-password-0123456789@localhost:5432/sengp_test?sslmode=disable
+      CI_SURVEY_SECRET: ci-survey-jwt-secret-0123456789abcdef-xyz
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - name: Build the final image (B) and the diagnostic image (A) from the same commit
+        run: |
+          docker build -f backend/Dockerfile.survey --build-arg NODE_VERSION=${{ matrix.node }} -t sengp-survey:ci backend
+          docker build -f backend/Dockerfile.survey --build-arg NODE_VERSION=${{ matrix.node }} --build-arg INCLUDE_DIAGNOSTIC=1 -t sengp-survey:ci-diag backend
+      - name: Image B has no diagnostic code, no SEN GP code, no third-party service, no secret
+        run: |
+          docker run --rm --entrypoint sh sengp-survey:ci -c '
+            set -e
+            test ! -e dist/survey/diagnostic.js
+            if grep -rIliE "x-diag-|proxy_diagnostic|createDiagnosticApp" dist; then echo "diagnostic traces found"; exit 1; fi
+            test ! -e dist/app.js && test ! -d dist/routes && test ! -d dist/controllers && test ! -d dist/config
+            for p in redis aws-sdk twilio nodemailer socket.io multer winston stripe qrcode axios express-rate-limit; do test ! -d node_modules/$p; done
+            test ! -e .env
+            if grep -rIlE "postgres(ql)?://[^[:space:]]+:[^[:space:]]+@" dist certs; then echo "connection string found"; exit 1; fi
+            test -f certs/rds-global-bundle.pem && test -f dist/survey/migrations/007_rate_limiter.sql
+          '
+          env_dump="$(docker inspect sengp-survey:ci --format '{{json .Config.Env}}')"
+          echo "$env_dump"
+          if echo "$env_dump" | grep -iE 'secret|password|token|DATABASE_URL'; then echo "secret-like variable in the image"; exit 1; fi
+          test "$(docker run --rm --entrypoint id sengp-survey:ci -u)" != 0
+      - name: Image A contains the diagnostic (and only the diagnostic differs)
+        run: docker run --rm --entrypoint sh sengp-survey:ci-diag -c 'test -f dist/survey/diagnostic.js'
+      - run: npm ci
+        working-directory: backend
+      - name: Create the roles and the schema, then run the migrations (synthetic CI database)
+        working-directory: backend
+        run: |
+          npm run survey:bootstrap
+          npm run survey:migrate
+      - name: Start the Survey container (B) and check /health, /ready, unknown routes
+        run: |
+          docker run -d --name survey --network host \
+            -e NODE_ENV=test -e PORT=8080 -e SURVEY_TRUST_PROXY_HOPS=1 \
+            -e "SURVEY_DATABASE_URL=postgres://survey_app:${SURVEY_APP_PASSWORD}@localhost:5432/sengp_test?sslmode=disable" \
+            -e "SURVEY_JWT_SECRET=${CI_SURVEY_SECRET}" \
+            sengp-survey:ci
+          ok=0
+          for i in $(seq 1 30); do
+            if curl -fsS http://localhost:8080/api/v1/survey/health; then ok=1; break; fi
+            sleep 2
+          done
+          echo; test "$ok" = 1
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8080/api/v1/survey/ready)" = 200
+          # Aucune route de SEN GP : tout est en 404 hors de /api/v1/survey.
+          for p in /health /api/v1/health /api/v1/auth/login /api/v1/missions /api/v1/payments/webhook /api/v1/survey/_proxy-diagnostic; do
+            test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8080$p)" = 404 || { echo "unexpected route $p"; exit 1; }
+          done
+          # Routes métier : jeton obligatoire.
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8080/api/v1/survey/campaigns)" = 401
+          test "$(curl -s -o /dev/null -w '%{http_code}' -X DELETE http://localhost:8080/api/v1/survey/campaigns/00000000-0000-4000-8000-000000000000)" = 404
+      - name: /ready depends on the database (a second instance with an unreachable database)
+        run: |
+          docker run -d --name survey-nodb --network host \
+            -e NODE_ENV=test -e PORT=8081 -e SURVEY_TRUST_PROXY_HOPS=1 \
+            -e "SURVEY_DATABASE_URL=postgres://survey_app:${SURVEY_APP_PASSWORD}@localhost:59999/sengp_test?sslmode=disable" \
+            -e "SURVEY_JWT_SECRET=${CI_SURVEY_SECRET}" \
+            sengp-survey:ci
+          for i in $(seq 1 30); do curl -fsS http://localhost:8081/api/v1/survey/health >/dev/null && break; sleep 1; done
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8081/api/v1/survey/health)" = 200
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8081/api/v1/survey/ready)" = 503
+          test "$(curl -s http://localhost:8081/api/v1/survey/ready)" = '{"status":"unavailable"}'
+      - name: Production mode refuses a non-verified TLS configuration and a missing proxy setting
+        run: |
+          set +e
+          docker run --rm --name survey-prod1 -e NODE_ENV=production -e PORT=8082 -e SURVEY_TRUST_PROXY_HOPS=1 \
+            -e "SURVEY_DATABASE_URL=postgres://survey_app:ci-never-logged-password@localhost:5432/sengp_test?sslmode=disable" \
+            -e "SURVEY_JWT_SECRET=${CI_SURVEY_SECRET}" -e SURVEY_ERASURE_HMAC_KEY=ci-erasure-key-0123456789abcdef0123456789abcdef -e SURVEY_ERASURE_HMAC_KEY_VERSION=1 sengp-survey:ci > prod1.log 2>&1
+          rc1=$?
+          docker run --rm --name survey-prod2 -e NODE_ENV=production -e PORT=8083 \
+            -e "SURVEY_DATABASE_URL=postgres://survey_app:ci-never-logged-password@db.example.test:5432/sengp?sslmode=verify-full" \
+            -e "SURVEY_JWT_SECRET=${CI_SURVEY_SECRET}" -e SURVEY_ERASURE_HMAC_KEY=ci-erasure-key-0123456789abcdef0123456789abcdef -e SURVEY_ERASURE_HMAC_KEY_VERSION=1 sengp-survey:ci > prod2.log 2>&1
+          rc2=$?
+          cat prod1.log prod2.log
+          test "$rc1" != 0 && test "$rc2" != 0
+          grep -q startup_failed prod1.log && grep -q startup_failed prod2.log
+          if grep -q 'ci-never-logged-password' prod1.log prod2.log; then echo "password leaked in logs"; exit 1; fi
+      - name: Image A serves only /health and the diagnostic ; image B ignores a diagnostic token
+        run: |
+          docker run -d --name survey-diag --network host -e NODE_ENV=test -e PORT=8084 -e SURVEY_TRUST_PROXY_HOPS=0 \
+            -e SURVEY_DIAG_TOKEN=ci-diag-token-0123456789 sengp-survey:ci-diag
+          for i in $(seq 1 30); do curl -fsS http://localhost:8084/api/v1/survey/health >/dev/null && break; sleep 1; done
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8084/api/v1/survey/campaigns)" = 404
+          test "$(curl -s -o /dev/null -w '%{http_code}' -X POST http://localhost:8084/api/v1/survey/auth/login)" = 404
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8084/api/v1/survey/_proxy-diagnostic)" = 404
+          test "$(curl -s -o /dev/null -w '%{http_code}' -H 'X-Diag-Token: ci-diag-token-0123456789' http://localhost:8084/api/v1/survey/_proxy-diagnostic)" = 204
+          docker run -d --name survey-b-token --network host -e NODE_ENV=test -e PORT=8085 -e SURVEY_TRUST_PROXY_HOPS=0 \
+            -e SURVEY_DIAG_TOKEN=ci-diag-token-0123456789 sengp-survey:ci
+          for i in $(seq 1 30); do curl -fsS http://localhost:8085/api/v1/survey/health >/dev/null && break; sleep 1; done
+          test "$(curl -s -o /dev/null -w '%{http_code}' -H 'X-Diag-Token: ci-diag-token-0123456789' http://localhost:8085/api/v1/survey/_proxy-diagnostic)" = 404
+      - name: Logs are JSON and never contain the submitted e-mail, password or address
+        run: |
+          curl -s -o /dev/null -X POST http://localhost:8080/api/v1/survey/auth/login -H 'Content-Type: application/json' \
+            -d '{"email":"leak-check@survey.test","password":"leak-check-password-123"}'
+          sleep 1
+          docker logs survey > survey.log 2>&1
+          cat survey.log
+          while IFS= read -r line; do echo "$line" | python3 -c 'import json,sys; json.loads(sys.stdin.read())' || { echo "not JSON: $line"; exit 1; }; done < survey.log
+          if grep -qE 'leak-check|127\.0\.0\.1|::ffff' survey.log; then echo "personal data in logs"; exit 1; fi
+      - name: Stop the containers
+        if: always()
+        run: docker rm -f survey survey-nodb survey-diag survey-b-token || true
+
+  # Frontend statique : tests unitaires, préparation de déploiement (URL de l'API et CSP depuis UNE valeur), absence de l'ancienne URL.
+  frontend:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [24, 26]
+    defaults:
+      run:
+        working-directory: survey
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+      - run: npm test

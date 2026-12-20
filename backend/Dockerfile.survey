@@ -1,0 +1,42 @@
+# SEN GP Survey : image du service DÉDIÉ (dist/survey/server.js uniquement). Contexte de build : le dossier backend/.
+#   docker build -f backend/Dockerfile.survey backend                                  -> image B (finale, SANS diagnostic)
+#   docker build -f backend/Dockerfile.survey --build-arg INCLUDE_DIAGNOSTIC=1 backend -> image A (diagnostic proxy temporaire, G5)
+# Les deux images sont construites depuis le MÊME commit. L'image finale ne contient ni le code de diagnostic ni son jeton
+# (le build échoue si une trace subsiste). Aucun secret n'est copié dans l'image : tout vient de l'environnement à l'exécution.
+ARG NODE_VERSION=24
+
+# --- 1. Compilation (outils de développement, jetés ensuite) --------------------------------------------------------------
+FROM public.ecr.aws/docker/library/node:${NODE_VERSION}-alpine AS builder
+WORKDIR /app
+COPY package.json package-lock.json tsconfig.json ./
+RUN npm ci && npm cache clean --force
+COPY src ./src
+RUN npx tsc -p tsconfig.json \
+ && cp -r src/survey/migrations dist/survey/migrations
+
+# --- 2. Dépendances d'exécution : SEULEMENT celles du service Survey (survey-runtime/) --------------------------------------
+FROM public.ecr.aws/docker/library/node:${NODE_VERSION}-alpine AS runtime-deps
+WORKDIR /app
+COPY survey-runtime/package.json survey-runtime/package-lock.json ./
+RUN npm ci --omit=dev --ignore-scripts && npm cache clean --force
+
+# --- 3. Image finale ---------------------------------------------------------------------------------------------------------
+FROM public.ecr.aws/docker/library/node:${NODE_VERSION}-alpine
+ARG INCLUDE_DIAGNOSTIC=0
+ENV NODE_ENV=production
+WORKDIR /app
+COPY --from=runtime-deps /app/node_modules ./node_modules
+COPY --from=builder /app/dist/survey ./dist/survey
+# Bundle CA RDS versionné (empreinte SHA-256 vérifiée au démarrage). Chemin attendu par le code : /app/certs.
+COPY certs/rds-global-bundle.pem ./certs/rds-global-bundle.pem
+# Image finale : le diagnostic de proxy est SUPPRIMÉ, et le build échoue si la moindre trace subsiste.
+RUN if [ "$INCLUDE_DIAGNOSTIC" != "1" ]; then \
+      rm -f dist/survey/diagnostic.js dist/survey/diagnostic.js.map dist/survey/diagnostic.d.ts dist/survey/diagnostic.d.ts.map; \
+      if grep -rIliE 'x-diag-|proxy_diagnostic|createDiagnosticApp' dist; then echo 'diagnostic code found in the final image' >&2; exit 1; fi; \
+    fi
+USER node
+EXPOSE 8080
+# Liveness : /health ne dépend pas de la base ; la plateforme redémarre le conteneur si ce contrôle échoue.
+HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \
+  CMD wget -qO- "http://127.0.0.1:${PORT:-8080}/api/v1/survey/health" > /dev/null || exit 1
+CMD ["node", "dist/survey/server.js"]

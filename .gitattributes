@@ -1,0 +1,2 @@
+# Bundle CA RDS : octets figés (empreinte SHA-256 vérifiée par test) ; aucune conversion de fin de ligne.
+backend/certs/*.pem -text

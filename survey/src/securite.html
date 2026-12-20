@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="fr" data-roles="survey_admin supervisor investigator">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0b1730">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Sécurité du compte · SEN GP Enquête</title>
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="stylesheet" href="css/survey.css">
+</head>
+<body>
+  <main class="wrap">
+    <div class="top">
+      <div class="brand"><img src="icons/icon-192.png" alt=""><div><b>SEN GP Enquête</b><span id="who"></span></div></div>
+      <div>
+        <a class="btn secondary" id="back" href="connexion.html">Retour</a>
+        <button id="logout" class="secondary" type="button">Se déconnecter</button>
+      </div>
+    </div>
+
+    <section class="card" aria-labelledby="t-2fa">
+      <h1 id="t-2fa">Vérification en deux étapes</h1>
+      <p id="required-note" class="hint" hidden><b>Obligatoire pour les administrateurs.</b> Activez-la maintenant pour accéder au reste de l'application.</p>
+      <p id="state" class="hint">Chargement…</p>
+
+      <div id="off" hidden>
+        <p>Une application d'authentification (Google Authenticator, Microsoft Authenticator, FreeOTP…) génère un code à 6 chiffres qui change toutes les 30 secondes. Il est demandé après votre mot de passe.</p>
+        <button id="begin" type="button">Activer</button>
+      </div>
+
+      <div id="setup" hidden>
+        <ol>
+          <li>Dans votre application d'authentification, ajoutez un compte <b>par clé</b> (saisie manuelle), type « basé sur le temps ».</li>
+          <li>Clé secrète : <code id="secret" class="secret"></code></li>
+          <li>Sur le téléphone qui contient l'application, ce lien peut l'ouvrir directement : <a id="uri" href="#">ajouter dans mon application</a></li>
+          <li>Saisissez ci-dessous le code à 6 chiffres affiché.</li>
+        </ol>
+        <form id="confirm-form" autocomplete="off" novalidate>
+          <label for="code">Code à 6 chiffres</label>
+          <input id="code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" required>
+          <button type="submit">Confirmer</button>
+        </form>
+      </div>
+
+      <div id="codes" hidden>
+        <h2>Codes de secours</h2>
+        <p class="hint"><b>Notez-les maintenant, ils ne seront plus affichés.</b> Chacun ne sert qu'une fois, si vous perdez votre téléphone. Gardez-les hors de l'appareil (papier, coffre).</p>
+        <ul id="code-list" class="codes"></ul>
+        <button id="done" type="button">J'ai noté mes codes</button>
+      </div>
+
+      <div id="on" hidden>
+        <p>La vérification en deux étapes est <b>activée</b>. Codes de secours restants : <b id="left">0</b>.</p>
+        <details id="disable-box">
+          <summary>Désactiver</summary>
+          <form id="disable-form" autocomplete="off" novalidate>
+            <label for="d-pw">Mot de passe</label>
+            <input id="d-pw" type="password" autocomplete="current-password" required>
+            <label for="d-code">Code à 6 chiffres (ou code de secours)</label>
+            <input id="d-code" type="text" autocomplete="one-time-code" maxlength="16" required>
+            <button class="secondary" type="submit">Désactiver</button>
+          </form>
+        </details>
+        <p id="locked-note" class="hint" hidden>Pour un administrateur, la vérification en deux étapes ne peut pas être désactivée. En cas de téléphone perdu sans code de secours, un autre administrateur peut la réinitialiser.</p>
+      </div>
+      <div id="msg" class="msg" role="alert" aria-live="polite"></div>
+    </section>
+  </main>
+  <script src="js/config.js"></script>
+  <script src="js/session.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/guard.js"></script>
+  <script src="js/securite.js"></script>
+  <script src="js/pwa.js"></script>
+</body>
+</html>

@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="fr" data-roles="survey_admin">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0b1730">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Inviter des comptes · SEN GP Enquête</title>
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="stylesheet" href="css/survey.css">
+</head>
+<body>
+  <main class="wrap wide">
+    <div class="top">
+      <div class="brand"><img src="icons/icon-192.png" alt=""><div><b>SEN GP Enquête</b><span id="who"></span></div></div>
+      <div>
+        <a class="btn secondary" href="admin.html">Retour</a>
+        <button id="logout" class="secondary" type="button">Se déconnecter</button>
+      </div>
+    </div>
+
+    <section class="card" aria-labelledby="t-one">
+      <h1 id="t-one">Inviter des personnes</h1>
+      <p class="hint">Chaque personne reçoit un e-mail avec un lien (valable 72 heures, à usage unique) et <b>choisit elle-même son mot de passe</b>. Vous n'avez aucun mot de passe à communiquer.</p>
+      <h2>Une personne</h2>
+      <form id="one" novalidate>
+        <label for="o-email">Adresse e-mail</label>
+        <input id="o-email" type="email" required>
+        <label for="o-name">Nom complet</label>
+        <input id="o-name" type="text" maxlength="160" required>
+        <label for="o-role">Rôle</label>
+        <select id="o-role"><option value="investigator">Enquêteur</option><option value="supervisor">Superviseur</option></select>
+        <label for="o-sup">Superviseur (enquêteurs : adresse e-mail, facultatif)</label>
+        <input id="o-sup" type="email">
+        <button type="submit">Aperçu</button>
+      </form>
+    </section>
+
+    <section class="card" aria-labelledby="t-many">
+      <h2 id="t-many">Plusieurs personnes (fichier CSV)</h2>
+      <p class="hint">Colonnes : <code>email;full_name;role;supervisor_email;zone</code>. Rôle : <code>investigator</code> ou <code>supervisor</code>. 40 lignes au plus. Séparateur « ; » ou « , ».</p>
+      <label for="file">Fichier CSV</label>
+      <input id="file" type="file" accept=".csv,text/csv,text/plain">
+      <label for="csv">… ou collez le contenu</label>
+      <textarea id="csv" rows="6" spellcheck="false"></textarea>
+      <div class="actions"><button id="preview" type="button">Aperçu</button></div>
+    </section>
+
+    <section class="card" id="report" aria-labelledby="t-report" hidden>
+      <h2 id="t-report">Aperçu</h2>
+      <p id="report-sum" class="hint"></p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Ligne</th><th>E-mail</th><th>Nom</th><th>Rôle</th><th>Superviseur</th><th>Résultat</th></tr></thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+      <div class="actions"><button id="commit" type="button" disabled>Créer les comptes et envoyer les invitations</button></div>
+    </section>
+    <div id="msg" class="msg" role="status" aria-live="polite"></div>
+  </main>
+  <script src="js/config.js"></script>
+  <script src="js/session.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/guard.js"></script>
+  <script src="js/import-comptes.js"></script>
+  <script src="js/pwa.js"></script>
+</body>
+</html>

@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="fr" data-roles="survey_admin">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0b1730">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Conformité · SEN GP Enquête</title>
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="stylesheet" href="css/survey.css">
+</head>
+<body>
+  <main class="wrap wide">
+    <div class="top">
+      <div class="brand"><img src="icons/icon-192.png" alt=""><div><b>SEN GP Enquête</b><span id="who"></span></div></div>
+      <div>
+        <a class="btn secondary" href="admin.html">Retour</a>
+        <button id="logout" class="secondary" type="button">Se déconnecter</button>
+      </div>
+    </div>
+
+    <section class="card" aria-labelledby="t-ret">
+      <h1 id="t-ret">Conservation des données</h1>
+      <p class="hint">Les entretiens d'une campagne sont <b>supprimés automatiquement <span id="months">24</span> mois après sa clôture</b> (réponses, identités, contacts et contrôles qualité). La campagne et ses comptes restent. <b>Exportez les résultats avant l'échéance</b> si vous en avez besoin : une suppression est définitive.</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Campagne</th><th>Clôturée le</th><th>Suppression le</th><th>Entretiens</th><th>État</th></tr></thead>
+          <tbody id="ret-rows"></tbody>
+        </table>
+      </div>
+      <div id="ret-msg" class="msg" role="status" aria-live="polite"></div>
+      <h2 id="t-runs">Dernières suppressions</h2>
+      <ul id="runs" class="plain"></ul>
+    </section>
+
+    <section class="card" aria-labelledby="t-req">
+      <h2 id="t-req">Demandes d'effacement</h2>
+      <p class="hint">Notez ici chaque demande reçue (délai de réponse : 30 jours). <b>N'écrivez ni le nom ni les coordonnées du demandeur</b> : seul le numéro de suivi sert à la retrouver. L'effacement lui-même est fait par l'équipe technique, avec la référence remise à la personne ; reportez ensuite ici l'identifiant d'opération qu'elle vous communique.</p>
+      <form id="req-form" novalidate>
+        <label for="r-channel">Canal de réception</label>
+        <select id="r-channel">
+          <option value="email">E-mail</option><option value="phone">Téléphone</option><option value="in_person">En personne</option><option value="mail">Courrier</option><option value="other">Autre</option>
+        </select>
+        <label for="r-date">Date de réception</label>
+        <input id="r-date" type="date">
+        <label for="r-note">Note (sans donnée personnelle)</label>
+        <input id="r-note" type="text" maxlength="400">
+        <button type="submit">Enregistrer la demande</button>
+      </form>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>N° de suivi</th><th>Reçue le</th><th>Réponse avant le</th><th>Canal</th><th>Statut</th><th>Opération</th><th></th></tr></thead>
+          <tbody id="req-rows"></tbody>
+        </table>
+      </div>
+      <div id="req-msg" class="msg" role="status" aria-live="polite"></div>
+    </section>
+  </main>
+  <script src="js/config.js"></script>
+  <script src="js/session.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/guard.js"></script>
+  <script src="js/conformite.js"></script>
+  <script src="js/pwa.js"></script>
+</body>
+</html>

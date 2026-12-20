@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="fr" data-roles="supervisor survey_admin">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0b1730">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Contrôle qualité · SEN GP Enquête</title>
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="stylesheet" href="css/survey.css">
+</head>
+<body>
+  <main class="wrap wide">
+    <div class="top">
+      <div class="brand"><img src="icons/icon-192.png" alt=""><div><b>SEN GP Enquête</b><span id="who"></span></div></div>
+      <div>
+        <a class="btn secondary" id="back" href="supervision.html">Retour</a>
+        <button id="logout" class="secondary" type="button">Se déconnecter</button>
+      </div>
+    </div>
+
+    <section class="card" aria-labelledby="t-quality">
+      <h1 id="t-quality">Contrôle qualité</h1>
+      <p class="hint">Les entretiens ne sont jamais modifiés : une décision s'ajoute à l'historique. Un entretien <b>rejeté</b> n'est plus compté dans l'avancement ; il peut être rétabli. Aucun nom ni contact de répondant n'est affiché ici.</p>
+      <h2>Par enquêteur</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Enquêteur</th><th>Entretiens</th><th>Retenus</th><th>À contrôler</th><th>Signalés auto.</th><th>Rejetés</th><th>Durée moyenne</th><th>Dernière activité</th></tr></thead>
+          <tbody id="quality-rows"></tbody>
+        </table>
+      </div>
+      <div id="quality-msg" class="msg" role="status" aria-live="polite"></div>
+    </section>
+
+    <section class="card" aria-labelledby="t-queue">
+      <h2 id="t-queue">Entretiens</h2>
+      <div class="filters">
+        <label for="f-state">Afficher</label>
+        <select id="f-state">
+          <option value="to_review">À contrôler</option>
+          <option value="reviewed">Déjà contrôlés</option>
+          <option value="all">Tous</option>
+        </select>
+        <label class="inline"><input id="f-flagged" type="checkbox"> Signalés automatiquement seulement</label>
+      </div>
+      <ul class="list" id="queue"></ul>
+      <div class="pager">
+        <button id="prev" class="secondary" type="button">Précédent</button>
+        <span id="page-info" class="hint"></span>
+        <button id="next" class="secondary" type="button">Suivant</button>
+      </div>
+      <div id="queue-msg" class="msg" role="status" aria-live="polite"></div>
+    </section>
+
+    <section class="card" id="detail" aria-labelledby="t-detail" hidden>
+      <h2 id="t-detail">Détail de l'entretien</h2>
+      <p id="detail-meta" class="hint"></p>
+      <p id="detail-flags" class="hint"></p>
+      <ol id="detail-answers" class="answers"></ol>
+      <h3>Historique</h3>
+      <ul id="detail-history" class="list"></ul>
+      <h3>Votre décision</h3>
+      <div class="decision">
+        <label for="d-reason">Motif (pour « Signaler » et « Rejeter »)</label>
+        <select id="d-reason">
+          <option value="incoherent_answers">Réponses incohérentes</option>
+          <option value="suspected_fabrication">Entretien suspecté d'être inventé</option>
+          <option value="confirmed_duplicate">Doublon confirmé</option>
+          <option value="consent_doubt">Doute sur le consentement</option>
+          <option value="other">Autre</option>
+        </select>
+        <div class="actions">
+          <button id="d-valid" type="button">Valider</button>
+          <button id="d-flag" class="secondary" type="button">Signaler</button>
+          <button id="d-reject" class="secondary" type="button">Rejeter</button>
+          <button id="d-close" class="secondary" type="button">Fermer</button>
+        </div>
+      </div>
+      <div id="detail-msg" class="msg" role="status" aria-live="polite"></div>
+    </section>
+  </main>
+  <script src="js/config.js"></script>
+  <script src="js/session.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/guard.js"></script>
+  <script src="js/controle.js"></script>
+  <script src="js/pwa.js"></script>
+</body>
+</html>
