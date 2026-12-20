@@ -224,11 +224,11 @@ test('états : chargement, erreur avec nouvel essai et absence de données sont 
   assert.match(js, /\$\('retry'\)\.addEventListener\('click'/);
 });
 
-test('navigation : seules les rubriques existantes sont actives, les autres sont annoncées « Bientôt »', () => {
+test('navigation : toutes les rubriques affichées mènent à une page existante', () => {
   const h = read('admin.html');
   const items = [...h.matchAll(/<li><(a|span) class="nav-item([^"]*)"([^>]*)>[\s\S]*?<span>([^<]+)<\/span>/g)]
     .map((m) => ({ tag: m[1], cls: m[2], href: (/href="([^"]+)"/.exec(m[3]) || [])[1], label: m[4] }));
-  assert.deepEqual(items.map((i) => i.label), ['Tableau de bord', 'Enquêtes', 'Campagnes', 'Contrôle qualité', 'Enquêteurs', 'Superviseurs', 'Inviter des comptes', 'Questionnaires', 'Conformité', 'Statistiques', 'Exports', 'Paramètres']);
+  assert.deepEqual(items.map((i) => i.label), ['Tableau de bord', 'Campagnes', 'Contrôle qualité', 'Enquêteurs', 'Superviseurs', 'Inviter des comptes', 'Questionnaires', 'Conformité', 'Statistiques', 'Exports', 'Paramètres']);
   for (const i of items) {
     if (i.tag === 'span') assert.match(i.cls, /is-soon/, `${i.label} sans page doit être inactive`);
     else assert.ok(fs.existsSync(path.join(src, i.href.split('#')[0])), `${i.label} : ${i.href} introuvable`);
