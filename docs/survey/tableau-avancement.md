@@ -47,7 +47,7 @@ Actions de votre côté :
 
 Fait le 20/12/2026 : production à **2 instances minimum** (3 au plus ; configuration d'échelle révision 2). La formation reste à 1 instance.
 
-Verrouillage des comptes : migration 017 (blocage par couple e-mail + adresse, plafond global de 50 échecs par e-mail) écrite et testée en local ; **à déployer** en formation puis en production.
+Verrouillage des comptes : migration 017 (blocage par couple e-mail + adresse, plafond global de 50 échecs par e-mail) **déployée le 20/12/2026** en formation (6e échec = 429, connexion de l'administrateur toujours possible) et en production (17 migrations, isolation validée, aucune alarme).
 
 Décisions en attente :
 
