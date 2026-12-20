@@ -45,9 +45,10 @@ Actions de votre côté :
 - affecter les enquêteurs à la campagne V1 ;
 - faire valider juridiquement le consentement, le registre des traitements, l'AIPD et le transfert hors Sénégal.
 
+Fait le 20/12/2026 : production à **2 instances minimum** (3 au plus ; configuration d'échelle révision 2). La formation reste à 1 instance.
+
 Décisions en attente :
 - règle de verrouillage des comptes (par e-mail seul, progressive, ou par e-mail et IP) ;
-- 2 instances minimum et/ou plus de CPU avant une grosse campagne.
 
 Côté technique, sans urgence :
 - remettre la formation à zéro avant la prochaine formation (comptes de charge et d'import à supprimer) ;
